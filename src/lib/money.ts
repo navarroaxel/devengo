@@ -52,3 +52,11 @@ export function parseAmount(raw: string, format: NumberFormat): string | null {
   const d = new Decimal(s);
   return (negative ? d.neg() : d).toFixed();
 }
+
+/** Signed percentage ("+1.2%") for a ratio, in the given locale. */
+export const formatPercent = (v: Decimal, locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  }).format(v.toNumber());

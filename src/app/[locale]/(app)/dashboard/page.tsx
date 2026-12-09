@@ -3,12 +3,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { addDays, daysBetween } from "@/lib/bills/recurrence";
 import { displayCurrency, pickCurrency } from "@/lib/display-currency";
-import { businessToday, monthRange } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { businessToday, monthRange, shortDate } from "@/lib/dates";
+import { formatMoney, formatPercent } from "@/lib/money";
 import { netWorthAt } from "@/lib/networth";
 import { requireSession } from "@/server/auth";
 import { listOccurrences } from "@/server/services/bills";
-import { convert } from "@/server/services/fx";
+import { pendingBillsArs } from "@/server/services/pending-bills";
 import { loadRateTable } from "@/server/services/fx-db";
 import { listCategories } from "@/server/services/reference";
 import { upcomingPayouts } from "@/server/services/earn";
@@ -56,21 +56,7 @@ export default async function DashboardPage({
       upcomingPayouts(userId, today, 30),
       listDebts(userId),
     ]);
-  // Bills of this month still unpaid, summed in ARS (USD ones at today's MEP).
-  const monthBills = await listOccurrences(userId, from, to);
-  let pendingBills = new Decimal(0);
-  let pendingCount = 0;
-  for (const o of monthBills) {
-    if (o.status !== "upcoming" && o.status !== "due") continue;
-    const amt = o.amount ?? o.expectedAmount;
-    if (!amt) continue;
-    pendingBills = pendingBills.plus(
-      await convert(amt, o.currency, "ARS", today, "mep", lookup).catch(
-        () => new Decimal(0),
-      ),
-    );
-    pendingCount++;
-  }
+  const pending = await pendingBillsArs(userId, from, to, today, lookup);
   const nw = await netWorthAt(data, today);
   const month_ = await summarize(rows, lookup, "mep");
   const flow = cur === "ARS" ? month_.ars : month_.usd;
@@ -80,12 +66,7 @@ export default async function DashboardPage({
   const prev = ref ? new Decimal(cur === "ARS" ? ref.ars : ref.usd) : null;
   const change =
     prev && !prev.isZero() ? total.minus(prev).div(prev.abs()) : null;
-  const pct = (v: Decimal) =>
-    new Intl.NumberFormat(locale, {
-      style: "percent",
-      maximumFractionDigits: 1,
-      signDisplay: "exceptZero",
-    }).format(v.toNumber());
+  const pct = (v: Decimal) => formatPercent(v, locale);
 
   const chart = [
     ...snaps
@@ -122,16 +103,7 @@ export default async function DashboardPage({
   const due = upcoming.filter(
     (o) => o.status === "upcoming" || o.status === "due",
   );
-  // "10 dic" / "Dec 10"; the year only shows when it isn't the current one.
-  const shortDate = (d: string) =>
-    new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: d.slice(0, 4) === today.slice(0, 4) ? undefined : "2-digit",
-      timeZone: "UTC",
-    })
-      .format(new Date(`${d}T00:00:00Z`))
-      .replace(".", "");
+  const shortDay = (d: string) => shortDate(d, today, locale);
 
   const typeLabel = (k: string) =>
     k === "cash" || k === "debt" ? t(k) : ti(`type.${k}`);
@@ -197,7 +169,7 @@ export default async function DashboardPage({
                             : "text-muted-foreground"
                         }
                       >
-                        · {shortDate(o.dueDate)}
+                        · {shortDay(o.dueDate)}
                       </span>
                     </span>
                     <span className="tabular-nums">
@@ -307,10 +279,10 @@ export default async function DashboardPage({
             {money(flow.expense.toFixed())}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            {t("billsPending", { count: pendingCount })}
+            {t("billsPending", { count: pending.count })}
           </p>
           <p className="text-xl font-semibold tabular-nums">
-            {money(pendingBills.toFixed(), "ARS")}
+            {money(pending.total.toFixed(), "ARS")}
           </p>
           <ul className="mt-4 flex flex-col gap-1 text-sm">
             {topCats.map(([id, v]) => (

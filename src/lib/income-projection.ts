@@ -69,3 +69,52 @@ export function projectMonths(opts: {
     };
   });
 }
+
+/** `n` months ending at (and including) `to`, oldest first. */
+export function pastMonths(to: string, n: number): string[] {
+  const [y, m] = to.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+/**
+ * Total ARS a set of plans pays over `months`. `net` takes the salary after
+ * contributions and income tax (invoices count as is); otherwise gross.
+ */
+export function sumPlans(
+  plans: IncomePlan[],
+  months: string[],
+  net: boolean,
+): Decimal {
+  return months.reduce(
+    (total, m) =>
+      plans
+        .filter((p) => m >= p.startMonth)
+        .reduce(
+          (s, p) =>
+            s.plus(net ? (p.netMonthlyArs ?? p.monthlyArs) : p.monthlyArs),
+          total,
+        ),
+    new Decimal(0),
+  );
+}
+
+/**
+ * Yearly spending to expect from what was spent over `months` closed months:
+ * the average scaled to 12, with investment-like spending taken out. The
+ * excluded part is returned too so the page can disclose it.
+ */
+export function yearlySpending(
+  spentUsd: Decimal,
+  investmentUsd: Decimal,
+  months: number,
+  mep: Decimal,
+) {
+  const yearly = (usd: Decimal) => usd.div(months).mul(12).mul(mep);
+  return {
+    spending: yearly(spentUsd.minus(investmentUsd)),
+    excluded: yearly(investmentUsd),
+  };
+}
