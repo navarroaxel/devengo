@@ -1,0 +1,112 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Link } from "@/i18n/navigation";
+import { businessToday, isMonth, monthRange } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+import { requireSession } from "@/server/auth";
+import { loadRateTable } from "@/server/services/fx-db";
+import { listCategories } from "@/server/services/reference";
+import { summarize } from "@/server/services/summary";
+import { summaryRows } from "@/server/services/transactions";
+
+export default async function SummaryPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/transactions/summary">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const session = await requireSession(locale);
+  const t = await getTranslations("Summary");
+  const sp = await searchParams;
+  const m = Array.isArray(sp.month) ? sp.month[0] : sp.month;
+  const month = isMonth(m) ? m : businessToday().slice(0, 7);
+  const { from, to } = monthRange(month);
+
+  const [rows, cats, lookup] = await Promise.all([
+    summaryRows(session.user.id, from, to),
+    listCategories(session.user.id),
+    loadRateTable("mep", to),
+  ]);
+  const s = await summarize(rows, lookup, "mep");
+  const name = (id: string | null) => {
+    const c = cats.find((x) => x.id === id);
+    return c ? (locale === "es" ? c.nameEs : c.nameEn) : t("uncategorized");
+  };
+  const byCat = [...s.byCategory.entries()].sort((a, b) =>
+    b[1].ars.expense.comparedTo(a[1].ars.expense),
+  );
+  const money = (v: { toFixed(): string }, cur: string) =>
+    formatMoney(v.toFixed(), cur, locale);
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+        <Link href="/transactions" className="text-sm underline">
+          {t("back")}
+        </Link>
+      </div>
+      <form method="get" className="flex gap-2">
+        <Input
+          type="month"
+          name="month"
+          defaultValue={month}
+          className="w-44"
+        />
+        <Button type="submit">{t("show")}</Button>
+      </form>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(
+          [
+            ["ARS", "ARS", s.ars],
+            ["USD", t("usdMep"), s.usd],
+          ] as const
+        ).map(([cur, label, b]) => (
+          <section key={cur} className="rounded-lg border p-4">
+            <h2 className="mb-2 font-medium">{label}</h2>
+            <dl className="grid grid-cols-2 gap-1 text-sm">
+              <dt>{t("income")}</dt>
+              <dd className="text-right">{money(b.income, cur)}</dd>
+              <dt>{t("expenses")}</dt>
+              <dd className="text-right">{money(b.expense, cur)}</dd>
+              <dt className="font-medium">{t("net")}</dt>
+              <dd className="text-right font-medium">
+                {money(b.income.minus(b.expense), cur)}
+              </dd>
+            </dl>
+          </section>
+        ))}
+      </div>
+      {s.unconverted > 0 && (
+        <p role="status" className="text-sm text-amber-600">
+          {t("unconverted", { count: s.unconverted })}
+        </p>
+      )}
+
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b text-left">
+            <th className="py-2">{t("category")}</th>
+            <th className="text-right">{t("expenses")} ARS</th>
+            <th className="text-right">{t("expenses")} USD</th>
+            <th className="text-right">{t("income")} ARS</th>
+            <th className="text-right">{t("income")} USD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {byCat.map(([id, c]) => (
+            <tr key={id ?? "none"} className="border-b">
+              <td className="py-2">{name(id)}</td>
+              <td className="text-right">{money(c.ars.expense, "ARS")}</td>
+              <td className="text-right">{money(c.usd.expense, "USD")}</td>
+              <td className="text-right">{money(c.ars.income, "ARS")}</td>
+              <td className="text-right">{money(c.usd.income, "USD")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

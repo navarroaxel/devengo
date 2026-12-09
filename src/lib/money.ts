@@ -1,0 +1,54 @@
+import Decimal from "decimal.js";
+
+/** Add two amounts without floating point error. */
+export function addAmounts(a: Decimal.Value, b: Decimal.Value): Decimal {
+  return new Decimal(a).plus(b);
+}
+
+/**
+ * Format an amount for display using the active locale. Falls back to
+ * "1,234.50 CODE" for codes Intl rejects (e.g. USDT).
+ */
+export function formatMoney(
+  amount: Decimal.Value,
+  currency: string,
+  locale: string,
+): string {
+  const n = new Decimal(amount).toNumber(); // display only, never for math
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+    }).format(n);
+  } catch {
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(n)} ${currency}`;
+  }
+}
+
+export type NumberFormat = "es" | "en";
+
+/**
+ * Parses a human-typed amount into a plain decimal string, or null.
+ * "es": 1.234,56   "en": 1,234.56. Handles currency symbols and (negatives).
+ */
+export function parseAmount(raw: string, format: NumberFormat): string | null {
+  let s = raw.trim();
+  if (!s) return null;
+  let negative = false;
+  if (/^\(.*\)$/.test(s)) {
+    negative = true;
+    s = s.slice(1, -1);
+  }
+  s = s.replace(/[^\d.,+-]/g, "");
+  if (s.startsWith("-")) {
+    negative = !negative;
+    s = s.slice(1);
+  } else if (s.startsWith("+")) {
+    s = s.slice(1);
+  }
+  const [thousands, decimal] = format === "es" ? [".", ","] : [",", "."];
+  s = s.split(thousands).join("").replace(decimal, ".");
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(s)) return null;
+  const d = new Decimal(s);
+  return (negative ? d.neg() : d).toFixed();
+}

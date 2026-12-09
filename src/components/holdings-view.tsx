@@ -1,0 +1,324 @@
+import Decimal from "decimal.js";
+import { getTranslations } from "next-intl/server";
+import { daysBetween } from "@/lib/bills/recurrence";
+import {
+  HoldingRow,
+  type LotLabels,
+  type LotView,
+  type PaymentLabels,
+  type PaymentView,
+} from "@/components/holding-row";
+import {
+  HoldingsFilters,
+  type FilterOption,
+} from "@/components/holdings-filters";
+import { HoldingsSearch } from "@/components/holdings-search";
+import {
+  filterHoldings,
+  holdingRent,
+  type HoldingFilters,
+} from "@/lib/investments/filter-holdings";
+import { underlying } from "@/lib/investments/exposure";
+import { Link } from "@/i18n/navigation";
+import { formatMoney } from "@/lib/money";
+import type { getHoldings, Holding } from "@/server/services/investments";
+
+const STALE_DAYS = 7;
+
+/** Holdings grouped by account and asset type; shared by Investments and Crypto. */
+export async function HoldingsView({
+  result,
+  locale,
+  today,
+  emptyKey = "emptyHoldings",
+  filters = {},
+}: {
+  result: Awaited<ReturnType<typeof getHoldings>>;
+  locale: string;
+  today: string;
+  emptyKey?: "emptyHoldings" | "emptyCrypto";
+  /** Text, asset-type and rent-type filters from the URL. */
+  filters?: HoldingFilters;
+}) {
+  const t = await getTranslations("Investments");
+  const { target } = result;
+  const { groups, total } = filterHoldings(
+    result.groups,
+    result.total,
+    filters,
+  );
+  const query = filters.query ?? "";
+
+  // Options come from everything held, not from what the filters left visible.
+  const td = await getTranslations("Dashboard");
+  const allRows = result.groups.flatMap((g) =>
+    g.types.flatMap((ty) => ty.rows),
+  );
+  const countBy = (key: (h: Holding) => string) => {
+    const m = new Map<string, number>();
+    for (const h of allRows) m.set(key(h), (m.get(key(h)) ?? 0) + 1);
+    return m;
+  };
+  const typeOptions: FilterOption[] = [...countBy((h) => h.type)].map(
+    ([value, count]) => ({ value, label: t(`type.${value}`), count }),
+  );
+  const rentOrder = [
+    "usd_s",
+    "usd_var",
+    "usd_fixed",
+    "ars_fixed",
+    "btc",
+    "nexo",
+    "crypto_other",
+  ];
+  const rentOptions: FilterOption[] = [...countBy((h) => holdingRent(h))]
+    .sort((a, b) => rentOrder.indexOf(a[0]) - rentOrder.indexOf(b[0]))
+    .map(([value, count]) => ({ value, label: td(`rent.${value}`), count }));
+  // The FX rate type only matters for ARS conversions; show plain USD.
+  const baseLabel = target.currency;
+  // The base column only adds information when a row is in another currency.
+  const showBase = (rows: { currency: string }[]) =>
+    rows.some((r) => r.currency !== target.currency);
+  const qty = (v: { toNumber(): number }) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(
+      v.toNumber(),
+    );
+  const pct = (a: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    }).format(a);
+  const labels: LotLabels = {
+    expand: t("showPurchases"),
+    collapse: t("hidePurchases"),
+    date: t("purchaseDate"),
+    price: t("purchasePrice"),
+    quantity: t("quantity"),
+    gain: t("gainLoss"),
+    value: t("value"),
+  };
+  const paymentLabels: PaymentLabels = {
+    title: t("paymentSchedule"),
+    next: t("nextPayment"),
+    date: t("paymentDate"),
+    interest: t("interest"),
+    amortization: t("amortization"),
+    total: t("paymentTotal"),
+    remaining: t("remainingPayments"),
+    showAll: t("showAllPayments"),
+    showFewer: t("showFewerPayments"),
+  };
+  const paymentViews = (h: Holding): PaymentView[] =>
+    h.payments.map((p) => ({
+      key: p.date,
+      date: p.date,
+      interest: formatMoney(p.interest.toFixed(), h.currency, locale),
+      amortization: formatMoney(p.amortization.toFixed(), h.currency, locale),
+      total: formatMoney(p.total.toFixed(), h.currency, locale),
+    }));
+  // Each lot is valued at today's price, so its gain is value minus what it cost.
+  const lotViews = (h: Holding): LotView[] =>
+    h.lots.map((l, i) => {
+      const value = h.price ? l.quantity.mul(h.price).div(h.divisor) : null;
+      const gain = value ? value.minus(l.cost) : null;
+      return {
+        key: `${l.kind}-${l.date}-${i}`,
+        date: l.kind === "interest" ? t("interestLot") : l.date,
+        price: l.unitPrice
+          ? formatMoney(l.unitPrice.toFixed(), h.currency, locale)
+          : "—",
+        quantity: qty(l.quantity),
+        gain: gain ? formatMoney(gain.toFixed(), h.currency, locale) : null,
+        gainPct: gain && l.cost.gt(0) ? pct(gain.div(l.cost).toNumber()) : null,
+        gainUp: gain ? gain.gte(0) : null,
+        value: value ? formatMoney(value.toFixed(), h.currency, locale) : "—",
+      };
+    });
+
+  return (
+    <>
+      {result.groups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <HoldingsSearch />
+          <HoldingsFilters types={typeOptions} rents={rentOptions} />
+        </div>
+      )}
+      {result.groups.length === 0 ? (
+        <p className="text-muted-foreground">{t(emptyKey)}</p>
+      ) : groups.length === 0 ? (
+        <p className="text-muted-foreground">
+          {t("noMatches", { query: query.trim() })}
+        </p>
+      ) : (
+        <>
+          <p className="text-lg">
+            {t("total")} ({baseLabel}):{" "}
+            <strong>
+              {formatMoney(total.toFixed(), target.currency, locale)}
+            </strong>
+          </p>
+          {groups.map((g) => (
+            <section key={g.accountId} className="flex flex-col gap-3">
+              <h2 className="text-lg font-medium">
+                {g.accountName} ·{" "}
+                {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
+              </h2>
+              {g.types.map((ty) => (
+                <div key={ty.type} className="overflow-x-auto">
+                  <h3 className="mb-1 text-sm font-medium text-muted-foreground">
+                    {t(`type.${ty.type}`)} ·{" "}
+                    {formatMoney(
+                      ty.baseValue.toFixed(),
+                      target.currency,
+                      locale,
+                    )}
+                  </h3>
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left [&>th]:px-2">
+                        <th className="w-6" />
+                        <th className="py-1">{t("symbol")}</th>
+                        <th className="text-right">{t("quantity")}</th>
+                        <th className="text-right">{t("avgCost")}</th>
+                        <th className="text-right">{t("price")}</th>
+                        <th className="text-right">{t("value")}</th>
+                        <th className="text-right">{t("unrealized")}</th>
+                        {showBase(ty.rows) && (
+                          <th className="text-right">{baseLabel}</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ty.rows.map((h) => {
+                        const stale = h.priceDate
+                          ? daysBetween(h.priceDate, today) > STALE_DAYS
+                          : false;
+                        const up = h.unrealized?.gte(0);
+                        return (
+                          <HoldingRow
+                            key={`${h.accountId}-${h.instrumentId}`}
+                            lots={lotViews(h)}
+                            labels={labels}
+                            payments={paymentViews(h)}
+                            paymentLabels={paymentLabels}
+                            remainingTotal={formatMoney(
+                              h.payments
+                                .reduce(
+                                  (s, p) => s.plus(p.total),
+                                  new Decimal(0),
+                                )
+                                .toFixed(),
+                              h.currency,
+                              locale,
+                            )}
+                            columns={showBase(ty.rows) ? 8 : 7}
+                            cells={
+                              <>
+                                <td className="py-1">
+                                  <Link
+                                    href={`/investments/asset?s=${encodeURIComponent(underlying(h.symbol))}`}
+                                    className="font-medium hover:underline"
+                                  >
+                                    {h.symbol}
+                                  </Link>
+                                  <div className="text-xs text-muted-foreground">
+                                    {h.name}
+                                  </div>
+                                  {h.position.oversold && (
+                                    <div className="text-xs text-amber-600">
+                                      {t("oversold")}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums">
+                                  {qty(h.position.quantity)}
+                                </td>
+                                <td className="text-right tabular-nums">
+                                  {formatMoney(
+                                    h.position.avgCost.toFixed(),
+                                    h.currency,
+                                    locale,
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums">
+                                  {h.price ? (
+                                    <>
+                                      {formatMoney(h.price, h.currency, locale)}
+                                      {stale && (
+                                        // Only a warning mark; the date is in the tooltip.
+                                        <span
+                                          className="ml-1 text-xs text-amber-600"
+                                          title={h.priceDate ?? undefined}
+                                        >
+                                          ⚠
+                                        </span>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <span className="text-muted-foreground">
+                                      {t("noPrice")}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums">
+                                  {h.marketValue
+                                    ? formatMoney(
+                                        h.marketValue.toFixed(),
+                                        h.currency,
+                                        locale,
+                                      )
+                                    : "—"}
+                                </td>
+                                <td
+                                  className={`text-right tabular-nums ${h.unrealized ? (up ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400") : ""}`}
+                                >
+                                  {h.unrealized ? (
+                                    <>
+                                      {formatMoney(
+                                        h.unrealized.toFixed(),
+                                        h.currency,
+                                        locale,
+                                      )}
+                                      {h.position.costBasis.gt(0) && (
+                                        <div className="text-xs">
+                                          {pct(
+                                            h.unrealized
+                                              .div(h.position.costBasis)
+                                              .toNumber(),
+                                          )}
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                                {showBase(ty.rows) && (
+                                  <td className="text-right tabular-nums">
+                                    {h.baseValue
+                                      ? formatMoney(
+                                          h.baseValue.toFixed(),
+                                          target.currency,
+                                          locale,
+                                        )
+                                      : "—"}
+                                  </td>
+                                )}
+                              </>
+                            }
+                          />
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </section>
+          ))}
+          <p className="text-xs text-muted-foreground">{t("pricesNote")}</p>
+        </>
+      )}
+    </>
+  );
+}

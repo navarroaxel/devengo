@@ -1,0 +1,211 @@
+import { formatMoney } from "@/lib/money";
+import { GoalForm } from "./goal-form";
+import Decimal from "decimal.js";
+import { getTranslations } from "next-intl/server";
+import { foldSlices, rentType, type RentType } from "@/lib/distribution";
+import type { NetWorth } from "@/lib/networth";
+import { getHoldings } from "@/server/services/investments";
+import { DonutChart, type DonutSlice } from "./distribution-donut";
+
+// Colors follow the entity, never its rank: each key keeps its slot as the data
+// changes. Keys past the eight slots land in the neutral "other" slice.
+const TYPE_SLOTS = [
+  "on",
+  "stablecoin",
+  "bond",
+  "crypto",
+  "etf",
+  "stock",
+  "cedear",
+  "cash",
+];
+// Brand-like colors for two types: USDT green, the US flag red and Argentina's sky blue (#74ACDF).
+const TYPE_COLORS: Record<string, number> = {
+  stablecoin: 14,
+  stock: 15,
+  bond: 16,
+};
+// Variable income is red (like Stocks in the type donut); USD-S takes the
+// green slot, USD fixed the blue one and BTC yellow.
+const RENT_COLORS: Record<string, number> = {
+  usd_var: 15,
+  usd_s: 3,
+  usd_fixed: 1,
+  btc: 4,
+};
+const RENT_SLOTS: RentType[] = [
+  "usd_s",
+  "usd_var",
+  "usd_fixed",
+  "ars_fixed",
+  "btc",
+  "nexo",
+  "crypto_other",
+];
+
+// Colors that follow the broker, not its rank.
+// Brand colors per broker (slots 9-12 are the donut's own): BullMarket deep
+// blue (its site uses #1E27F3), Galicia orange, Cocos electric blue, Ualá
+// pastel red, XTB red (#E30513 in its trademark), Coindepo sky blue (#24ADFA).
+const BROKER_SLOTS: Record<string, number> = {
+  BullMarket: 9,
+  "Banco Galicia": 2,
+  Cocos: 11,
+  Ualá: 10,
+  XTB: 12,
+  Coindepo: 13,
+};
+// The rest avoid blues and reds so they never read as one of the above.
+const FREE_SLOTS = [3, 4, 6, 7];
+
+type Cur = "ARS" | "USD";
+const pick = (p: { ars: Decimal; usd: Decimal }, cur: Cur) =>
+  cur === "ARS" ? p.ars : p.usd;
+
+/** Three donuts: where the money sits by instrument type, rent type and broker. */
+export async function Distribution({
+  userId,
+  today,
+  cur,
+  locale,
+  nw,
+  typeLabel,
+  target,
+}: {
+  userId: string;
+  today: string;
+  cur: Cur;
+  locale: string;
+  nw: NetWorth;
+  typeLabel: (k: string) => string;
+  /** Goal share (0-100) of assets in variable income, if set. */
+  target: number | null;
+}) {
+  const t = await getTranslations("Dashboard");
+  const tg = await getTranslations("Distribution");
+
+  const build = (
+    items: { key: string; label: string; value: Decimal }[],
+    slotOf: (key: string) => number,
+  ): DonutSlice[] => {
+    const labels = new Map(items.map((i) => [i.key, i.label]));
+    return foldSlices(items, "other").map((s) => ({
+      key: s.key,
+      label: s.key === "other" ? t("other") : (labels.get(s.key) ?? s.key),
+      slot: s.key === "other" ? 0 : slotOf(s.key),
+      value: s.value.toNumber(),
+      share: s.share,
+    }));
+  };
+  const slotIn = (order: readonly string[]) => (k: string) => {
+    const i = order.indexOf(k);
+    return i >= 0 && i < 8 ? i + 1 : 0;
+  };
+
+  // 1. By instrument type (cash and positions; card debt is not an asset).
+  const byType = build(
+    Object.entries(nw.byType)
+      .filter(([k]) => k !== "debt")
+      .map(([k, v]) => ({ key: k, label: typeLabel(k), value: pick(v, cur) })),
+    (k) => TYPE_COLORS[k] ?? slotIn(TYPE_SLOTS)(k),
+  );
+
+  // 2. By broker / account. BullMarket is always blue and Banco Galicia
+  // orange (palette slots 1 and 2); the rest take the remaining colors in the
+  // order the accounts were created.
+  const accountSlots = new Map<string, number>();
+  let free = 0;
+  // Only accounts that show up in the donut take a free color.
+  for (const a of nw.byAccount.filter((x) => pick(x.value, cur).gt(0)))
+    accountSlots.set(
+      a.accountId,
+      BROKER_SLOTS[a.name] ?? FREE_SLOTS[free++] ?? 0,
+    );
+  const byAccount = build(
+    nw.byAccount.map((a) => ({
+      key: a.accountId,
+      label: a.name,
+      value: pick(a.value, cur),
+    })),
+    (k) => accountSlots.get(k) ?? 0,
+  );
+
+  // 3. By rent type: holdings valued in USD, rescaled to the chosen currency.
+  const { groups } = await getHoldings(userId, today, "USD_MEP", {});
+  const usdTotal = nw.total.usd;
+  const scale =
+    cur === "USD" || usdTotal.isZero()
+      ? new Decimal(1)
+      : nw.total.ars.div(usdTotal);
+  const rent = new Map<string, Decimal>();
+  for (const row of groups.flatMap((g) => g.types.flatMap((ty) => ty.rows))) {
+    if (!row.baseValue) continue;
+    const k = rentType(row.type, row.symbol, row.currency);
+    rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(row.baseValue.mul(scale)));
+  }
+  const cash = nw.byType.cash;
+  if (cash) rent.set("cash", pick(cash, cur));
+  const byRent = build(
+    [...rent].map(([k, v]) => ({ key: k, label: t(`rent.${k}`), value: v })),
+    (k) => RENT_COLORS[k] ?? slotIn([...RENT_SLOTS, "cash"])(k),
+  );
+
+  // Variable income = the "usd_var" rent bucket; the share is over everything
+  // the rent donut shows (cash and crypto included).
+  const rentTotal = [...rent.values()].reduce(
+    (s, v) => s.plus(v),
+    new Decimal(0),
+  );
+  const variable = rent.get("usd_var") ?? new Decimal(0);
+  const current = rentTotal.isZero()
+    ? new Decimal(0)
+    : variable.div(rentTotal).mul(100);
+  // Buying keeps the total constant only if funded from other assets, so the
+  // gap is the amount to move into variable income.
+  const gap = rentTotal
+    .mul(target ?? 0)
+    .div(100)
+    .minus(variable);
+  const fmt = (v: Decimal.Value) => formatMoney(v.toString(), cur, locale);
+  const pctFmt = (v: Decimal) =>
+    `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(v.toNumber())} %`;
+
+  const common = { currency: cur, locale, tableLabel: t("viewTable") };
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="rounded-xl border bg-card p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold">{tg("goalTitle")}</h2>
+          <GoalForm current={target} />
+        </div>
+        <div className="relative h-3 rounded-full bg-muted">
+          <div
+            className="h-3 rounded-full bg-primary"
+            style={{ width: `${Math.min(100, current.toNumber())}%` }}
+          />
+          {target !== null && (
+            <div
+              className="absolute -top-1 h-5 w-0.5 bg-foreground"
+              style={{ left: `${Math.min(100, target)}%` }}
+              title={pctFmt(new Decimal(target))}
+            />
+          )}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {tg("goalCurrent", { value: pctFmt(current) })}
+          {target !== null &&
+            ` · ${tg("goalTarget", { value: pctFmt(new Decimal(target)) })} · ${
+              gap.gt(0)
+                ? tg("goalMissing", { amount: fmt(gap) })
+                : tg("goalReached", { amount: fmt(gap.abs()) })
+            }`}
+        </p>
+      </section>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <DonutChart title={t("byType")} slices={byType} {...common} />
+        <DonutChart title={t("byRent")} slices={byRent} {...common} />
+        <DonutChart title={t("byBroker")} slices={byAccount} {...common} />
+      </div>
+    </div>
+  );
+}

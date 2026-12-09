@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "stablecoin_peg" boolean DEFAULT true NOT NULL;

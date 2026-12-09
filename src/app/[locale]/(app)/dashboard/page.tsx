@@ -1,0 +1,361 @@
+import Decimal from "decimal.js";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { addDays, daysBetween } from "@/lib/bills/recurrence";
+import { businessToday, monthRange } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+import { netWorthAt, type Pair } from "@/lib/networth";
+import { baseTarget } from "@/lib/schemas/settings";
+import { requireSession } from "@/server/auth";
+import { listOccurrences } from "@/server/services/bills";
+import { convert } from "@/server/services/fx";
+import { loadRateTable } from "@/server/services/fx-db";
+import { listCategories } from "@/server/services/reference";
+import { upcomingPayouts } from "@/server/services/earn";
+import { loadNwData, listSnapshots } from "@/server/services/networth";
+import { summarize } from "@/server/services/summary";
+import { summaryRows } from "@/server/services/transactions";
+import { Suspense } from "react";
+import { NetWorthChart } from "./networth-chart";
+import { DebtsSection } from "./debts-section";
+import { listDebts } from "@/server/services/debts";
+import { RebuildHistory } from "./rebuild-history";
+import { UsdtLiquidity } from "./usdt-liquidity";
+
+const pick = (p: Pair, cur: "ARS" | "USD") => (cur === "ARS" ? p.ars : p.usd);
+
+export default async function DashboardPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/dashboard">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const session = await requireSession(locale);
+  const userId = session.user.id;
+  const t = await getTranslations("Dashboard");
+  const ti = await getTranslations("Investments");
+  const te = await getTranslations("Earn");
+  const today = businessToday();
+  const month = today.slice(0, 7);
+  const { from, to } = monthRange(month);
+  const sp = await searchParams;
+  const asked = Array.isArray(sp.cur) ? sp.cur[0] : sp.cur;
+  // ?cur= overrides the saved display currency for this view only.
+  const cur: "ARS" | "USD" =
+    asked === "usd"
+      ? "USD"
+      : asked === "ars"
+        ? "ARS"
+        : baseTarget(
+            (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS",
+          ).currency;
+  const money = (v: Decimal.Value, c: string = cur) =>
+    formatMoney(v, c, locale);
+
+  const [data, snaps, rows, lookup, upcoming, cats, interest, debts] =
+    await Promise.all([
+      loadNwData(userId, today),
+      listSnapshots(userId, addDays(today, -365)),
+      summaryRows(userId, from, to),
+      loadRateTable("mep", to),
+      listOccurrences(userId, today, addDays(today, 14)),
+      listCategories(userId),
+      upcomingPayouts(userId, today, 30),
+      listDebts(userId),
+    ]);
+  // Bills of this month still unpaid, summed in ARS (USD ones at today's MEP).
+  const monthBills = await listOccurrences(userId, from, to);
+  let pendingBills = new Decimal(0);
+  let pendingCount = 0;
+  for (const o of monthBills) {
+    if (o.status !== "upcoming" && o.status !== "due") continue;
+    const amt = o.amount ?? o.expectedAmount;
+    if (!amt) continue;
+    pendingBills = pendingBills.plus(
+      await convert(amt, o.currency, "ARS", today, "mep", lookup).catch(
+        () => new Decimal(0),
+      ),
+    );
+    pendingCount++;
+  }
+  const nw = await netWorthAt(data, today);
+  const month_ = await summarize(rows, lookup, "mep");
+  const flow = cur === "ARS" ? month_.ars : month_.usd;
+
+  const total = pick(nw.total, cur);
+  const ref = [...snaps].reverse().find((s) => s.date <= addDays(today, -30));
+  const prev = ref ? new Decimal(cur === "ARS" ? ref.ars : ref.usd) : null;
+  const change =
+    prev && !prev.isZero() ? total.minus(prev).div(prev.abs()) : null;
+  const pct = (v: Decimal) =>
+    new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    }).format(v.toNumber());
+
+  const chart = [
+    ...snaps
+      .filter((s) => s.date < today)
+      .map((s) => ({
+        date: s.date,
+        value: Number(cur === "ARS" ? s.ars : s.usd),
+      })),
+    { date: today, value: total.toNumber() },
+  ];
+  const parts = Object.entries(nw.byType)
+    .map(([k, v]) => [k, pick(v, cur)] as const)
+    .sort((a, b) => b[1].abs().comparedTo(a[1].abs()));
+  // Debts are a deduction shown below the assets, not one more asset class.
+  const compositionParts = parts.filter(([k]) => k !== "debt");
+  const debtPart = parts.find(([k]) => k === "debt")?.[1] ?? null;
+  const currencies = Object.entries(nw.byCurrency)
+    .map(([k, v]) => [k, pick(v, cur)] as const)
+    .sort((a, b) => b[1].abs().comparedTo(a[1].abs()));
+  const assets = parts
+    .filter(([, v]) => v.gt(0))
+    .reduce((s, [, v]) => s.plus(v), new Decimal(0));
+  const share = (v: Decimal) =>
+    assets.isZero() ? "" : pct(v.div(assets)).replace("+", "");
+  const topCats = [...month_.byCategory.entries()]
+    .map(([id, b]) => [id, (cur === "ARS" ? b.ars : b.usd).expense] as const)
+    .filter(([, v]) => v.gt(0))
+    .sort((a, b) => b[1].comparedTo(a[1]))
+    .slice(0, 5);
+  const catName = (id: string | null) => {
+    const c = cats.find((x) => x.id === id);
+    return c ? (locale === "es" ? c.nameEs : c.nameEn) : t("uncategorized");
+  };
+  const due = upcoming.filter(
+    (o) => o.status === "upcoming" || o.status === "due",
+  );
+  // "10 dic" / "Dec 10"; the year only shows when it isn't the current one.
+  const shortDate = (d: string) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: d.slice(0, 4) === today.slice(0, 4) ? undefined : "2-digit",
+      timeZone: "UTC",
+    })
+      .format(new Date(`${d}T00:00:00Z`))
+      .replace(".", "");
+
+  const typeLabel = (k: string) =>
+    k === "cash" || k === "debt" ? t(k) : ti(`type.${k}`);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+        <div className="flex gap-1 rounded-lg border p-0.5 text-sm">
+          {(["ARS", "USD"] as const).map((c) => (
+            <Link
+              key={c}
+              href={{ pathname: "/dashboard", query: { cur: c.toLowerCase() } }}
+              className={`rounded-md px-3 py-1 ${cur === c ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              {c}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-start gap-4">
+        <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">{t("upcomingBills")}</h2>
+            <Link href="/bills" className="text-sm underline">
+              {t("allBills")}
+            </Link>
+          </div>
+          {due.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("noBills")}</p>
+          ) : (
+            <ul className="flex flex-col gap-1 text-sm">
+              {due.map((o) => {
+                // Late, due today or due tomorrow: needs attention now.
+                const days = daysBetween(today, o.dueDate);
+                const alert =
+                  days < 0
+                    ? { label: t("overdue"), urgent: true }
+                    : days === 0
+                      ? { label: t("dueToday"), urgent: true }
+                      : days === 1
+                        ? { label: t("dueTomorrow"), urgent: false }
+                        : null;
+                return (
+                  <li key={o.id} className="flex justify-between gap-3">
+                    <span>
+                      {alert && (
+                        <span
+                          title={alert.label}
+                          aria-label={alert.label}
+                          role="img"
+                          className={`mr-1.5 inline-flex size-4 items-center justify-center rounded-full text-[11px] font-bold text-white ${alert.urgent ? "bg-red-600" : "bg-amber-500"}`}
+                        >
+                          !
+                        </span>
+                      )}
+                      {o.name}{" "}
+                      <span
+                        className={
+                          o.dueDate < today
+                            ? "text-red-600 dark:text-red-400"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        · {shortDate(o.dueDate)}
+                      </span>
+                    </span>
+                    <span className="tabular-nums">
+                      {(o.amount ?? o.expectedAmount)
+                        ? money((o.amount ?? o.expectedAmount)!, o.currency)
+                        : "—"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        <Suspense fallback={null}>
+          <UsdtLiquidity userId={userId} today={today} locale={locale} />
+        </Suspense>
+      </div>
+
+      <section className="rounded-xl border bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-sm text-muted-foreground">
+              {t("netWorth")} ({cur})
+            </p>
+            <p className="text-4xl font-bold tracking-tight">
+              {money(total.toFixed())}
+            </p>
+            {change && (
+              <p
+                className={`text-sm ${change.isNegative() ? "text-destructive" : "text-emerald-600"}`}
+              >
+                {pct(change)} {t("vs30")}
+              </p>
+            )}
+          </div>
+          <RebuildHistory />
+        </div>
+        {chart.length > 1 ? (
+          <NetWorthChart data={chart} currency={cur} locale={locale} />
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">{t("noHistory")}</p>
+        )}
+        {(nw.unconverted > 0 || nw.unpriced > 0) && (
+          <p className="mt-2 text-sm text-amber-600">
+            {nw.unconverted > 0 && t("unconverted", { count: nw.unconverted })}{" "}
+            {nw.unpriced > 0 && t("unpriced", { count: nw.unpriced })}
+          </p>
+        )}
+      </section>
+
+      <DebtsSection debts={debts} locale={locale} today={today} />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-xl border bg-card p-5">
+          <h2 className="mb-3 font-semibold">{t("composition")}</h2>
+          <ul className="flex flex-col gap-2 text-sm">
+            {compositionParts.map(([k, v]) => (
+              <li key={k} className="flex items-center justify-between gap-3">
+                <span>{typeLabel(k)}</span>
+                <span className="tabular-nums">
+                  {money(v.toFixed())}
+                  {v.gt(0) && (
+                    <span className="ml-2 text-muted-foreground">
+                      {share(v)}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+            {debtPart && !debtPart.isZero() && (
+              <li className="mt-1 flex items-center justify-between gap-3 border-t pt-2">
+                <span>{t("debt")}</span>
+                <span className="text-red-600 tabular-nums">
+                  {money(debtPart.toFixed())}
+                </span>
+              </li>
+            )}
+            <li className="flex items-center justify-between gap-3 font-medium">
+              <span>{t("netWorth")}</span>
+              <span className="tabular-nums">{money(total.toFixed())}</span>
+            </li>
+          </ul>
+          <h3 className="mt-4 mb-2 text-sm font-medium text-muted-foreground">
+            {t("byCurrency")}
+          </h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {currencies.map(([k, v]) => (
+              <li key={k} className="flex justify-between">
+                <span>{k}</span>
+                <span className="tabular-nums">{money(v.toFixed())}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-xl border bg-card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">{t("thisMonth")}</h2>
+            <Link href="/transactions/summary" className="text-sm underline">
+              {t("details")}
+            </Link>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {t("expensesRegistered")}
+          </p>
+          <p className="text-3xl font-semibold tabular-nums">
+            {money(flow.expense.toFixed())}
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t("billsPending", { count: pendingCount })}
+          </p>
+          <p className="text-xl font-semibold tabular-nums">
+            {money(pendingBills.toFixed(), "ARS")}
+          </p>
+          <ul className="mt-4 flex flex-col gap-1 text-sm">
+            {topCats.map(([id, v]) => (
+              <li key={id ?? "none"} className="flex justify-between">
+                <span>{catName(id)}</span>
+                <span className="tabular-nums">{money(v.toFixed())}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      {interest.length > 0 && (
+        <section className="rounded-xl border bg-card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">{te("upcoming")}</h2>
+            <Link href="/crypto/earn" className="text-sm underline">
+              {te("manage")}
+            </Link>
+          </div>
+          <ul className="flex flex-col gap-1 text-sm">
+            {interest.map((p) => (
+              <li key={p.id} className="flex justify-between gap-3">
+                <span>
+                  {p.name}{" "}
+                  <span className="text-muted-foreground">· {p.date}</span>
+                </span>
+                <span className="tabular-nums">
+                  {new Intl.NumberFormat(locale, {
+                    maximumFractionDigits: 8,
+                  }).format(Number(p.estimate))}{" "}
+                  {p.symbol}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

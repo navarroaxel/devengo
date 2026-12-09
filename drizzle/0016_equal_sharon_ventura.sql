@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "variable_income_target" numeric(5, 2);

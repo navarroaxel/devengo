@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright
+/test-results/
+/playwright-report/
+
+# Broker statements contain account numbers
+*.xlsx
+
+# Personal billing history
+/Finance*.csv
+*.zip
+*.pdf

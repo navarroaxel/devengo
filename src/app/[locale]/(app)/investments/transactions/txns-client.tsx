@@ -1,0 +1,402 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
+import { useMemo, useState, useTransition } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { businessToday } from "@/lib/dates";
+import { cashAmount } from "@/lib/investments/amount";
+import { TXN_TYPES, type TxnType } from "@/lib/investments/types";
+import { formatMoney } from "@/lib/money";
+import {
+  investmentTxnSchema,
+  type InvestmentTxnInput,
+} from "@/lib/schemas/investment";
+import {
+  deleteInvestmentTxn,
+  saveInvestmentTxn,
+} from "@/server/actions/investments";
+
+interface Row {
+  id: string;
+  date: string;
+  type: TxnType;
+  accountId: string;
+  accountName: string;
+  instrumentId: string | null;
+  symbol: string | null;
+  quantity: string | null;
+  price: string | null;
+  fees: string;
+  amount: string;
+  currency: string;
+}
+interface Account {
+  id: string;
+  name: string;
+  currency: string;
+}
+interface Inst {
+  id: string;
+  symbol: string;
+  currency: string;
+  priceDivisor: number;
+}
+
+const selectClass =
+  "h-10 w-full rounded-lg border border-input bg-background px-3 text-base";
+const trim = (v: string | null) =>
+  v ? (v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v) : "";
+
+export function InvestmentTxnsClient({
+  rows,
+  accounts,
+  instruments,
+  locale,
+}: {
+  rows: Row[];
+  accounts: Account[];
+  instruments: Inst[];
+  locale: string;
+}) {
+  const t = useTranslations("Investments");
+  const [editing, setEditing] = useState<Row | "new" | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <>
+      <div>
+        <Button
+          onClick={() => setEditing("new")}
+          disabled={accounts.length === 0}
+        >
+          {t("addTxn")}
+        </Button>
+        {accounts.length === 0 && (
+          <span className="ml-3 text-sm text-muted-foreground">
+            {t("needAccount")}
+          </span>
+        )}
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground">{t("emptyTxns")}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("date")}</TableHead>
+                <TableHead>{t("typeLabel")}</TableHead>
+                <TableHead>{t("symbol")}</TableHead>
+                <TableHead className="text-right">{t("quantity")}</TableHead>
+                <TableHead className="text-right">{t("price")}</TableHead>
+                <TableHead>{t("account")}</TableHead>
+                <TableHead className="text-right">{t("cashEffect")}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="whitespace-nowrap">{r.date}</TableCell>
+                  <TableCell>{t(`txn.${r.type}`)}</TableCell>
+                  <TableCell>{r.symbol ?? "—"}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {trim(r.quantity) || "—"}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {trim(r.price) || "—"}
+                  </TableCell>
+                  <TableCell>{r.accountName}</TableCell>
+                  <TableCell
+                    className={`text-right whitespace-nowrap tabular-nums ${r.amount.startsWith("-") ? "" : "text-green-600 dark:text-green-400"}`}
+                  >
+                    {formatMoney(r.amount, r.currency, locale)}
+                  </TableCell>
+                  <TableCell className="space-x-2 text-right whitespace-nowrap">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditing(r)}
+                    >
+                      {t("edit")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => {
+                        if (!confirm(t("confirmDelete"))) return;
+                        start(async () => {
+                          const res = await deleteInvestmentTxn(r.id);
+                          toast(res.ok ? t("deleted") : t("deleteFailed"));
+                        });
+                      }}
+                    >
+                      {t("delete")}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editing === "new" ? t("addTxn") : t("edit")}
+            </DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <TxnForm
+              key={editing === "new" ? "new" : editing.id}
+              row={editing === "new" ? null : editing}
+              accounts={accounts}
+              instruments={instruments}
+              locale={locale}
+              onDone={() => setEditing(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function TxnForm({
+  row,
+  accounts,
+  instruments,
+  locale,
+  onDone,
+}: {
+  row: Row | null;
+  accounts: Account[];
+  instruments: Inst[];
+  locale: string;
+  onDone: () => void;
+}) {
+  const t = useTranslations("Investments");
+  const isTradeRow =
+    row &&
+    (row.type === "buy" || row.type === "sell" || row.type === "interest");
+  const form = useForm<InvestmentTxnInput>({
+    resolver: zodResolver(investmentTxnSchema),
+    defaultValues: row
+      ? {
+          date: row.date,
+          type: row.type,
+          accountId: row.accountId,
+          instrumentId: row.instrumentId,
+          quantity: trim(row.quantity),
+          price: trim(row.price),
+          fees:
+            row.fees === "0" || /^0\.0+$/.test(row.fees) ? "" : trim(row.fees),
+          // Non-trade rows store the net amount; show the gross entered value.
+          amount: isTradeRow ? "" : trim(String(Math.abs(Number(row.amount)))),
+        }
+      : {
+          date: businessToday(),
+          type: "buy",
+          accountId: accounts[0]?.id ?? "",
+          instrumentId: instruments[0]?.id ?? null,
+          quantity: "",
+          price: "",
+          fees: "",
+          amount: "",
+          fundWithDeposit: true,
+        },
+  });
+  const [type, instrumentId, quantity, price, fees, amount] = useWatch({
+    control: form.control,
+    name: ["type", "instrumentId", "quantity", "price", "fees", "amount"],
+  });
+  const isTrade = type === "buy" || type === "sell";
+  const isInterest = type === "interest";
+  const needsInstrument = [
+    "buy",
+    "sell",
+    "dividend",
+    "coupon",
+    "amortization",
+    "interest",
+  ].includes(type);
+  const inst = instruments.find((i) => i.id === instrumentId);
+
+  // Live preview of the cash effect that will be stored.
+  const preview = useMemo(() => {
+    try {
+      return cashAmount(
+        { type, quantity, price, fees, amount },
+        inst?.priceDivisor ?? 1,
+      );
+    } catch {
+      return null;
+    }
+  }, [type, quantity, price, fees, amount, inst]);
+
+  const submit = form.handleSubmit(async (values) => {
+    const r = await saveInvestmentTxn(row?.id ?? null, {
+      ...values,
+      instrumentId:
+        needsInstrument || values.instrumentId ? values.instrumentId : null,
+    });
+    toast(r.ok ? t("saved") : t("saveFailed"));
+    if (r.ok) onDone();
+  });
+  const errs = form.formState.errors;
+  const nullable = { setValueAs: (v: string) => (v === "" ? null : v) };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-sm">
+          {t("typeLabel")}
+          <select className={selectClass} {...form.register("type")}>
+            {TXN_TYPES.map((x) => (
+              <option key={x} value={x}>
+                {t(`txn.${x}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t("date")}
+          <Input type="date" {...form.register("date")} />
+        </label>
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        {t("account")}
+        <select className={selectClass} {...form.register("accountId")}>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} ({a.currency})
+            </option>
+          ))}
+        </select>
+      </label>
+      {(needsInstrument || type === "fee") && (
+        <label className="flex flex-col gap-1 text-sm">
+          {t("instrument")}
+          <select
+            className={selectClass}
+            aria-invalid={!!errs.instrumentId}
+            {...form.register("instrumentId", nullable)}
+          >
+            {!needsInstrument && <option value="">—</option>}
+            {instruments.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.symbol} ({i.currency})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {isInterest ? (
+        <label className="flex flex-col gap-1 text-sm">
+          {t("interestQuantity")}
+          <Input
+            {...form.register("quantity")}
+            inputMode="decimal"
+            aria-invalid={!!errs.quantity}
+          />
+        </label>
+      ) : isTrade ? (
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1 text-sm">
+            {t("quantity")}
+            <Input
+              {...form.register("quantity")}
+              inputMode="decimal"
+              aria-invalid={!!errs.quantity}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {t("price")}
+            {inst && inst.priceDivisor !== 1 && (
+              <span className="text-xs text-muted-foreground">
+                {t("per", { n: inst.priceDivisor })}
+              </span>
+            )}
+            <Input
+              {...form.register("price")}
+              inputMode="decimal"
+              aria-invalid={!!errs.price}
+            />
+          </label>
+        </div>
+      ) : (
+        <label className="flex flex-col gap-1 text-sm">
+          {t("amount")}
+          <Input
+            {...form.register("amount")}
+            inputMode="decimal"
+            aria-invalid={!!errs.amount}
+          />
+        </label>
+      )}
+      {/* Fees aren't entered for new rows; shown only to edit existing/imported ones. */}
+      {row && Number(row.fees) > 0 && (
+        <label className="flex flex-col gap-1 text-sm">
+          {t("fees")}
+          <Input {...form.register("fees")} inputMode="decimal" />
+        </label>
+      )}
+      {!row && type === "buy" && (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            {...form.register("fundWithDeposit")}
+          />
+          <span>
+            {t("fundWithDeposit")}
+            <span className="block text-muted-foreground">
+              {t("fundWithDepositHelp")}
+            </span>
+          </span>
+        </label>
+      )}
+      {preview && !preview.isZero() && (
+        <p className="text-sm text-muted-foreground">
+          {t("cashEffect")}:{" "}
+          <strong>
+            {formatMoney(
+              preview.toFixed(),
+              inst?.currency ??
+                accounts.find((a) => a.id === form.getValues("accountId"))
+                  ?.currency ??
+                "ARS",
+              locale,
+            )}
+          </strong>
+        </p>
+      )}
+      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        {t("save")}
+      </Button>
+    </form>
+  );
+}

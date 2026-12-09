@@ -1,0 +1,1 @@
+ALTER TYPE "public"."investment_txn_type" ADD VALUE 'interest' BEFORE 'fee';

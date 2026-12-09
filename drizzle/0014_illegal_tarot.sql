@@ -1,0 +1,1 @@
+ALTER TABLE "bill" ADD COLUMN "roll_to_business_day" boolean DEFAULT false NOT NULL;

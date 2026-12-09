@@ -1,0 +1,1 @@
+ALTER TABLE "earn_deposit" ADD COLUMN "end_date" date;
