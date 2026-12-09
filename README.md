@@ -30,7 +30,10 @@ Tailwind CSS 4, Recharts, decimal.js for money, zod, Vitest and Playwright.
 
 ## Getting started
 
-Requirements: Node.js 24+ and a Postgres database (Neon works).
+Requirements: Node.js 24+ and a Postgres database: either a local one
+(`localhost`, `127.0.0.1` or `host.docker.internal` in `DATABASE_URL`) or a Neon
+database. Any other remote Postgres host is not supported, because the app
+uses Neon's HTTP driver for every non-local URL.
 
 ```bash
 npm install
@@ -42,16 +45,16 @@ npm run dev                  # http://localhost:3000
 
 Environment variables (`.env.example` lists them all):
 
-| Variable                                                                | Purpose                               |
-| ----------------------------------------------------------------------- | ------------------------------------- |
-| `DATABASE_URL`                                                          | Postgres connection string            |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                                 | Session signing and the public URL    |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | Google OAuth                          |
-| `ALLOWED_EMAIL`                                                         | The only account allowed to sign in   |
-| `CRON_SECRET`                                                           | Bearer token the cron routes require  |
-| `RESEND_API_KEY`, `RESEND_FROM`, `REMINDER_EMAIL_TO`, `REMINDER_LOCALE` | Bill reminder emails                  |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`                                | Bill reminders on Telegram (optional) |
-| `COINGECKO_API_KEY`                                                     | Crypto prices (optional)              |
+| Variable                                                                | Purpose                                  |
+| ----------------------------------------------------------------------- | ---------------------------------------- |
+| `DATABASE_URL`                                                          | Local Postgres or Neon connection string |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`                                 | Session signing and the public URL       |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                              | Google OAuth                             |
+| `ALLOWED_EMAIL`                                                         | The only account allowed to sign in      |
+| `CRON_SECRET`                                                           | Bearer token the cron routes require     |
+| `RESEND_API_KEY`, `RESEND_FROM`, `REMINDER_EMAIL_TO`, `REMINDER_LOCALE` | Bill reminder emails                     |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`                                | Bill reminders on Telegram (optional)    |
+| `COINGECKO_API_KEY`                                                     | Crypto prices (optional)                 |
 
 ## Scripts
 
