@@ -1,10 +1,10 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { InvestmentsNav } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
+import { displayCurrency } from "@/lib/display-currency";
 import { businessToday } from "@/lib/dates";
 import { aggregateExposure } from "@/lib/investments/exposure";
 import { formatMoney } from "@/lib/money";
-import { baseTarget } from "@/lib/schemas/settings";
 import { requireSession } from "@/server/auth";
 import { getHoldings } from "@/server/services/investments";
 import { FixedView } from "./fixed-view";
@@ -22,13 +22,8 @@ export default async function ExposurePage({
   const sp = await searchParams;
 
   const u = session.user as { baseCurrency?: string; stablecoinPeg?: boolean };
-  const asked = Array.isArray(sp.cur) ? sp.cur[0] : sp.cur;
-  const cur: "ARS" | "USD" =
-    asked === "usd"
-      ? "USD"
-      : asked === "ars"
-        ? "ARS"
-        : baseTarget(u.baseCurrency ?? "ARS").currency;
+  // ?cur= overrides the saved display currency for this view only.
+  const cur = displayCurrency(sp.cur, u.baseCurrency ?? "ARS");
 
   const kindRaw = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind;
   const kind = kindRaw === "fixed" ? "fixed" : "equity";

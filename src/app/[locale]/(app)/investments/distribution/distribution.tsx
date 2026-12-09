@@ -1,3 +1,4 @@
+import { pickCurrency } from "@/lib/display-currency";
 import { formatMoney } from "@/lib/money";
 import { GoalForm } from "./goal-form";
 import Decimal from "decimal.js";
@@ -59,9 +60,6 @@ const BROKER_SLOTS: Record<string, number> = {
 const FREE_SLOTS = [3, 4, 6, 7];
 
 type Cur = "ARS" | "USD";
-const pick = (p: { ars: Decimal; usd: Decimal }, cur: Cur) =>
-  cur === "ARS" ? p.ars : p.usd;
-
 /** Three donuts: where the money sits by instrument type, rent type and broker. */
 export async function Distribution({
   userId,
@@ -106,7 +104,11 @@ export async function Distribution({
   const byType = build(
     Object.entries(nw.byType)
       .filter(([k]) => k !== "debt")
-      .map(([k, v]) => ({ key: k, label: typeLabel(k), value: pick(v, cur) })),
+      .map(([k, v]) => ({
+        key: k,
+        label: typeLabel(k),
+        value: pickCurrency(v, cur),
+      })),
     (k) => TYPE_COLORS[k] ?? slotIn(TYPE_SLOTS)(k),
   );
 
@@ -116,7 +118,7 @@ export async function Distribution({
   const accountSlots = new Map<string, number>();
   let free = 0;
   // Only accounts that show up in the donut take a free color.
-  for (const a of nw.byAccount.filter((x) => pick(x.value, cur).gt(0)))
+  for (const a of nw.byAccount.filter((x) => pickCurrency(x.value, cur).gt(0)))
     accountSlots.set(
       a.accountId,
       BROKER_SLOTS[a.name] ?? FREE_SLOTS[free++] ?? 0,
@@ -125,7 +127,7 @@ export async function Distribution({
     nw.byAccount.map((a) => ({
       key: a.accountId,
       label: a.name,
-      value: pick(a.value, cur),
+      value: pickCurrency(a.value, cur),
     })),
     (k) => accountSlots.get(k) ?? 0,
   );
@@ -144,7 +146,7 @@ export async function Distribution({
     rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(row.baseValue.mul(scale)));
   }
   const cash = nw.byType.cash;
-  if (cash) rent.set("cash", pick(cash, cur));
+  if (cash) rent.set("cash", pickCurrency(cash, cur));
   const byRent = build(
     [...rent].map(([k, v]) => ({ key: k, label: t(`rent.${k}`), value: v })),
     (k) => RENT_COLORS[k] ?? slotIn([...RENT_SLOTS, "cash"])(k),

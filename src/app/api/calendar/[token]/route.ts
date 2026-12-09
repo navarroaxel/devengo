@@ -1,10 +1,9 @@
+import Decimal from "decimal.js";
 import { addDays } from "@/lib/bills/recurrence";
 import { businessToday } from "@/lib/dates";
 import { buildIcs } from "@/lib/ics";
-import { getDb } from "@/server/db";
-import { user } from "@/server/db/schema";
 import { listOccurrences } from "@/server/services/bills";
-import { eq } from "drizzle-orm";
+import { userIdByIcsToken } from "@/server/services/user-settings";
 
 // Subscribe from Google Calendar. The URL token is the credential, so it can
 // be rotated from Settings; unknown tokens get a plain 404.
@@ -16,15 +15,12 @@ export async function GET(
   if (!/^[A-Za-z0-9_-]{20,80}$/.test(token))
     return new Response(null, { status: 404 });
 
-  const [u] = await getDb()
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.icsToken, token));
-  if (!u) return new Response(null, { status: 404 });
+  const userId = await userIdByIcsToken(token);
+  if (!userId) return new Response(null, { status: 404 });
 
   const today = businessToday();
   const rows = await listOccurrences(
-    u.id,
+    userId,
     addDays(today, -30),
     addDays(today, 120),
   );
@@ -37,7 +33,9 @@ export async function GET(
           uid: r.id,
           date: r.dueDate,
           summary: r.name,
-          description: value ? `${r.currency} ${Number(value)}` : undefined,
+          description: value
+            ? `${r.currency} ${new Decimal(value).toFixed()}`
+            : undefined,
         };
       }),
   );

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { GitHubLink } from "@/components/github-link";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireSession } from "@/server/auth";
@@ -7,9 +8,7 @@ import { BaseCurrencyForm } from "./base-currency-form";
 import { ExportData } from "./export-data";
 import { IcsFeed } from "./ics-feed";
 import { StablecoinPegForm } from "./stablecoin-peg-form";
-import { getDb } from "@/server/db";
-import { user } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
+import { getFeedSettings } from "@/server/services/user-settings";
 
 export default async function SettingsPage({
   params,
@@ -18,10 +17,7 @@ export default async function SettingsPage({
   const session = await requireSession(locale);
   const t = await getTranslations("Settings");
   const ti = await getTranslations("Investments");
-  const [{ icsToken, stablecoinPeg }] = await getDb()
-    .select({ icsToken: user.icsToken, stablecoinPeg: user.stablecoinPeg })
-    .from(user)
-    .where(eq(user.id, session.user.id));
+  const { icsToken, stablecoinPeg } = await getFeedSettings(session.user.id);
   const base = (session.user as { baseCurrency?: string }).baseCurrency;
 
   return (
@@ -57,6 +53,10 @@ export default async function SettingsPage({
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">{t("icsTitle")}</h2>
         <IcsFeed token={icsToken} />
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">{t("sourceTitle")}</h2>
+        <GitHubLink />
       </section>
     </div>
   );

@@ -168,3 +168,64 @@ export async function projectedPayouts(userId: string, until: string) {
       }),
   );
 }
+
+type EarnDepositValues = Omit<
+  typeof earnDeposit.$inferInsert,
+  "id" | "userId" | "createdAt" | "updatedAt"
+>;
+
+/**
+ * Creates or updates a deposit. False when the account or instrument is not
+ * the user's, so a deposit can never point at someone else's rows.
+ */
+export async function saveEarnDepositRow(
+  userId: string,
+  id: string | null,
+  values: EarnDepositValues,
+): Promise<boolean> {
+  const db = getDb();
+  const [acc] = await db
+    .select({ id: financeAccount.id })
+    .from(financeAccount)
+    .where(
+      and(
+        eq(financeAccount.id, values.accountId),
+        eq(financeAccount.userId, userId),
+      ),
+    );
+  const [inst] = await db
+    .select({ id: instrument.id })
+    .from(instrument)
+    .where(
+      and(
+        eq(instrument.id, values.instrumentId),
+        eq(instrument.userId, userId),
+      ),
+    );
+  if (!acc || !inst) return false;
+
+  if (id) {
+    await db
+      .update(earnDeposit)
+      .set({ ...values, updatedAt: new Date() })
+      .where(and(eq(earnDeposit.id, id), eq(earnDeposit.userId, userId)));
+  } else {
+    await db.insert(earnDeposit).values({ ...values, userId });
+  }
+  return true;
+}
+
+export const deleteEarnDepositRow = (userId: string, id: string) =>
+  getDb()
+    .delete(earnDeposit)
+    .where(and(eq(earnDeposit.id, id), eq(earnDeposit.userId, userId)));
+
+export const setEarnDepositActive = (
+  userId: string,
+  id: string,
+  isActive: boolean,
+) =>
+  getDb()
+    .update(earnDeposit)
+    .set({ isActive, updatedAt: new Date() })
+    .where(and(eq(earnDeposit.id, id), eq(earnDeposit.userId, userId)));

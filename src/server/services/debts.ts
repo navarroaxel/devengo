@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { outstanding, type DebtView } from "@/lib/debts";
 import { getDb } from "@/server/db";
 import { debt, debtPayment } from "@/server/db/schema";
@@ -75,4 +75,65 @@ export async function debtNwRows(userId: string) {
     })),
   ]);
   return { accounts, cash };
+}
+
+type DebtValues = Omit<
+  typeof debt.$inferInsert,
+  "id" | "userId" | "createdAt" | "updatedAt"
+>;
+
+const owned = async (userId: string, id: string) => {
+  const [d] = await getDb()
+    .select({ id: debt.id })
+    .from(debt)
+    .where(and(eq(debt.id, id), eq(debt.userId, userId)));
+  return !!d;
+};
+
+/** Creates or updates a debt; false when `id` is not the user's. */
+export async function saveDebtRow(
+  userId: string,
+  id: string | null,
+  values: DebtValues,
+): Promise<boolean> {
+  const db = getDb();
+  if (!id) {
+    await db.insert(debt).values({ ...values, userId });
+    return true;
+  }
+  if (!(await owned(userId, id))) return false;
+  await db
+    .update(debt)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(debt.id, id));
+  return true;
+}
+
+export async function deleteDebtRow(userId: string, id: string) {
+  if (!(await owned(userId, id))) return false;
+  await getDb().delete(debt).where(eq(debt.id, id));
+  return true;
+}
+
+export async function addDebtPaymentRow(
+  userId: string,
+  values: Omit<
+    typeof debtPayment.$inferInsert,
+    "id" | "createdAt" | "updatedAt"
+  >,
+) {
+  if (!(await owned(userId, values.debtId))) return false;
+  await getDb().insert(debtPayment).values(values);
+  return true;
+}
+
+export async function deleteDebtPaymentRow(userId: string, id: string) {
+  const db = getDb();
+  const [p] = await db
+    .select({ debtId: debtPayment.debtId })
+    .from(debtPayment)
+    .where(eq(debtPayment.id, id));
+  if (!p || !(await owned(userId, p.debtId))) return false;
+  await db.delete(debtPayment).where(eq(debtPayment.id, id));
+  return true;
 }

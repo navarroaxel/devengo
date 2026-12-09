@@ -1,0 +1,4 @@
+# Generated or hand-written static assets
+drizzle/meta
+public/sw.js
+public/offline.html
