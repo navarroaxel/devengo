@@ -1,11 +1,13 @@
-import Decimal from "decimal.js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { businessToday } from "@/lib/dates";
-import { buildAgenda } from "@/lib/investments/asset-detail";
+import { summarizeAsset } from "@/lib/investments/asset-detail";
 import { analyzeBond, remaining } from "@/lib/investments/bond-analytics";
-import { formatMoney } from "@/lib/money";
+import { assetFormatters } from "@/lib/asset-format";
+import { AgendaSection } from "./agenda-section";
+import { PositionsSection } from "./positions-section";
+import { ReceivedSection } from "./received-section";
 import { requireSession } from "@/server/auth";
 import {
   cclOverMep,
@@ -37,68 +39,12 @@ export default async function AssetPage({
   );
   if (!key || !holdings.length) notFound();
 
-  const cur = holdings[0].currency;
-  const money = (v: Decimal.Value, c = cur) =>
-    formatMoney(new Decimal(v).toFixed(), c, locale);
-  const num = (v: Decimal.Value, d = 2) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: d }).format(
-      new Decimal(v).toNumber(),
-    );
-  const pct = (v: number) =>
-    `${v >= 0 ? "+" : ""}${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(v)} %`;
-  const day = (d: string) =>
-    new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    })
-      .format(new Date(`${d}T00:00:00Z`))
-      .replace(".", "");
-
+  const summary = summarizeAsset(holdings);
+  const { cur, mixedCurrency, totalBase, gain, gainPct, equity, next } =
+    summary;
+  const fmt = assetFormatters(locale, cur);
+  const { money, num, pct, day } = fmt;
   const first = holdings[0];
-  const mixedCurrency = holdings.some((h) => h.currency !== cur);
-  const totalBase = holdings.reduce(
-    (s, h) => (h.baseValue ? s.plus(h.baseValue) : s),
-    new Decimal(0),
-  );
-  const costBase = holdings.reduce(
-    (s, h) => (h.baseCost ? s.plus(h.baseCost) : s),
-    new Decimal(0),
-  );
-  const gain = totalBase.minus(costBase);
-  const gainPct = costBase.gt(0) ? gain.div(costBase).times(100) : null;
-
-  // Stocks, ETFs and CEDEARs are shown per underlying share, in USD: that is
-  // the exposure that matters; the CEDEAR count and ratio stay as a gray note.
-  const equity = holdings.every(
-    (h) =>
-      (h.type === "stock" || h.type === "etf" || h.type === "cedear") &&
-      (h.type !== "cedear" || h.cedearRatio),
-  );
-  const sharesOf = (h: (typeof holdings)[number]) =>
-    h.cedearRatio
-      ? h.position.quantity.div(h.cedearRatio)
-      : h.position.quantity;
-  const totalShares = holdings.reduce(
-    (n, h) => n.plus(sharesOf(h)),
-    new Decimal(0),
-  );
-
-  // The schedule is per listing; it is only added up across accounts of one.
-  const bySymbol = new Map<string, typeof holdings>();
-  for (const h of holdings)
-    bySymbol.set(h.symbol, [...(bySymbol.get(h.symbol) ?? []), h]);
-  const schedules = [...bySymbol.entries()]
-    .map(([sym, hs]) => ({
-      sym,
-      currency: hs[0].currency,
-      rows: buildAgenda(hs.flatMap((h) => h.payments)),
-    }))
-    .filter((s) => s.rows.length);
-  const next = schedules
-    .flatMap((s) => s.rows.map((r) => ({ ...r, sym: s.sym, c: s.currency })))
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   // Fact sheet and yield figures for the first listing that has a schedule.
   const bondHolding = holdings.find(
@@ -239,225 +185,11 @@ export default async function AssetPage({
         </section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-medium">{ta("positionsTitle")}</h2>
-        <div className="overflow-x-auto">
-          {equity ? (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left [&>th]:px-2 [&>th]:py-1">
-                  <th>{ta("account")}</th>
-                  <th className="text-right">{ta("shares")}</th>
-                  <th className="text-right">{t("avgCost")}</th>
-                  <th className="text-right">{t("price")}</th>
-                  <th className="text-right">{t("value")}</th>
-                  <th className="text-right">{t("unrealized")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holdings.map((h) => {
-                  const sh = sharesOf(h);
-                  const v = h.baseValue ?? new Decimal(0);
-                  const c = h.baseCost ?? new Decimal(0);
-                  return (
-                    <tr
-                      key={`${h.accountId}-${h.instrumentId}`}
-                      className="odd:bg-muted/40 [&>td]:px-2 [&>td]:py-1.5"
-                    >
-                      <td>{h.accountName}</td>
-                      <td className="text-right tabular-nums">
-                        {num(sh, 4)}
-                        {h.cedearRatio && (
-                          <span className="block text-xs text-muted-foreground">
-                            {ta("cedearNote", {
-                              qty: num(h.position.quantity, 8),
-                            })}
-                          </span>
-                        )}
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {sh.gt(0) ? money(c.div(sh), "USD") : "—"}
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {sh.gt(0) ? money(v.div(sh), "USD") : "—"}
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {money(v, "USD")}
-                      </td>
-                      <td
-                        className={`text-right tabular-nums ${v.gte(c) ? "text-green-600" : "text-red-600"}`}
-                      >
-                        {money(v.minus(c), "USD")}
-                        {c.gt(0) && (
-                          <span className="block text-xs">
-                            {pct(v.minus(c).div(c).times(100).toNumber())}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {holdings.length > 1 && (
-                  <tr className="border-t font-medium [&>td]:px-2 [&>td]:py-1.5">
-                    <td>{ta("total")}</td>
-                    <td className="text-right tabular-nums">
-                      {num(totalShares, 4)}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {totalShares.gt(0)
-                        ? money(costBase.div(totalShares), "USD")
-                        : "—"}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {totalShares.gt(0)
-                        ? money(totalBase.div(totalShares), "USD")
-                        : "—"}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {money(totalBase, "USD")}
-                    </td>
-                    <td
-                      className={`text-right tabular-nums ${gain.gte(0) ? "text-green-600" : "text-red-600"}`}
-                    >
-                      {money(gain, "USD")}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left [&>th]:px-2 [&>th]:py-1">
-                  <th>{ta("account")}</th>
-                  <th className="text-right">{t("quantity")}</th>
-                  <th className="text-right">{t("avgCost")}</th>
-                  <th className="text-right">{t("price")}</th>
-                  <th className="text-right">{t("value")}</th>
-                  <th className="text-right">{t("unrealized")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holdings.map((h) => (
-                  <tr
-                    key={`${h.accountId}-${h.instrumentId}`}
-                    className="odd:bg-muted/40 [&>td]:px-2 [&>td]:py-1.5"
-                  >
-                    <td>
-                      {h.accountName}{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {h.symbol}
-                      </span>
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {num(h.position.quantity, 8)}
-                      {h.cedearRatio && (
-                        <span className="block text-xs text-muted-foreground">
-                          {ta("sharesEq", {
-                            n: num(h.position.quantity.div(h.cedearRatio)),
-                            ratio: num(h.cedearRatio),
-                          })}
-                        </span>
-                      )}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {money(h.position.avgCost, h.currency)}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {h.price ? money(h.price, h.currency) : "—"}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {h.marketValue ? money(h.marketValue, h.currency) : "—"}
-                    </td>
-                    <td
-                      className={`text-right tabular-nums ${h.unrealized?.gte(0) ? "text-green-600" : "text-red-600"}`}
-                    >
-                      {h.unrealized ? money(h.unrealized, h.currency) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
+      <PositionsSection holdings={holdings} summary={summary} fmt={fmt} />
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-medium">{ta("agenda")}</h2>
-        {schedules.length === 0 ? (
-          <p className="text-muted-foreground">{ta("noSchedule")}</p>
-        ) : (
-          schedules.map((s) => (
-            <div key={s.sym} className="overflow-x-auto">
-              {schedules.length > 1 && (
-                <h3 className="mb-1 text-sm font-medium text-muted-foreground">
-                  {s.sym}
-                </h3>
-              )}
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left [&>th]:px-2 [&>th]:py-1">
-                    <th>{ta("date")}</th>
-                    <th className="text-right">{ta("interest")}</th>
-                    <th className="text-right">{ta("capital")}</th>
-                    <th className="text-right">{ta("total")}</th>
-                    <th className="text-right">{ta("cumulative")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {s.rows.map((r) => (
-                    <tr
-                      key={r.date}
-                      className="odd:bg-muted/40 [&>td]:px-2 [&>td]:py-1.5"
-                    >
-                      <td>{day(r.date)}</td>
-                      <td className="text-right tabular-nums">
-                        {r.interest.gt(0) ? money(r.interest, s.currency) : "—"}
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {r.amortization.gt(0)
-                          ? money(r.amortization, s.currency)
-                          : "—"}
-                      </td>
-                      <td className="text-right font-medium tabular-nums">
-                        {money(r.total, s.currency)}
-                      </td>
-                      <td className="text-right text-muted-foreground tabular-nums">
-                        {money(r.cumulative, s.currency)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ))
-        )}
-      </section>
+      <AgendaSection schedules={summary.schedules} fmt={fmt} />
 
-      {received.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-medium">{ta("received")}</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              {received.map((r, i) => (
-                <tr
-                  key={i}
-                  className="odd:bg-muted/40 [&>td]:px-2 [&>td]:py-1.5"
-                >
-                  <td>{day(r.date)}</td>
-                  <td className="text-muted-foreground">
-                    {r.accountName} · {r.symbol}
-                  </td>
-                  <td>{ta(`kind.${r.type}`)}</td>
-                  <td className="text-right tabular-nums">
-                    {money(r.amount, r.currency)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+      <ReceivedSection received={received} fmt={fmt} />
     </div>
   );
 }

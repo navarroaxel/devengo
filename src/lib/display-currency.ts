@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { baseTarget } from "./schemas/settings";
 
 /** A search param can come as one string or a list; the first one counts. */
@@ -23,3 +24,11 @@ export const pickCurrency = <T>(
   p: { ars: T; usd: T },
   cur: "ARS" | "USD",
 ): T => (cur === "ARS" ? p.ars : p.usd);
+
+/** A positive amount typed as `12`, `12.5` or `12,50`; undefined otherwise. */
+export function decimalParam(v: string | string[] | undefined) {
+  const raw = firstParam(v);
+  return raw && /^\d+([.,]\d{1,2})?$/.test(raw)
+    ? new Decimal(raw.replace(",", "."))
+    : undefined;
+}

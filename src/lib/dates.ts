@@ -19,3 +19,15 @@ export function monthRange(month: string): { from: string; to: string } {
 
 export const isMonth = (v: string | undefined): v is string =>
   !!v && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+
+/** "10 dic" / "Dec 10"; the year only shows when it isn't the one of `today`. */
+export function shortDate(date: string, today: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "2-digit",
+    timeZone: "UTC",
+  })
+    .format(new Date(`${date}T00:00:00Z`))
+    .replace(".", "");
+}
