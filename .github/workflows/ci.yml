@@ -33,6 +33,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # PageProps / LayoutProps are generated, not committed.
+      - name: Generate route types
+        run: npx next typegen
+
       - name: Typecheck
         run: npm run typecheck
 
