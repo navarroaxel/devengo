@@ -10,19 +10,20 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { HeaderControls } from "@/components/header-controls";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
+const MAIN_ITEMS = [
   { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { href: "/transactions", key: "transactions", icon: Receipt },
   { href: "/income", key: "income", icon: TrendingUp },
   { href: "/bills", key: "bills", icon: CalendarClock },
   { href: "/investments", key: "investments", icon: LineChart },
   { href: "/crypto", key: "crypto", icon: Bitcoin },
-  { href: "/settings", key: "settings", icon: Settings },
 ] as const;
+const SETTINGS_ITEM = { href: "/settings", key: "settings", icon: Settings };
+// The gear sits on the right of the top bar; phones keep it in the bottom bar.
+const ITEMS = [...MAIN_ITEMS, SETTINGS_ITEM];
 
 // Layout mirrors resonara: sticky blurred top bar with pill navigation;
 // on phones the nav moves to a bottom bar for one-handed quick entry.
@@ -47,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Main"
               className="hidden items-center gap-1 md:flex"
             >
-              {ITEMS.map((item) => (
+              {MAIN_ITEMS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -64,7 +65,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </nav>
           </div>
-          <HeaderControls />
+          <Link
+            href={SETTINGS_ITEM.href}
+            aria-label={t(SETTINGS_ITEM.key)}
+            title={t(SETTINGS_ITEM.key)}
+            aria-current={isActive(SETTINGS_ITEM.href) ? "page" : undefined}
+            className={cn(
+              "hidden rounded-lg p-2 transition-colors md:inline-flex",
+              isActive(SETTINGS_ITEM.href)
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            <Settings className="size-5" />
+          </Link>
         </div>
       </header>
 

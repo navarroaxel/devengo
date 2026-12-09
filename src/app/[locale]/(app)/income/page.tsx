@@ -1,11 +1,11 @@
 import Decimal from "decimal.js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { displayCurrency } from "@/lib/display-currency";
 import { businessToday, monthRange } from "@/lib/dates";
 import { nextMonths, projectMonths } from "@/lib/income-projection";
 import { formatMoney } from "@/lib/money";
 import { netWorthAt } from "@/lib/networth";
-import { baseTarget } from "@/lib/schemas/settings";
 import { requireSession } from "@/server/auth";
 import { convert } from "@/server/services/fx";
 import { loadRateTable } from "@/server/services/fx-db";
@@ -36,15 +36,11 @@ export default async function IncomePage({
   const today = businessToday();
   const sp = await searchParams;
 
-  const asked = Array.isArray(sp.cur) ? sp.cur[0] : sp.cur;
-  const cur: "ARS" | "USD" =
-    asked === "usd"
-      ? "USD"
-      : asked === "ars"
-        ? "ARS"
-        : baseTarget(
-            (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS",
-          ).currency;
+  // ?cur= overrides the saved display currency for this view only.
+  const cur = displayCurrency(
+    sp.cur,
+    (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS",
+  );
   const rawInvest = Array.isArray(sp.invest) ? sp.invest[0] : sp.invest;
   const investUsd = /^\d+([.,]\d{1,2})?$/.test(rawInvest ?? "")
     ? new Decimal(rawInvest!.replace(",", "."))

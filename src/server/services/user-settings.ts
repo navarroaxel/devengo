@@ -1,0 +1,36 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/server/db";
+import { user } from "@/server/db/schema";
+
+type Setting = Partial<
+  Pick<
+    typeof user.$inferInsert,
+    "baseCurrency" | "stablecoinPeg" | "variableIncomeTarget" | "icsToken"
+  >
+>;
+
+/** Updates the user's own preferences. */
+export const updateUserSettings = (userId: string, values: Setting) =>
+  getDb()
+    .update(user)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(user.id, userId));
+
+/** The ICS feed token and stablecoin setting shown on the settings page. */
+export async function getFeedSettings(userId: string) {
+  const [row] = await getDb()
+    .select({ icsToken: user.icsToken, stablecoinPeg: user.stablecoinPeg })
+    .from(user)
+    .where(eq(user.id, userId));
+  return row;
+}
+
+/** Who owns an ICS feed token, or null when it matches nobody. */
+export async function userIdByIcsToken(token: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.icsToken, token));
+  return row?.id ?? null;
+}

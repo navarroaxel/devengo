@@ -52,7 +52,9 @@
     "stablecoinPegHelp": "Ignores small market deviations and keeps them valued if the price feed is down. Turn off to use the market price.",
     "exportTitle": "Backup",
     "exportHelp": "Download everything you own as JSON, or a single table as CSV.",
-    "exportJson": "Download full backup (JSON)"
+    "exportJson": "Download full backup (JSON)",
+    "githubAria": "View source code on GitHub",
+    "sourceTitle": "Source code"
   },
   "Accounts": {
     "title": "Accounts",

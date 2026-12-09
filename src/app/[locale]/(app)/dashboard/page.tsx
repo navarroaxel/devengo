@@ -2,10 +2,10 @@ import Decimal from "decimal.js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { addDays, daysBetween } from "@/lib/bills/recurrence";
+import { displayCurrency, pickCurrency } from "@/lib/display-currency";
 import { businessToday, monthRange } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { netWorthAt, type Pair } from "@/lib/networth";
-import { baseTarget } from "@/lib/schemas/settings";
+import { netWorthAt } from "@/lib/networth";
 import { requireSession } from "@/server/auth";
 import { listOccurrences } from "@/server/services/bills";
 import { convert } from "@/server/services/fx";
@@ -22,8 +22,6 @@ import { listDebts } from "@/server/services/debts";
 import { RebuildHistory } from "./rebuild-history";
 import { UsdtLiquidity } from "./usdt-liquidity";
 
-const pick = (p: Pair, cur: "ARS" | "USD") => (cur === "ARS" ? p.ars : p.usd);
-
 export default async function DashboardPage({
   params,
   searchParams,
@@ -39,16 +37,11 @@ export default async function DashboardPage({
   const month = today.slice(0, 7);
   const { from, to } = monthRange(month);
   const sp = await searchParams;
-  const asked = Array.isArray(sp.cur) ? sp.cur[0] : sp.cur;
   // ?cur= overrides the saved display currency for this view only.
-  const cur: "ARS" | "USD" =
-    asked === "usd"
-      ? "USD"
-      : asked === "ars"
-        ? "ARS"
-        : baseTarget(
-            (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS",
-          ).currency;
+  const cur = displayCurrency(
+    sp.cur,
+    (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS",
+  );
   const money = (v: Decimal.Value, c: string = cur) =>
     formatMoney(v, c, locale);
 
@@ -82,7 +75,7 @@ export default async function DashboardPage({
   const month_ = await summarize(rows, lookup, "mep");
   const flow = cur === "ARS" ? month_.ars : month_.usd;
 
-  const total = pick(nw.total, cur);
+  const total = pickCurrency(nw.total, cur);
   const ref = [...snaps].reverse().find((s) => s.date <= addDays(today, -30));
   const prev = ref ? new Decimal(cur === "ARS" ? ref.ars : ref.usd) : null;
   const change =
@@ -104,13 +97,13 @@ export default async function DashboardPage({
     { date: today, value: total.toNumber() },
   ];
   const parts = Object.entries(nw.byType)
-    .map(([k, v]) => [k, pick(v, cur)] as const)
+    .map(([k, v]) => [k, pickCurrency(v, cur)] as const)
     .sort((a, b) => b[1].abs().comparedTo(a[1].abs()));
   // Debts are a deduction shown below the assets, not one more asset class.
   const compositionParts = parts.filter(([k]) => k !== "debt");
   const debtPart = parts.find(([k]) => k === "debt")?.[1] ?? null;
   const currencies = Object.entries(nw.byCurrency)
-    .map(([k, v]) => [k, pick(v, cur)] as const)
+    .map(([k, v]) => [k, pickCurrency(v, cur)] as const)
     .sort((a, b) => b[1].abs().comparedTo(a[1].abs()));
   const assets = parts
     .filter(([, v]) => v.gt(0))

@@ -3,10 +3,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { InvestmentsNav } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { addDays } from "@/lib/bills/recurrence";
+import { displayCurrency } from "@/lib/display-currency";
 import { businessToday } from "@/lib/dates";
 import { groupByMonth, type CashEvent } from "@/lib/investments/cash-calendar";
 import { formatMoney } from "@/lib/money";
-import { baseTarget } from "@/lib/schemas/settings";
 import { requireSession } from "@/server/auth";
 import { loadCashEvents } from "@/server/services/cash-calendar";
 import { convert } from "@/server/services/fx";
@@ -28,13 +28,8 @@ export default async function CashflowPage({
   const sp = await searchParams;
 
   const u = session.user as { baseCurrency?: string };
-  const asked = Array.isArray(sp.cur) ? sp.cur[0] : sp.cur;
-  const cur: "ARS" | "USD" =
-    asked === "usd"
-      ? "USD"
-      : asked === "ars"
-        ? "ARS"
-        : baseTarget(u.baseCurrency ?? "ARS").currency;
+  // ?cur= overrides the saved display currency for this view only.
+  const cur = displayCurrency(sp.cur, u.baseCurrency ?? "ARS");
   const rawMonths = Number(Array.isArray(sp.months) ? sp.months[0] : sp.months);
   const months = (RANGES as readonly number[]).includes(rawMonths)
     ? rawMonths

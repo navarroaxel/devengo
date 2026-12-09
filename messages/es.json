@@ -52,7 +52,9 @@
     "stablecoinPegHelp": "Ignora pequeñas desviaciones de mercado y los mantiene valuados si falla la fuente de precios. Desactivalo para usar el precio de mercado.",
     "exportTitle": "Respaldo",
     "exportHelp": "Descargá todos tus datos en JSON, o una tabla en CSV.",
-    "exportJson": "Descargar respaldo completo (JSON)"
+    "exportJson": "Descargar respaldo completo (JSON)",
+    "githubAria": "Ver código fuente en GitHub",
+    "sourceTitle": "Código fuente"
   },
   "Accounts": {
     "title": "Cuentas",

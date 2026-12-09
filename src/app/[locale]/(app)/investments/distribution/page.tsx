@@ -1,9 +1,9 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { InvestmentsNav } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
+import { displayCurrency } from "@/lib/display-currency";
 import { businessToday } from "@/lib/dates";
 import { netWorthAt } from "@/lib/networth";
-import { baseTarget } from "@/lib/schemas/settings";
 import { requireSession } from "@/server/auth";
 import { getVariableIncomeTarget } from "@/server/services/portfolio-goal";
 import { loadNwData } from "@/server/services/networth";
@@ -23,13 +23,8 @@ export default async function DistributionPage({
   const sp = await searchParams;
 
   const u = session.user as { baseCurrency?: string };
-  const asked = Array.isArray(sp.cur) ? sp.cur[0] : sp.cur;
-  const cur: "ARS" | "USD" =
-    asked === "usd"
-      ? "USD"
-      : asked === "ars"
-        ? "ARS"
-        : baseTarget(u.baseCurrency ?? "ARS").currency;
+  // ?cur= overrides the saved display currency for this view only.
+  const cur = displayCurrency(sp.cur, u.baseCurrency ?? "ARS");
 
   const target = await getVariableIncomeTarget(session.user.id);
   const nw = await netWorthAt(await loadNwData(session.user.id, today), today);
