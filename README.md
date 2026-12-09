@@ -83,7 +83,7 @@ scripts/                  one-off importers and backfills
 ```
 
 Conventions (money as `Decimal`, English code with next-intl strings, session
-checks, small files) are in [CLAUDE.md](CLAUDE.md).
+checks, small files) are in [AGENTS.md](AGENTS.md).
 
 ## Your data stays out of the repo
 
