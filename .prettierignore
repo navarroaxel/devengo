@@ -1,5 +1,4 @@
 # Generated or hand-written static assets
 drizzle/meta
-package-lock.json
 public/sw.js
 public/offline.html
