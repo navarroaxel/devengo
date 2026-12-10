@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PlatformLogo } from "@/components/platform-logo";
 import { periodInterest } from "@/lib/earn";
 import { earnDepositSchema, type EarnDepositInput } from "@/lib/schemas/earn";
 import {
@@ -108,24 +109,28 @@ export function EarnManager({
                 key={r.id}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 ${r.isActive ? "" : "opacity-60"}`}
               >
-                <div>
-                  <div className="font-medium">{r.name}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {num(r.principal)} {r.symbol} · {num(r.ratePct, 4)}% ·{" "}
-                    {r.everyDays === 1
-                      ? t("daily")
-                      : t("everyDays", { n: r.everyDays })}
-                    {r.compound && ` · ${t("compounding")}`}
-                    {r.endDate &&
-                      ` · ${t("until", { date: r.endDate })}`} · {r.accountName}
-                  </div>
-                  <div className="text-sm">
-                    {t("next")}: {r.nextPayoutDate} · ≈ {num(est.toFixed())}{" "}
-                    {r.symbol}
-                    {r.nextPayoutDate <= today &&
-                      r.isActive &&
-                      r.autoAccrue &&
-                      ` · ${t("due")}`}
+                <div className="flex items-center gap-3">
+                  <PlatformLogo accountName={r.accountName} />
+                  <div>
+                    <div className="font-medium">{r.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {num(r.principal)} {r.symbol} · {num(r.ratePct, 4)}% ·{" "}
+                      {r.everyDays === 1
+                        ? t("daily")
+                        : t("everyDays", { n: r.everyDays })}
+                      {r.compound && ` · ${t("compounding")}`}
+                      {r.endDate &&
+                        ` · ${t("until", { date: r.endDate })}`} ·{" "}
+                      {r.accountName}
+                    </div>
+                    <div className="text-sm">
+                      {t("next")}: {r.nextPayoutDate} · ≈ {num(est.toFixed())}{" "}
+                      {r.symbol}
+                      {r.nextPayoutDate <= today &&
+                        r.isActive &&
+                        r.autoAccrue &&
+                        ` · ${t("due")}`}
+                    </div>
                   </div>
                 </div>
                 <div className="flex gap-2">

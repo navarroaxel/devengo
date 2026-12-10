@@ -13,6 +13,7 @@ import {
   type FilterOption,
 } from "@/components/holdings-filters";
 import { HoldingsSearch } from "@/components/holdings-search";
+import { PlatformLogo } from "@/components/platform-logo";
 import {
   filterHoldings,
   holdingRent,
@@ -160,7 +161,12 @@ export async function HoldingsView({
           </p>
           {groups.map((g) => (
             <section key={g.accountId} className="flex flex-col gap-3">
-              <h2 className="text-lg font-medium">
+              <h2 className="flex items-center gap-2 text-lg font-medium">
+                <PlatformLogo
+                  accountName={g.accountName}
+                  size={24}
+                  generic={false}
+                />
                 {g.accountName} ·{" "}
                 {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
               </h2>
