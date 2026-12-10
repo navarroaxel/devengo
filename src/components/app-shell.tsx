@@ -5,10 +5,12 @@ import {
   CalendarClock,
   LayoutDashboard,
   LineChart,
+  MoreHorizontal,
   Receipt,
   Settings,
   TrendingUp,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -22,8 +24,13 @@ const MAIN_ITEMS = [
   { href: "/crypto", key: "crypto", icon: Bitcoin },
 ] as const;
 const SETTINGS_ITEM = { href: "/settings", key: "settings", icon: Settings };
-// The gear sits on the right of the top bar; phones keep it in the bottom bar.
-const ITEMS = [...MAIN_ITEMS, SETTINGS_ITEM];
+// Phones show four tabs plus a "more" menu so the bottom bar stays at five.
+const TAB_KEYS = ["dashboard", "bills", "investments", "crypto"];
+const TAB_ITEMS = MAIN_ITEMS.filter((i) => TAB_KEYS.includes(i.key));
+const MORE_ITEMS = [
+  ...MAIN_ITEMS.filter((i) => !TAB_KEYS.includes(i.key)),
+  SETTINGS_ITEM,
+];
 
 // Layout mirrors resonara: sticky blurred top bar with pill navigation;
 // on phones the nav moves to a bottom bar for one-handed quick entry.
@@ -32,6 +39,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreActive = MORE_ITEMS.some((i) => isActive(i.href));
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (e: Event) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [moreOpen]);
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -90,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 p-1 backdrop-blur md:hidden dark:bg-neutral-950/95"
       >
-        {ITEMS.map((item) => (
+        {TAB_ITEMS.map((item) => (
           <Link
             key={item.href}
             href={item.href}
@@ -106,6 +130,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="truncate">{t(item.key)}</span>
           </Link>
         ))}
+        <div ref={moreRef} className="relative flex flex-1">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((o) => !o)}
+            className={cn(
+              "flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium",
+              moreActive || moreOpen
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground",
+            )}
+          >
+            <MoreHorizontal className="size-4" />
+            <span className="truncate">{t("more")}</span>
+          </button>
+          {moreOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 bottom-full mb-2 w-48 rounded-xl border bg-background p-1 shadow-lg dark:bg-neutral-950"
+            >
+              {MORE_ITEMS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  role="menuitem"
+                  onClick={() => setMoreOpen(false)}
+                  aria-current={isActive(item.href) ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
+                    isActive(item.href)
+                      ? "bg-primary text-primary-foreground"
+                      : "hover:bg-accent",
+                  )}
+                >
+                  <item.icon className="size-4" />
+                  {t(item.key)}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
     </div>
   );

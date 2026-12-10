@@ -19,7 +19,8 @@
     "investments": "Investments",
     "crypto": "Crypto",
     "settings": "Settings",
-    "income": "Income"
+    "income": "Income",
+    "more": "More"
   },
   "Login": {
     "title": "Sign in",
