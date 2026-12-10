@@ -79,7 +79,7 @@ export async function UsdtLiquidity({
       </h2>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-2xl font-bold tabular-nums">
-          {ars(best.netBid)}
+          {num(best.netBid)}
           <span className="ml-1 text-sm font-normal text-muted-foreground">
             / {num(best.netAsk)}
           </span>
