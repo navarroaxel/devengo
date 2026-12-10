@@ -530,6 +530,9 @@
     "until": "hasta {date}"
   },
   "Debts": {
+    "noOutstanding": "No tenés deudas pendientes.",
+    "showSettled": "Ver saldadas ({count})",
+    "hideSettled": "Ocultar saldadas",
     "title": "Deudas que tengo",
     "add": "Agregar deuda",
     "cancel": "Cancelar",
