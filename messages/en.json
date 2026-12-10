@@ -432,9 +432,7 @@
     "earnLink": "Earn deposits"
   },
   "Dashboard": {
-    "fxTitle": "Dollar rates",
-    "fxAsOf": "As of {date}",
-    "fxLegend": "Sell / buy price",
+    "fxTitle": "Dollar",
     "fxGap": "{pct} vs official",
     "fx": { "oficial": "Official", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Dashboard",
@@ -459,7 +457,7 @@
     "upcomingBills": "Upcoming bills",
     "allBills": "All bills",
     "noBills": "Nothing due soon.",
-    "usdtTitle": "USDT",
+    "usdtTitle": "Tether",
     "usdtHolding": "Your {amount} USDT",
     "overdue": "Overdue",
     "dueToday": "Due today",

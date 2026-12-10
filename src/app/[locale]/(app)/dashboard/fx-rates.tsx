@@ -74,10 +74,6 @@ export async function FxRates({
           <UsFlag />
           {t("fxTitle")}
         </h2>
-        <span className="text-xs text-muted-foreground">
-          {t("fxLegend")} ·{" "}
-          {t("fxAsOf", { date: shortDate(asOf, today, locale) })}
-        </span>
       </div>
       <ul className="grid grid-cols-2 gap-3">
         {rates.map((r) => {

@@ -432,9 +432,7 @@
     "earnLink": "Depósitos Earn"
   },
   "Dashboard": {
-    "fxTitle": "Cotización del dólar",
-    "fxAsOf": "Al {date}",
-    "fxLegend": "Venta / compra",
+    "fxTitle": "Dólar",
     "fxGap": "{pct} vs oficial",
     "fx": { "oficial": "Oficial", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Panel",
@@ -459,7 +457,7 @@
     "upcomingBills": "Próximos vencimientos",
     "allBills": "Todas las cuentas",
     "noBills": "Nada por vencer.",
-    "usdtTitle": "USDT",
+    "usdtTitle": "Tether",
     "usdtHolding": "Tus {amount} USDT",
     "overdue": "Vencido",
     "dueToday": "Vence hoy",
