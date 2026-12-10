@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { Banknote, Globe, Landmark, LineChart } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { shortDate } from "@/lib/dates";
 import { formatPercent } from "@/lib/money";
@@ -7,6 +8,14 @@ import { getBuyPrices } from "@/server/providers/dolarapi";
 import { latestRates } from "@/server/services/fx-db";
 
 const SHOWN: readonly RateType[] = ["oficial", "mep", "ccl", "blue"];
+
+// One tinted icon per rate so the tiles are told apart at a glance.
+const ICONS = {
+  oficial: { Icon: Landmark, tint: "bg-emerald-500/15 text-emerald-500" },
+  blue: { Icon: Banknote, tint: "bg-blue-500/15 text-blue-500" },
+  mep: { Icon: LineChart, tint: "bg-violet-500/15 text-violet-500" },
+  ccl: { Icon: Globe, tint: "bg-orange-500/15 text-orange-500" },
+} as const;
 
 /** Round US flag, the counterpart of the Tether coin in the USDT widget. Decorative. */
 function UsFlag() {
@@ -78,6 +87,7 @@ export async function FxRates({
       <ul className="grid grid-cols-2 gap-3">
         {rates.map((r) => {
           const rate = new Decimal(r.rate);
+          const icon = ICONS[r.rateType as keyof typeof ICONS];
           const day =
             r.prevRate && !new Decimal(r.prevRate).isZero()
               ? rate.div(r.prevRate).minus(1)
@@ -90,7 +100,15 @@ export async function FxRates({
               : null;
           return (
             <li key={r.rateType} className="flex flex-col gap-0.5">
-              <span className="text-sm text-muted-foreground">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                {icon && (
+                  <span
+                    className={`inline-flex size-6 items-center justify-center rounded-lg ${icon.tint}`}
+                    aria-hidden
+                  >
+                    <icon.Icon className="size-3.5" />
+                  </span>
+                )}
                 {t(`fx.${r.rateType}`)}
               </span>
               <span className="text-xl font-semibold tabular-nums">
