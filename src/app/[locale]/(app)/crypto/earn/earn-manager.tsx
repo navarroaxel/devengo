@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { AssetLogo } from "@/components/asset-logo";
 import { PlatformLogo } from "@/components/platform-logo";
 import { periodInterest } from "@/lib/earn";
 import { earnDepositSchema, type EarnDepositInput } from "@/lib/schemas/earn";
@@ -114,7 +115,11 @@ export function EarnManager({
                   <div>
                     <div className="font-medium">{r.name}</div>
                     <div className="text-sm text-muted-foreground">
-                      {num(r.principal)} {r.symbol} · {num(r.ratePct, 4)}% ·{" "}
+                      <span className="inline-flex items-center gap-1 align-middle">
+                        <AssetLogo symbol={r.symbol} size={16} />
+                        {num(r.principal)} {r.symbol}
+                      </span>{" "}
+                      · {num(r.ratePct, 4)}% ·{" "}
                       {r.everyDays === 1
                         ? t("daily")
                         : t("everyDays", { n: r.everyDays })}
