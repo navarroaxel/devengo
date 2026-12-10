@@ -434,6 +434,7 @@
   "Dashboard": {
     "fxTitle": "Dollar rates",
     "fxAsOf": "As of {date}",
+    "fxLegend": "Sell / buy price",
     "fxGap": "{pct} vs official",
     "fx": { "oficial": "Official", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Dashboard",

@@ -434,6 +434,7 @@
   "Dashboard": {
     "fxTitle": "Cotización del dólar",
     "fxAsOf": "Al {date}",
+    "fxLegend": "Venta / compra",
     "fxGap": "{pct} vs oficial",
     "fx": { "oficial": "Oficial", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Panel",

@@ -3,9 +3,44 @@ import { getTranslations } from "next-intl/server";
 import { shortDate } from "@/lib/dates";
 import { formatPercent } from "@/lib/money";
 import type { RateType } from "@/lib/schemas/fx";
+import { getBuyPrices } from "@/server/providers/dolarapi";
 import { latestRates } from "@/server/services/fx-db";
 
 const SHOWN: readonly RateType[] = ["oficial", "mep", "ccl", "blue"];
+
+/** Round US flag, the counterpart of the Tether coin in the USDT widget. Decorative. */
+function UsFlag() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-6" aria-hidden>
+      <clipPath id="fx-us-flag">
+        <circle cx="16" cy="16" r="16" />
+      </clipPath>
+      <g clipPath="url(#fx-us-flag)">
+        <rect width="32" height="32" fill="#fff" />
+        <rect y="0.000" width="32" height="2.462" fill="#B22234" />
+        <rect y="4.923" width="32" height="2.462" fill="#B22234" />
+        <rect y="9.846" width="32" height="2.462" fill="#B22234" />
+        <rect y="14.769" width="32" height="2.462" fill="#B22234" />
+        <rect y="19.692" width="32" height="2.462" fill="#B22234" />
+        <rect y="24.615" width="32" height="2.462" fill="#B22234" />
+        <rect y="29.538" width="32" height="2.462" fill="#B22234" />
+        <rect width="14" height="17.231" fill="#3C3B6E" />
+        <circle cx="2.6" cy="3.2" r="0.7" fill="#fff" />
+        <circle cx="5.4" cy="3.2" r="0.7" fill="#fff" />
+        <circle cx="8.2" cy="3.2" r="0.7" fill="#fff" />
+        <circle cx="11.0" cy="3.2" r="0.7" fill="#fff" />
+        <circle cx="2.6" cy="6.0" r="0.7" fill="#fff" />
+        <circle cx="5.4" cy="6.0" r="0.7" fill="#fff" />
+        <circle cx="8.2" cy="6.0" r="0.7" fill="#fff" />
+        <circle cx="11.0" cy="6.0" r="0.7" fill="#fff" />
+        <circle cx="2.6" cy="8.8" r="0.7" fill="#fff" />
+        <circle cx="5.4" cy="8.8" r="0.7" fill="#fff" />
+        <circle cx="8.2" cy="8.8" r="0.7" fill="#fff" />
+        <circle cx="11.0" cy="8.8" r="0.7" fill="#fff" />
+      </g>
+    </svg>
+  );
+}
 
 /** USD/ARS quotes side by side, with the day's move and the gap to the official rate. */
 export async function FxRates({
@@ -16,12 +51,18 @@ export async function FxRates({
   locale: string;
 }) {
   const t = await getTranslations("Dashboard");
-  const rates = await latestRates(SHOWN, today);
+  const [rates, buy] = await Promise.all([
+    latestRates(SHOWN, today),
+    // The buy side is a nicety: if the live source is down, just omit it.
+    getBuyPrices().catch((): Partial<Record<RateType, string>> => ({})),
+  ]);
   if (rates.length === 0) return null;
   // Display only: the quote is always ARS per USD, so no currency code.
   const number = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
+    // Spanish skips the separator on 4-digit numbers (1645,00); keep it always.
+    useGrouping: "always",
   });
   const official = rates.find((r) => r.rateType === "oficial");
   const asOf = rates.reduce((d, r) => (r.date > d ? r.date : d), "");
@@ -29,8 +70,12 @@ export async function FxRates({
   return (
     <section className="rounded-xl border bg-card p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">{t("fxTitle")}</h2>
+        <h2 className="flex items-center gap-2 font-semibold">
+          <UsFlag />
+          {t("fxTitle")}
+        </h2>
         <span className="text-xs text-muted-foreground">
+          {t("fxLegend")} ·{" "}
           {t("fxAsOf", { date: shortDate(asOf, today, locale) })}
         </span>
       </div>
@@ -54,6 +99,11 @@ export async function FxRates({
               </span>
               <span className="text-xl font-semibold tabular-nums">
                 {number.format(rate.toNumber())}
+                {buy[r.rateType] && (
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    / {number.format(Number(buy[r.rateType]))}
+                  </span>
+                )}
               </span>
               <span className="flex flex-wrap gap-x-2 text-xs tabular-nums">
                 {day && (
