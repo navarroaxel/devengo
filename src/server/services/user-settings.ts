@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import {
   DEFAULT_WIDGETS,
@@ -53,3 +53,17 @@ export async function getWidgetPrefs(userId: string): Promise<WidgetPrefs> {
   const parsed = widgetPrefsSchema.safeParse(row?.widgets);
   return parsed.success ? parsed.data : DEFAULT_WIDGETS;
 }
+
+/**
+ * Replaces only the given card's list. The merge happens in SQL so a save from
+ * a stale tab cannot overwrite the other card, and a user with no stored choice
+ * starts from the defaults.
+ */
+export const patchWidgetPrefs = (userId: string, patch: Partial<WidgetPrefs>) =>
+  getDb()
+    .update(user)
+    .set({
+      dashboardWidgets: sql`coalesce(${user.dashboardWidgets}, ${JSON.stringify(DEFAULT_WIDGETS)}::jsonb) || ${JSON.stringify(patch)}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(eq(user.id, userId));

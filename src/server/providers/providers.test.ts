@@ -79,8 +79,18 @@ describe("parseYahooMeta", () => {
       symbol: "SPY",
       price: "712.54",
       previousClose: "724.75",
+      currency: null,
       name: null,
     });
+  });
+
+  it("keeps the quote currency, since not every ticker is in USD", () => {
+    const j = {
+      chart: {
+        result: [{ meta: { regularMarketPrice: 5200, currency: "ARS" } }],
+      },
+    };
+    expect(parseYahooMeta("GGAL.BA", j)?.currency).toBe("ARS");
   });
 
   it("returns null without a usable price and keeps a missing previous close", () => {

@@ -13,6 +13,8 @@ interface Quote {
   price: string;
   /** Rolling 24h change in percent. */
   changePct: string | null;
+  /** CoinGecko only quotes USD, so those rows say so instead of passing as USDT. */
+  inUsd?: boolean;
 }
 
 /** Price and 24h move of each chosen token against USDT. A source that is down only drops its own tokens. */
@@ -47,7 +49,11 @@ export async function CryptoPrices({
       changePct: b.changePct,
     });
   for (const g of gecko)
-    quotes.set(`coingecko:${g.id}`, { price: g.price, changePct: g.changePct });
+    quotes.set(`coingecko:${g.id}`, {
+      price: g.price,
+      changePct: g.changePct,
+      inUsd: true,
+    });
 
   const rows = chosen.flatMap((a) => {
     const q = quotes.get(`${a.source}:${a.id}`);
@@ -116,6 +122,11 @@ export async function CryptoPrices({
               </span>
               <span className="min-w-24 text-right font-semibold tabular-nums">
                 {price(new Decimal(q.price))}
+                {q.inUsd && (
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    USD
+                  </span>
+                )}
               </span>
             </li>
           );

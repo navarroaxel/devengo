@@ -155,7 +155,9 @@ export function WidgetEditor({
 
   const save = () =>
     start(async () => {
-      const r = await updateWidgets({ markets, crypto });
+      const r = await updateWidgets(
+        kind === "markets" ? { markets } : { crypto },
+      );
       if (r.ok) {
         toast(t("widgetSaved"));
         setOpen(false);
@@ -175,7 +177,7 @@ export function WidgetEditor({
       >
         <Settings2 className="size-4" />
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {kind === "markets"

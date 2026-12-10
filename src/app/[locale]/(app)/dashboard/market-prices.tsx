@@ -23,6 +23,8 @@ interface Row {
   /** A fund's own mark, shown instead of the tinted icon. */
   logo?: string;
   price: string;
+  /** Set when the price is not in USD, which the card heading assumes. */
+  currency?: string;
   /** Day's move as a ratio (0.01 = +1 %), when known. */
   change: Decimal | null;
   /** Spread points instead of a price: formatted as "+13 pb", and a rise is bad news. */
@@ -104,6 +106,7 @@ export async function MarketPrices({
           known?.logo ??
           (STOCK_LOGOS.has(sym) ? `/stocks/${sym}.png` : undefined),
         price: q.price,
+        currency: q.currency && q.currency !== "USD" ? q.currency : undefined,
         change:
           q.previousClose && !new Decimal(q.previousClose).isZero()
             ? new Decimal(q.price).div(q.previousClose).minus(1)
@@ -170,6 +173,11 @@ export async function MarketPrices({
                 {r.points
                   ? `${integer.format(r.points.value)} ${t("market.bps")}`
                   : number.format(Number(r.price))}
+                {r.currency && (
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    {r.currency}
+                  </span>
+                )}
               </span>
               {r.points && r.points.move !== null && (
                 <span

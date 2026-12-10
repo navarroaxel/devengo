@@ -96,6 +96,7 @@ const metaSchema = z.object({
           meta: z.object({
             regularMarketPrice: z.number(),
             chartPreviousClose: z.number().optional(),
+            currency: z.string().optional(),
             shortName: z.string().optional(),
             longName: z.string().optional(),
           }),
@@ -110,6 +111,8 @@ export interface LiveQuote {
   price: string;
   /** Close of the previous session, for the day's move. */
   previousClose: string | null;
+  /** Currency the price is quoted in (not always USD: GGAL.BA is ARS). */
+  currency: string | null;
   /** The instrument's display name, when Yahoo has one. */
   name: string | null;
 }
@@ -127,6 +130,7 @@ export function parseYahooMeta(
     previousClose: meta.chartPreviousClose
       ? String(meta.chartPreviousClose)
       : null,
+    currency: meta.currency ?? null,
     name: meta.shortName ?? meta.longName ?? null,
   };
 }
