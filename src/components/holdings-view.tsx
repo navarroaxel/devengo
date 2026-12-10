@@ -13,6 +13,7 @@ import {
   type FilterOption,
 } from "@/components/holdings-filters";
 import { HoldingsSearch } from "@/components/holdings-search";
+import { AssetLogo } from "@/components/asset-logo";
 import { PlatformLogo } from "@/components/platform-logo";
 import {
   filterHoldings,
@@ -222,20 +223,25 @@ export async function HoldingsView({
                             cells={
                               <>
                                 <td className="py-1">
-                                  <Link
-                                    href={`/investments/asset?s=${encodeURIComponent(underlying(h.symbol))}`}
-                                    className="font-medium hover:underline"
-                                  >
-                                    {h.symbol}
-                                  </Link>
-                                  <div className="text-xs text-muted-foreground">
-                                    {h.name}
-                                  </div>
-                                  {h.position.oversold && (
-                                    <div className="text-xs text-amber-600">
-                                      {t("oversold")}
+                                  <div className="flex items-center gap-2.5">
+                                    <AssetLogo symbol={h.symbol} />
+                                    <div>
+                                      <Link
+                                        href={`/investments/asset?s=${encodeURIComponent(underlying(h.symbol))}`}
+                                        className="font-medium hover:underline"
+                                      >
+                                        {h.symbol}
+                                      </Link>
+                                      <div className="text-xs text-muted-foreground">
+                                        {h.name}
+                                      </div>
+                                      {h.position.oversold && (
+                                        <div className="text-xs text-amber-600">
+                                          {t("oversold")}
+                                        </div>
+                                      )}
                                     </div>
-                                  )}
+                                  </div>
                                 </td>
                                 <td className="text-right tabular-nums">
                                   {qty(h.position.quantity)}

@@ -13,15 +13,19 @@ export function PlatformLogo({
   /** Draw the neutral icon when the platform has no mark; false renders nothing. */
   generic?: boolean;
 }) {
-  const src = platformLogo(accountName);
-  if (!src && !generic) return null;
-  return src ? (
+  const logo = platformLogo(accountName);
+  if (!logo && !generic) return null;
+  return logo ? (
     <Image
-      src={src}
+      src={logo.src}
       alt=""
       width={size}
       height={size}
-      className="shrink-0 rounded-full"
+      className={
+        logo.shape === "round"
+          ? "shrink-0 rounded-full"
+          : "shrink-0 rounded-lg ring-1 ring-border"
+      }
       style={{ width: size, height: size }}
     />
   ) : (
