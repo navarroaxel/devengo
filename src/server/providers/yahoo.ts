@@ -96,6 +96,8 @@ const metaSchema = z.object({
           meta: z.object({
             regularMarketPrice: z.number(),
             chartPreviousClose: z.number().optional(),
+            shortName: z.string().optional(),
+            longName: z.string().optional(),
           }),
         }),
       )
@@ -108,6 +110,8 @@ export interface LiveQuote {
   price: string;
   /** Close of the previous session, for the day's move. */
   previousClose: string | null;
+  /** The instrument's display name, when Yahoo has one. */
+  name: string | null;
 }
 
 /** Pure: Yahoo chart JSON -> the live price and previous close from its meta. */
@@ -123,6 +127,7 @@ export function parseYahooMeta(
     previousClose: meta.chartPreviousClose
       ? String(meta.chartPreviousClose)
       : null,
+    name: meta.shortName ?? meta.longName ?? null,
   };
 }
 

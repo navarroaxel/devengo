@@ -57,6 +57,55 @@ const quote = (i: InstrumentRef, date: string, close: string): PriceQuote => ({
   source: "coingecko",
 });
 
+const liveChangeSchema = z.record(
+  z.string(),
+  z.object({
+    usd: z.number().optional(),
+    usd_24h_change: z.number().nullable().optional(),
+  }),
+);
+
+export interface CoinLive {
+  id: string;
+  /** USD per coin. */
+  price: string;
+  /** Rolling 24h change in percent. */
+  changePct: string | null;
+}
+
+/** Pure: /simple/price?include_24hr_change JSON -> one entry per coin with a price. */
+export function parseLiveChange(json: unknown): CoinLive[] {
+  return Object.entries(liveChangeSchema.parse(json)).flatMap(([id, v]) =>
+    v.usd != null && v.usd > 0
+      ? [
+          {
+            id,
+            price: String(v.usd),
+            changePct:
+              v.usd_24h_change != null ? String(v.usd_24h_change) : null,
+          },
+        ]
+      : [],
+  );
+}
+
+/** Live USD price and 24h change of the given coin ids; USD is treated as USDT. */
+export async function coinGeckoLive(
+  ids: readonly string[],
+): Promise<CoinLive[]> {
+  const res = await fetch(
+    `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids.join(","))}&vs_currencies=usd&include_24hr_change=true`,
+    {
+      headers: headers(),
+      // The anonymous tier is rate limited: reuse the answer for a minute.
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(4000),
+    },
+  );
+  if (!res.ok) throw new Error(`coingecko responded ${res.status}`);
+  return parseLiveChange(await res.json());
+}
+
 export const coingecko: PriceProvider = {
   source: "coingecko",
   supports: (i) => !!i.providerSymbols.coingecko,

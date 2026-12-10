@@ -432,6 +432,7 @@
     "earnLink": "Depósitos Earn"
   },
   "Dashboard": {
+    "configure": "Configurar tarjetas",
     "cryptoTitle": "Cripto",
     "cryptoVs": "vs USDT",
     "marketTitle": "Mercado",
@@ -442,11 +443,16 @@
       "spy": "S&P 500",
       "vea": "Desarrollados ex-EE.UU.",
       "eem": "Mercados emergentes",
-      "ao29": "Bonar 2029"
+      "bond": "Bono soberano en USD"
     },
     "fxTitle": "Dólar",
     "fxGap": "{pct} vs oficial",
-    "fx": { "oficial": "Oficial", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
+    "fx": {
+      "oficial": "Oficial",
+      "mep": "MEP",
+      "ccl": "CCL",
+      "blue": "Blue"
+    },
     "title": "Panel",
     "netWorth": "Patrimonio neto",
     "vs30": "vs hace 30 días",
@@ -490,7 +496,22 @@
       "cash": "Efectivo"
     },
     "expensesRegistered": "Gastos registrados hasta ahora",
-    "billsPending": "Bills que faltan pagar este mes ({count})"
+    "billsPending": "Bills que faltan pagar este mes ({count})",
+    "widgetTickerPlaceholder": "Agregar un ticker o bono (AAPL, BRK-B, GD35)",
+    "widgetAdd": "Agregar",
+    "widgetRemove": "Quitar {name}",
+    "widgetSave": "Guardar",
+    "widgetReset": "Restaurar valores",
+    "widgetHelp": "Hasta {max} entradas. Arrastrá el asa para reordenar.",
+    "widgetRisk": "Riesgo país",
+    "widgetInvalidTicker": "Ese ticker no es válido",
+    "widgetUnknownTicker": "No se encontró cotización para {ticker}",
+    "widgetSaved": "Guardado",
+    "widgetError": "No se pudo guardar",
+    "widgetEditMarkets": "Editar Mercado",
+    "widgetEditCrypto": "Editar Cripto",
+    "widgetEmpty": "No hay cotizaciones para mostrar ahora. Usá el engranaje para editar la lista.",
+    "widgetDrag": "Arrastrar para reordenar {name}"
   },
   "Offline": {
     "synced": "{count} movimiento sin conexión sincronizado.",
@@ -621,7 +642,10 @@
     "crypto": "Cripto (earn)"
   },
   "Exposure": {
-    "group": { "asset": "Por activo", "sector": "Por sector" },
+    "group": {
+      "asset": "Por activo",
+      "sector": "Por sector"
+    },
     "sector": {
       "technology": "Tecnología",
       "communication": "Comunicación",

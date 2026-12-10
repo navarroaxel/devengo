@@ -22,6 +22,7 @@ import { CryptoPrices } from "./crypto-prices";
 import { FxRates } from "./fx-rates";
 import { MarketPrices } from "./market-prices";
 import { listDebts } from "@/server/services/debts";
+import { getWidgetPrefs } from "@/server/services/user-settings";
 import { RebuildHistory } from "./rebuild-history";
 import { UsdtLiquidity } from "./usdt-liquidity";
 
@@ -48,7 +49,7 @@ export default async function DashboardPage({
   const money = (v: Decimal.Value, c: string = cur) =>
     formatMoney(v, c, locale);
 
-  const [data, snaps, rows, lookup, upcoming, cats, interest, debts] =
+  const [data, snaps, rows, lookup, upcoming, cats, interest, debts, widgets] =
     await Promise.all([
       loadNwData(userId, today),
       listSnapshots(userId, addDays(today, -365)),
@@ -58,6 +59,7 @@ export default async function DashboardPage({
       listCategories(userId),
       upcomingPayouts(userId, today, 30),
       listDebts(userId),
+      getWidgetPrefs(userId),
     ]);
   const pending = await pendingBillsArs(userId, from, to, today, lookup);
   const nw = await netWorthAt(data, today);
@@ -136,7 +138,7 @@ export default async function DashboardPage({
           <UsdtLiquidity userId={userId} today={today} locale={locale} />
         </Suspense>
         <Suspense fallback={null}>
-          <CryptoPrices locale={locale} />
+          <CryptoPrices locale={locale} prefs={widgets} />
         </Suspense>
       </div>
 
@@ -199,7 +201,7 @@ export default async function DashboardPage({
           )}
         </section>
         <Suspense fallback={null}>
-          <MarketPrices locale={locale} />
+          <MarketPrices locale={locale} prefs={widgets} />
         </Suspense>
       </div>
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseMarketChart, parseSimplePrice } from "./coingecko";
+import {
+  parseLiveChange,
+  parseMarketChart,
+  parseSimplePrice,
+} from "./coingecko";
 
 describe("coingecko parsing", () => {
   it("reads simple prices and drops missing ones", () => {
@@ -23,6 +27,21 @@ describe("coingecko parsing", () => {
     expect(out).toEqual([
       { date: "2026-12-08", close: "101" },
       { date: "2026-12-09", close: "102" },
+    ]);
+  });
+});
+
+describe("parseLiveChange", () => {
+  it("keeps price and 24h change, dropping coins without a price", () => {
+    expect(
+      parseLiveChange({
+        coindepo: { usd: 0.1107, usd_24h_change: -1.455 },
+        flat: { usd: 2 },
+        ghost: {},
+      }),
+    ).toEqual([
+      { id: "coindepo", price: "0.1107", changePct: "-1.455" },
+      { id: "flat", price: "2", changePct: null },
     ]);
   });
 });

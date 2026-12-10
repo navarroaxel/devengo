@@ -1,12 +1,21 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/server/db";
+import {
+  DEFAULT_WIDGETS,
+  widgetPrefsSchema,
+  type WidgetPrefs,
+} from "@/lib/schemas/widgets";
 import { user } from "@/server/db/schema";
 
 type Setting = Partial<
   Pick<
     typeof user.$inferInsert,
-    "baseCurrency" | "stablecoinPeg" | "variableIncomeTarget" | "icsToken"
+    | "baseCurrency"
+    | "stablecoinPeg"
+    | "variableIncomeTarget"
+    | "icsToken"
+    | "dashboardWidgets"
   >
 >;
 
@@ -33,4 +42,14 @@ export async function userIdByIcsToken(token: string): Promise<string | null> {
     .from(user)
     .where(eq(user.icsToken, token));
   return row?.id ?? null;
+}
+
+/** What the dashboard's markets and crypto cards show; the defaults until the user picks. */
+export async function getWidgetPrefs(userId: string): Promise<WidgetPrefs> {
+  const [row] = await getDb()
+    .select({ widgets: user.dashboardWidgets })
+    .from(user)
+    .where(eq(user.id, userId));
+  const parsed = widgetPrefsSchema.safeParse(row?.widgets);
+  return parsed.success ? parsed.data : DEFAULT_WIDGETS;
 }
