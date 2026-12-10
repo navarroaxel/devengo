@@ -102,7 +102,7 @@ export async function FxRates({
           {t("fxTitle")}
         </h2>
       </div>
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="flex flex-col gap-3 text-sm">
         {rates.map((r) => {
           const rate = new Decimal(r.rate);
           const icon = ICONS[r.rateType as keyof typeof ICONS];
@@ -117,50 +117,57 @@ export async function FxRates({
               ? rate.div(official.rate).minus(1)
               : null;
           return (
-            <li key={r.rateType} className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <li
+              key={r.rateType}
+              className="flex items-center justify-between gap-3"
+            >
+              <span className="flex items-center gap-2.5">
                 {icon && (
                   <span
-                    className={`inline-flex size-6 items-center justify-center rounded-lg ${icon.tint}`}
+                    className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg ${icon.tint}`}
                     aria-hidden
                   >
-                    <icon.Icon className="size-3.5" />
+                    <icon.Icon className="size-4" />
                   </span>
                 )}
-                {t(`fx.${r.rateType}`)}
+                <span className="flex flex-col leading-tight">
+                  <span className="font-medium">{t(`fx.${r.rateType}`)}</span>
+                  {gap && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {t("fxGap", { pct: formatPercent(gap, locale) })}
+                    </span>
+                  )}
+                </span>
               </span>
-              <span className="text-xl font-semibold tabular-nums">
-                {number.format(rate.toNumber())}
-                {r.buy && (
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    / {number.format(Number(r.buy))}
-                  </span>
-                )}
-              </span>
-              <span className="flex flex-wrap gap-x-2 text-xs tabular-nums">
-                {day && (
-                  <span
-                    className={
-                      day.isZero()
-                        ? "text-muted-foreground"
-                        : day.isNegative()
-                          ? "text-destructive"
-                          : "text-emerald-600"
-                    }
-                  >
-                    {formatPercent(day, locale)}
-                  </span>
-                )}
-                {r.date !== asOf && (
-                  <span className="text-amber-600">
-                    {shortDate(r.date, today, locale)}
-                  </span>
-                )}
-                {gap && (
-                  <span className="text-muted-foreground">
-                    {t("fxGap", { pct: formatPercent(gap, locale) })}
-                  </span>
-                )}
+              <span className="flex flex-col items-end leading-tight tabular-nums">
+                <span className="font-semibold">
+                  {number.format(rate.toNumber())}
+                  {r.buy && (
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">
+                      / {number.format(Number(r.buy))}
+                    </span>
+                  )}
+                </span>
+                <span className="flex gap-x-2 text-xs">
+                  {r.date !== asOf && (
+                    <span className="text-amber-600">
+                      {shortDate(r.date, today, locale)}
+                    </span>
+                  )}
+                  {day && (
+                    <span
+                      className={
+                        day.isZero()
+                          ? "text-muted-foreground"
+                          : day.isNegative()
+                            ? "text-destructive"
+                            : "text-emerald-600"
+                      }
+                    >
+                      {formatPercent(day, locale)}
+                    </span>
+                  )}
+                </span>
               </span>
             </li>
           );
