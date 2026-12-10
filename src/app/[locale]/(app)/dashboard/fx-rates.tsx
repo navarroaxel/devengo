@@ -1,7 +1,7 @@
 import Decimal from "decimal.js";
 import { getTranslations } from "next-intl/server";
 import { shortDate } from "@/lib/dates";
-import { formatMoney, formatPercent } from "@/lib/money";
+import { formatPercent } from "@/lib/money";
 import type { RateType } from "@/lib/schemas/fx";
 import { latestRates } from "@/server/services/fx-db";
 
@@ -18,6 +18,11 @@ export async function FxRates({
   const t = await getTranslations("Dashboard");
   const rates = await latestRates(SHOWN, today);
   if (rates.length === 0) return null;
+  // Display only: the quote is always ARS per USD, so no currency code.
+  const number = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const official = rates.find((r) => r.rateType === "oficial");
   const asOf = rates.reduce((d, r) => (r.date > d ? r.date : d), "");
 
@@ -46,7 +51,7 @@ export async function FxRates({
                 {t(`fx.${r.rateType}`)}
               </span>
               <span className="text-xl font-semibold tabular-nums">
-                {formatMoney(rate.toFixed(), "ARS", locale)}
+                {number.format(rate.toNumber())}
               </span>
               <span className="flex flex-wrap gap-x-2 text-xs tabular-nums">
                 {day && (
