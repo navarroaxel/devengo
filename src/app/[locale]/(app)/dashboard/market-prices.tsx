@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { Globe, Landmark, TrendingUp, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { formatPercent } from "@/lib/money";
 import { liveBondQuote } from "@/server/providers/data912";
@@ -10,6 +11,8 @@ interface Row {
   nameKey: string;
   Icon: LucideIcon;
   tint: string;
+  /** A fund's own mark, shown instead of the tinted icon. */
+  logo?: string;
   price: string;
   /** Day's move as a ratio (0.01 = +1 %), when known. */
   change: Decimal | null;
@@ -33,6 +36,7 @@ const ETFS = [
     nameKey: "eem",
     Icon: Globe,
     tint: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+    logo: "/etf/eem.png",
   },
 ] as const;
 
@@ -91,12 +95,22 @@ export async function MarketPrices({ locale }: { locale: string }) {
         {rows.map((r) => (
           <li key={r.code} className="flex items-center justify-between gap-3">
             <span className="flex items-center gap-2.5">
-              <span
-                className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg ${r.tint}`}
-                aria-hidden
-              >
-                <r.Icon className="size-4" />
-              </span>
+              {r.logo ? (
+                <Image
+                  src={r.logo}
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="size-7 shrink-0 rounded-lg ring-1 ring-border"
+                />
+              ) : (
+                <span
+                  className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg ${r.tint}`}
+                  aria-hidden
+                >
+                  <r.Icon className="size-4" />
+                </span>
+              )}
               <span className="flex flex-col leading-tight">
                 <span className="font-medium">{r.code}</span>
                 <span className="text-xs text-muted-foreground">
