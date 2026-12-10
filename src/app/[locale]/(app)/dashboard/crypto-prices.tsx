@@ -1,22 +1,13 @@
 import Decimal from "decimal.js";
-import { Bitcoin, Coins } from "lucide-react";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { formatPercent } from "@/lib/money";
 import { usdtTickers } from "@/server/providers/binance";
 
+// The coins' own marks (from their CoinMarketCap pages), like the Tether coin.
 const ASSETS = [
-  {
-    code: "BTC",
-    name: "Bitcoin",
-    Icon: Bitcoin,
-    tint: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
-  },
-  {
-    code: "NEXO",
-    name: "Nexo",
-    Icon: Coins,
-    tint: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
-  },
+  { code: "BTC", name: "Bitcoin", logo: "/crypto/btc.png", round: true },
+  { code: "NEXO", name: "Nexo", logo: "/crypto/nexo.png", round: false },
 ] as const;
 
 /** BTC and NEXO priced in USDT, with the rolling 24h move. Renders nothing if the quote source is down. */
@@ -41,12 +32,13 @@ export async function CryptoPrices({ locale }: { locale: string }) {
   return (
     <section className="min-w-72 flex-1 rounded-xl border bg-card p-5">
       <h2 className="mb-3 flex items-center gap-2 font-semibold">
-        <span
-          className="inline-flex size-6 items-center justify-center rounded-full bg-orange-500 text-white"
-          aria-hidden
-        >
-          <Bitcoin className="size-4" />
-        </span>
+        <Image
+          src="/crypto/btc.png"
+          alt=""
+          width={24}
+          height={24}
+          className="size-6 rounded-full"
+        />
         {t("cryptoTitle")}
         <span className="text-sm font-normal text-muted-foreground">
           {t("cryptoVs")}
@@ -63,12 +55,13 @@ export async function CryptoPrices({ locale }: { locale: string }) {
               className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4"
             >
               <span className="flex items-center gap-2.5">
-                <span
-                  className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg ${a.tint}`}
-                  aria-hidden
-                >
-                  <a.Icon className="size-4" />
-                </span>
+                <Image
+                  src={a.logo}
+                  alt=""
+                  width={28}
+                  height={28}
+                  className={`size-7 shrink-0 ${a.round ? "rounded-full" : "rounded-lg"}`}
+                />
                 <span className="flex flex-col leading-tight">
                   <span className="font-medium">{a.code}</span>
                   <span className="text-xs text-muted-foreground">
