@@ -11,6 +11,7 @@ const stored = (date: string, rate: string, prev: string): StoredRate => ({
 describe("rateRows", () => {
   it("uses the live quote and measures against the last stored close", () => {
     const [row] = rateRows(
+      ["oficial"],
       [stored("2026-12-09", "1645", "1645")],
       { oficial: { buy: "1605", sell: "1655" } },
       "2026-12-10",
@@ -25,6 +26,7 @@ describe("rateRows", () => {
 
   it("measures against the previous row when today is already stored", () => {
     const [row] = rateRows(
+      ["oficial"],
       [stored("2026-12-10", "1650", "1645")],
       { oficial: { buy: "1605", sell: "1655" } },
       "2026-12-10",
@@ -34,6 +36,7 @@ describe("rateRows", () => {
 
   it("falls back to the stored rate when the live source is down", () => {
     const [row] = rateRows(
+      ["oficial"],
       [stored("2026-12-09", "1645", "1640")],
       {},
       "2026-12-10",
@@ -44,5 +47,23 @@ describe("rateRows", () => {
       reference: "1640",
       date: "2026-12-09",
     });
+  });
+
+  it("still shows live quotes for types with no stored history", () => {
+    const rows = rateRows(
+      ["oficial", "blue"],
+      [],
+      { oficial: { buy: "1605", sell: "1655" } },
+      "2026-12-10",
+    );
+    expect(rows).toEqual([
+      {
+        rateType: "oficial",
+        rate: "1655",
+        buy: "1605",
+        reference: null,
+        date: "2026-12-10",
+      },
+    ]);
   });
 });

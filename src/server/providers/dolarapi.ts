@@ -21,6 +21,8 @@ export async function getLiveQuotes(): Promise<
 > {
   const res = await fetch("https://dolarapi.com/v1/dolares", {
     cache: "no-store",
+    // The dashboard falls back to stored quotes, so it must not wait on this.
+    signal: AbortSignal.timeout(4000),
   });
   if (!res.ok) throw new Error(`dolarapi responded ${res.status}`);
   const out: Partial<Record<RateType, LiveQuote>> = {};

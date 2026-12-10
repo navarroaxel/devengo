@@ -32,27 +32,35 @@ export interface RateRow {
  * back to the stored rate against the one before it.
  */
 export function rateRows(
+  types: readonly RateType[],
   stored: StoredRate[],
   live: Partial<Record<RateType, LiveQuote>>,
   today: string,
 ): RateRow[] {
-  return stored.map((r) => {
-    const q = live[r.rateType];
+  return types.flatMap((rateType): RateRow[] => {
+    const r = stored.find((x) => x.rateType === rateType);
+    const q = live[rateType];
     if (q?.sell) {
-      return {
-        rateType: r.rateType,
-        rate: q.sell,
-        buy: q.buy,
-        reference: r.date < today ? r.rate : r.prevRate,
-        date: today,
-      };
+      return [
+        {
+          rateType,
+          rate: q.sell,
+          buy: q.buy,
+          // Without any stored close there is nothing to measure the move against.
+          reference: r ? (r.date < today ? r.rate : r.prevRate) : null,
+          date: today,
+        },
+      ];
     }
-    return {
-      rateType: r.rateType,
-      rate: r.rate,
-      buy: q?.buy ?? null,
-      reference: r.prevRate,
-      date: r.date,
-    };
+    if (!r) return [];
+    return [
+      {
+        rateType,
+        rate: r.rate,
+        buy: q?.buy ?? null,
+        reference: r.prevRate,
+        date: r.date,
+      },
+    ];
   });
 }

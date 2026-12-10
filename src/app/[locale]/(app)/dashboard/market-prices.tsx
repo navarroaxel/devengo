@@ -149,7 +149,7 @@ export async function MarketPrices({ locale }: { locale: string }) {
             <span className="flex flex-col items-end leading-tight tabular-nums">
               <span className="font-semibold">
                 {r.points
-                  ? integer.format(r.points.value)
+                  ? `${integer.format(r.points.value)} ${t("market.bps")}`
                   : number.format(Number(r.price))}
               </span>
               {r.points && r.points.move !== null && (

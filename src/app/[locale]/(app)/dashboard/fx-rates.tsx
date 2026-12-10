@@ -82,7 +82,7 @@ export async function FxRates({
       (): Awaited<ReturnType<typeof getLiveQuotes>> => ({}),
     ),
   ]);
-  const rates = rateRows(stored, live, today);
+  const rates = rateRows(SHOWN, stored, live, today);
   if (rates.length === 0) return null;
   // Display only: the quote is always ARS per USD, so no currency code.
   const number = new Intl.NumberFormat(locale, {
@@ -92,7 +92,6 @@ export async function FxRates({
     useGrouping: "always",
   });
   const official = rates.find((r) => r.rateType === "oficial");
-  const asOf = rates.reduce((d, r) => (r.date > d ? r.date : d), "");
 
   return (
     <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
@@ -149,7 +148,7 @@ export async function FxRates({
                   )}
                 </span>
                 <span className="flex gap-x-2 text-xs">
-                  {r.date !== asOf && (
+                  {r.date !== today && (
                     <span className="text-amber-600">
                       {shortDate(r.date, today, locale)}
                     </span>
