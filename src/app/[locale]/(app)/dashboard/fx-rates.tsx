@@ -42,7 +42,9 @@ export async function FxRates({
               ? rate.div(r.prevRate).minus(1)
               : null;
           const gap =
-            official && r.rateType !== "oficial"
+            official &&
+            !new Decimal(official.rate).isZero() &&
+            r.rateType !== "oficial"
               ? rate.div(official.rate).minus(1)
               : null;
           return (
@@ -64,7 +66,12 @@ export async function FxRates({
                           : "text-emerald-600"
                     }
                   >
-                    {day.isZero() ? "0 %" : formatPercent(day, locale)}
+                    {formatPercent(day, locale)}
+                  </span>
+                )}
+                {r.date !== asOf && (
+                  <span className="text-amber-600">
+                    {shortDate(r.date, today, locale)}
                   </span>
                 )}
                 {gap && (
