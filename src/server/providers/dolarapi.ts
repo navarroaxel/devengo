@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CASA_TO_RATE_TYPE } from "@/lib/schemas/fx";
+import type { LiveQuote } from "@/lib/fx-display";
 import type { RateType } from "@/lib/schemas/fx";
 import type { FxProvider, FxQuote } from "./fx-provider";
 
@@ -12,20 +13,24 @@ const currentSchema = z.array(
 );
 
 /**
- * Today's "compra" (what a dealer pays for your dollars) per rate type. Only
- * the "venta" side is stored in fx_rate, so this is read live for display.
+ * Both sides of today's quotes, read live. fx_rate only keeps the "venta" and is
+ * written once a day (evening cron), so during the day it lags by a session.
  */
-export async function getBuyPrices(): Promise<
-  Partial<Record<RateType, string>>
+export async function getLiveQuotes(): Promise<
+  Partial<Record<RateType, LiveQuote>>
 > {
   const res = await fetch("https://dolarapi.com/v1/dolares", {
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`dolarapi responded ${res.status}`);
-  const out: Partial<Record<RateType, string>> = {};
+  const out: Partial<Record<RateType, LiveQuote>> = {};
   for (const r of currentSchema.parse(await res.json())) {
     const rateType = CASA_TO_RATE_TYPE[r.casa];
-    if (rateType && r.compra != null) out[rateType] = String(r.compra);
+    if (!rateType) continue;
+    out[rateType] = {
+      buy: r.compra != null ? String(r.compra) : null,
+      sell: r.venta != null ? String(r.venta) : null,
+    };
   }
   return out;
 }

@@ -2,9 +2,10 @@ import Decimal from "decimal.js";
 import { Banknote, Globe, Landmark, LineChart } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { shortDate } from "@/lib/dates";
+import { rateRows } from "@/lib/fx-display";
 import { formatPercent } from "@/lib/money";
 import type { RateType } from "@/lib/schemas/fx";
-import { getBuyPrices } from "@/server/providers/dolarapi";
+import { getLiveQuotes } from "@/server/providers/dolarapi";
 import { latestRates } from "@/server/services/fx-db";
 
 const SHOWN: readonly RateType[] = ["oficial", "mep", "ccl", "blue"];
@@ -74,11 +75,14 @@ export async function FxRates({
   locale: string;
 }) {
   const t = await getTranslations("Dashboard");
-  const [rates, buy] = await Promise.all([
+  const [stored, live] = await Promise.all([
     latestRates(SHOWN, today),
-    // The buy side is a nicety: if the live source is down, just omit it.
-    getBuyPrices().catch((): Partial<Record<RateType, string>> => ({})),
+    // If the live source is down, fall back to the stored quotes.
+    getLiveQuotes().catch(
+      (): Awaited<ReturnType<typeof getLiveQuotes>> => ({}),
+    ),
   ]);
+  const rates = rateRows(stored, live, today);
   if (rates.length === 0) return null;
   // Display only: the quote is always ARS per USD, so no currency code.
   const number = new Intl.NumberFormat(locale, {
@@ -103,8 +107,8 @@ export async function FxRates({
           const rate = new Decimal(r.rate);
           const icon = ICONS[r.rateType as keyof typeof ICONS];
           const day =
-            r.prevRate && !new Decimal(r.prevRate).isZero()
-              ? rate.div(r.prevRate).minus(1)
+            r.reference && !new Decimal(r.reference).isZero()
+              ? rate.div(r.reference).minus(1)
               : null;
           const gap =
             official &&
@@ -127,9 +131,9 @@ export async function FxRates({
               </span>
               <span className="text-xl font-semibold tabular-nums">
                 {number.format(rate.toNumber())}
-                {buy[r.rateType] && (
+                {r.buy && (
                   <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    / {number.format(Number(buy[r.rateType]))}
+                    / {number.format(Number(r.buy))}
                   </span>
                 )}
               </span>
