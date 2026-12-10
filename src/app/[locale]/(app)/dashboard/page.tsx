@@ -20,6 +20,7 @@ import { NetWorthChart } from "./networth-chart";
 import { DebtsSection } from "./debts-section";
 import { CryptoPrices } from "./crypto-prices";
 import { FxRates } from "./fx-rates";
+import { MarketPrices } from "./market-prices";
 import { listDebts } from "@/server/services/debts";
 import { RebuildHistory } from "./rebuild-history";
 import { UsdtLiquidity } from "./usdt-liquidity";
@@ -197,6 +198,9 @@ export default async function DashboardPage({
             </ul>
           )}
         </section>
+        <Suspense fallback={null}>
+          <MarketPrices locale={locale} />
+        </Suspense>
       </div>
 
       <section className="rounded-xl border bg-card p-5">

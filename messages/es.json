@@ -434,6 +434,13 @@
   "Dashboard": {
     "cryptoTitle": "Cripto",
     "cryptoVs": "vs USDT",
+    "marketTitle": "Mercado",
+    "market": {
+      "spy": "S&P 500",
+      "vea": "Desarrollados ex-EE.UU.",
+      "eem": "Mercados emergentes",
+      "ao29": "Bonar 2029 (cada 100)"
+    },
     "fxTitle": "Dólar",
     "fxGap": "{pct} vs oficial",
     "fx": { "oficial": "Oficial", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },

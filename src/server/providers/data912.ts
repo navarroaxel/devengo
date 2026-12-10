@@ -78,3 +78,34 @@ export const data912: PriceProvider = {
     );
   },
 };
+
+const liveBondSchema = z.array(
+  z.object({
+    symbol: z.string(),
+    c: z.number().nullable(),
+    pct_change: z.number().nullable().optional(),
+  }),
+);
+
+/** Pure: live bond list -> last price and the day's change in percent for one symbol. */
+export function parseLiveBond(
+  json: unknown,
+  symbol: string,
+): { price: string; changePct: string | null } | null {
+  const row = liveBondSchema.parse(json).find((r) => r.symbol === symbol);
+  if (!row || row.c == null || row.c <= 0) return null;
+  return {
+    price: String(row.c),
+    changePct: row.pct_change != null ? String(row.pct_change) : null,
+  };
+}
+
+/** Live price of a sovereign bond (e.g. AO29D, USD per 100 nominal). */
+export async function liveBondQuote(symbol: string) {
+  const res = await fetch("https://data912.com/live/arg_bonds", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok) throw new Error(`data912 bonds responded ${res.status}`);
+  return parseLiveBond(await res.json(), symbol);
+}
