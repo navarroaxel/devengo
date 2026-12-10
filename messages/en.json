@@ -432,6 +432,7 @@
     "earnLink": "Earn deposits"
   },
   "Dashboard": {
+    "configure": "Configure cards",
     "cryptoTitle": "Crypto",
     "cryptoVs": "vs USDT",
     "marketTitle": "Markets",
@@ -442,11 +443,16 @@
       "spy": "S&P 500",
       "vea": "Developed ex-US",
       "eem": "Emerging markets",
-      "ao29": "Bonar 2029"
+      "bond": "USD sovereign bond"
     },
     "fxTitle": "Dollar",
     "fxGap": "{pct} vs official",
-    "fx": { "oficial": "Official", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
+    "fx": {
+      "oficial": "Official",
+      "mep": "MEP",
+      "ccl": "CCL",
+      "blue": "Blue"
+    },
     "title": "Dashboard",
     "netWorth": "Net worth",
     "vs30": "vs 30 days ago",
@@ -490,7 +496,24 @@
       "cash": "Cash"
     },
     "expensesRegistered": "Expenses recorded so far",
-    "billsPending": "Bills still to pay this month ({count})"
+    "billsPending": "Bills still to pay this month ({count})",
+    "widgetTickerPlaceholder": "Add a ticker or bond (AAPL, BRK-B, GD35)",
+    "widgetAdd": "Add",
+    "widgetRemove": "Remove {name}",
+    "widgetSave": "Save",
+    "widgetReset": "Restore defaults",
+    "widgetHelp": "Up to {max} entries. Drag the handle to reorder.",
+    "widgetRisk": "Country risk",
+    "widgetInvalidTicker": "That ticker is not valid",
+    "widgetUnknownTicker": "No quote found for {ticker}",
+    "widgetSaved": "Saved",
+    "widgetError": "Could not save",
+    "widgetEditMarkets": "Edit Markets",
+    "widgetEditCrypto": "Edit Crypto",
+    "widgetEmpty": "No quotes to show right now. Use the gear to edit the list.",
+    "widgetDrag": "Drag to reorder {name}",
+    "widgetHelpCrypto": "Up to {max} tokens.",
+    "widgetUnavailable": "Could not check the quotes right now. Try again in a moment."
   },
   "Offline": {
     "synced": "{count} offline entry synced.",
@@ -621,7 +644,10 @@
     "crypto": "Crypto (earn)"
   },
   "Exposure": {
-    "group": { "asset": "By asset", "sector": "By sector" },
+    "group": {
+      "asset": "By asset",
+      "sector": "By sector"
+    },
     "sector": {
       "technology": "Technology",
       "communication": "Communication",

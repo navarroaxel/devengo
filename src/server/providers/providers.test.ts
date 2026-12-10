@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCountryRisk } from "./argentinadatos";
-import { parseHistory, parseLive, parseLiveBond } from "./data912";
+import { parseHistory, parseLive, parseLiveBonds } from "./data912";
 import { parseYahooChart, parseYahooMeta } from "./yahoo";
 
 describe("parseYahooChart", () => {
@@ -79,7 +79,18 @@ describe("parseYahooMeta", () => {
       symbol: "SPY",
       price: "712.54",
       previousClose: "724.75",
+      currency: null,
+      name: null,
     });
+  });
+
+  it("keeps the quote currency, since not every ticker is in USD", () => {
+    const j = {
+      chart: {
+        result: [{ meta: { regularMarketPrice: 5200, currency: "ARS" } }],
+      },
+    };
+    expect(parseYahooMeta("GGAL.BA", j)?.currency).toBe("ARS");
   });
 
   it("returns null without a usable price and keeps a missing previous close", () => {
@@ -89,22 +100,28 @@ describe("parseYahooMeta", () => {
   });
 });
 
-describe("parseLiveBond", () => {
+describe("parseLiveBonds", () => {
   const list = [
     { symbol: "AO29D", c: 75.66, pct_change: 0.39 },
+    { symbol: "GD35D", c: 68.86, pct_change: null },
+    { symbol: "GD35", c: 114200, pct_change: 0.35 },
     { symbol: "AN29D", c: 0, pct_change: null },
+    { symbol: "BA37D", c: 106190, pct_change: 0.1 },
   ];
 
-  it("finds the symbol's price and day change", () => {
-    expect(parseLiveBond(list, "AO29D")).toEqual({
-      price: "75.66",
-      changePct: "0.39",
-    });
+  it("keeps USD bonds by base symbol and ignores the peso lines", () => {
+    const m = parseLiveBonds(list);
+    expect(m.get("AO29")).toEqual({ price: "75.66", changePct: "0.39" });
+    expect(m.get("GD35")).toEqual({ price: "68.86", changePct: null });
+    expect(m.size).toBe(2);
   });
 
-  it("returns null for unknown symbols and zero prices", () => {
-    expect(parseLiveBond(list, "XX")).toBeNull();
-    expect(parseLiveBond(list, "AN29D")).toBeNull();
+  it("drops D lines quoted in pesos", () => {
+    expect(parseLiveBonds(list).has("BA37")).toBe(false);
+  });
+
+  it("drops zero prices", () => {
+    expect(parseLiveBonds(list).has("AN29")).toBe(false);
   });
 });
 

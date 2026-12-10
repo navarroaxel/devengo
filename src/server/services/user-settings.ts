@@ -1,12 +1,21 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
+import {
+  DEFAULT_WIDGETS,
+  widgetPrefsSchema,
+  type WidgetPrefs,
+} from "@/lib/schemas/widgets";
 import { user } from "@/server/db/schema";
 
 type Setting = Partial<
   Pick<
     typeof user.$inferInsert,
-    "baseCurrency" | "stablecoinPeg" | "variableIncomeTarget" | "icsToken"
+    | "baseCurrency"
+    | "stablecoinPeg"
+    | "variableIncomeTarget"
+    | "icsToken"
+    | "dashboardWidgets"
   >
 >;
 
@@ -34,3 +43,27 @@ export async function userIdByIcsToken(token: string): Promise<string | null> {
     .where(eq(user.icsToken, token));
   return row?.id ?? null;
 }
+
+/** What the dashboard's markets and crypto cards show; the defaults until the user picks. */
+export async function getWidgetPrefs(userId: string): Promise<WidgetPrefs> {
+  const [row] = await getDb()
+    .select({ widgets: user.dashboardWidgets })
+    .from(user)
+    .where(eq(user.id, userId));
+  const parsed = widgetPrefsSchema.safeParse(row?.widgets);
+  return parsed.success ? parsed.data : DEFAULT_WIDGETS;
+}
+
+/**
+ * Replaces only the given card's list. The merge happens in SQL so a save from
+ * a stale tab cannot overwrite the other card, and a user with no stored choice
+ * starts from the defaults.
+ */
+export const patchWidgetPrefs = (userId: string, patch: Partial<WidgetPrefs>) =>
+  getDb()
+    .update(user)
+    .set({
+      dashboardWidgets: sql`coalesce(${user.dashboardWidgets}, ${JSON.stringify(DEFAULT_WIDGETS)}::jsonb) || ${JSON.stringify(patch)}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(eq(user.id, userId));

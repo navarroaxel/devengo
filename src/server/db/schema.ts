@@ -1,3 +1,4 @@
+import type { WidgetPrefs } from "@/lib/schemas/widgets";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -33,6 +34,8 @@ export const user = pgTable("user", {
   }),
   // Secret token for the calendar (ICS) feed URL; null until generated.
   icsToken: text("ics_token").unique(),
+  // Which tickers and tokens the dashboard cards show; null = the defaults.
+  dashboardWidgets: jsonb("dashboard_widgets").$type<WidgetPrefs>(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

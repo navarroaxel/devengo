@@ -87,25 +87,38 @@ const liveBondSchema = z.array(
   }),
 );
 
-/** Pure: live bond list -> last price and the day's change in percent for one symbol. */
-export function parseLiveBond(
-  json: unknown,
-  symbol: string,
-): { price: string; changePct: string | null } | null {
-  const row = liveBondSchema.parse(json).find((r) => r.symbol === symbol);
-  if (!row || row.c == null || row.c <= 0) return null;
-  return {
-    price: String(row.c),
-    changePct: row.pct_change != null ? String(row.pct_change) : null,
-  };
+export interface BondQuote {
+  /** USD per 100 nominal. */
+  price: string;
+  /** The day's change in percent. */
+  changePct: string | null;
 }
 
-/** Live price of a sovereign bond (e.g. AO29D, USD per 100 nominal). */
-export async function liveBondQuote(symbol: string) {
+/**
+ * Pure: live bond list -> USD-quoted bonds by their base symbol (GD35D -> GD35).
+ * Zeros, nulls and peso-quoted lines are dropped.
+ */
+export function parseLiveBonds(json: unknown): Map<string, BondQuote> {
+  const m = new Map<string, BondQuote>();
+  for (const r of liveBondSchema.parse(json)) {
+    // Some D lines (provincial bonds like BA37D) are quoted in pesos, in the
+    // tens of thousands; a USD price per 100 nominal never gets near 1,000.
+    if (!r.symbol.endsWith("D") || r.c == null || r.c <= 0 || r.c > 1000)
+      continue;
+    m.set(r.symbol.slice(0, -1), {
+      price: String(r.c),
+      changePct: r.pct_change != null ? String(r.pct_change) : null,
+    });
+  }
+  return m;
+}
+
+/** Live USD prices of every sovereign bond, keyed by base symbol (e.g. AO29, GD35). */
+export async function liveBonds(): Promise<Map<string, BondQuote>> {
   const res = await fetch("https://data912.com/live/arg_bonds", {
     cache: "no-store",
     signal: AbortSignal.timeout(4000),
   });
   if (!res.ok) throw new Error(`data912 bonds responded ${res.status}`);
-  return parseLiveBond(await res.json(), symbol);
+  return parseLiveBonds(await res.json());
 }

@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { CRYPTO_ASSETS, DEFAULT_WIDGETS, widgetPrefsSchema } from "./widgets";
+
+describe("widgetPrefsSchema", () => {
+  it("accepts the defaults", () => {
+    expect(widgetPrefsSchema.safeParse(DEFAULT_WIDGETS).success).toBe(true);
+  });
+
+  it("uppercases and trims tickers", () => {
+    const r = widgetPrefsSchema.parse({
+      markets: [" brk-b ", "aapl"],
+      crypto: [],
+    });
+    expect(r.markets).toEqual(["BRK-B", "AAPL"]);
+  });
+
+  it("rejects malformed tickers, duplicates and too many entries", () => {
+    const ok = { crypto: [] as string[] };
+    expect(
+      widgetPrefsSchema.safeParse({ ...ok, markets: ["SP Y"] }).success,
+    ).toBe(false);
+    expect(
+      widgetPrefsSchema.safeParse({ ...ok, markets: ["SPY", "spy"] }).success,
+    ).toBe(false);
+    expect(
+      widgetPrefsSchema.safeParse({
+        ...ok,
+        markets: ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("only allows tokens from the catalog", () => {
+    expect(
+      widgetPrefsSchema.safeParse({ markets: [], crypto: ["ETH", "SOL"] })
+        .success,
+    ).toBe(true);
+    expect(
+      widgetPrefsSchema.safeParse({ markets: [], crypto: ["SHIB"] }).success,
+    ).toBe(false);
+  });
+
+  it("has unique catalog codes", () => {
+    const codes = CRYPTO_ASSETS.map((a) => a.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+});
