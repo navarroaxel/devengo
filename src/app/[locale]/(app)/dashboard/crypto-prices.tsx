@@ -7,8 +7,8 @@ import { usdtTickers } from "@/server/providers/binance";
 
 // The coins' own marks (from their CoinMarketCap pages), like the Tether coin.
 const ASSETS = [
-  { code: "BTC", name: "Bitcoin", logo: "/crypto/btc.png", round: true },
-  { code: "NEXO", name: "Nexo", logo: "/crypto/nexo.png", round: false },
+  { code: "BTC", name: "Bitcoin", logo: "/crypto/btc.png" },
+  { code: "NEXO", name: "Nexo", logo: "/crypto/nexo.png" },
 ] as const;
 
 /** BTC and NEXO priced in USDT, with the rolling 24h move. Renders nothing if the quote source is down. */
@@ -60,7 +60,7 @@ export async function CryptoPrices({ locale }: { locale: string }) {
                   alt=""
                   width={28}
                   height={28}
-                  className={`size-7 shrink-0 ${a.round ? "rounded-full" : "rounded-lg"}`}
+                  className="size-7 shrink-0 rounded-full"
                 />
                 <span className="flex flex-col leading-tight">
                   <span className="font-medium">{a.code}</span>
