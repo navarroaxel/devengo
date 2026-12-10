@@ -606,6 +606,22 @@
     "crypto": "Cripto (earn)"
   },
   "Exposure": {
+    "group": { "asset": "Por activo", "sector": "Por sector" },
+    "sector": {
+      "technology": "Tecnología",
+      "communication": "Comunicación",
+      "consumerDiscretionary": "Consumo discrecional",
+      "consumerStaples": "Consumo básico",
+      "financials": "Finanzas",
+      "healthCare": "Salud",
+      "industrials": "Industriales",
+      "energy": "Energía",
+      "materials": "Materiales",
+      "preciousMetals": "Oro y plata",
+      "broadMarket": "ETFs de mercado amplio",
+      "other": "Otros"
+    },
+    "sectorNote": "Los ETFs diversificados (SPY, ACWI, fondos regionales) se muestran como un grupo aparte: no se abre su mezcla interna de sectores.",
     "title": "Exposición en renta variable",
     "total": "Total",
     "empty": "No tenés acciones, ETFs ni CEDEARs.",

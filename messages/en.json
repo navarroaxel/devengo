@@ -606,6 +606,22 @@
     "crypto": "Crypto (earn)"
   },
   "Exposure": {
+    "group": { "asset": "By asset", "sector": "By sector" },
+    "sector": {
+      "technology": "Technology",
+      "communication": "Communication",
+      "consumerDiscretionary": "Consumer discretionary",
+      "consumerStaples": "Consumer staples",
+      "financials": "Financials",
+      "healthCare": "Health care",
+      "industrials": "Industrials",
+      "energy": "Energy",
+      "materials": "Materials",
+      "preciousMetals": "Gold and silver",
+      "broadMarket": "Broad-market ETFs",
+      "other": "Other"
+    },
+    "sectorNote": "Diversified ETFs (SPY, ACWI, regional funds) are shown as their own group: their internal sector mix is not looked through.",
     "title": "Variable-income exposure",
     "total": "Total",
     "empty": "No stocks, ETFs or CEDEARs held.",
