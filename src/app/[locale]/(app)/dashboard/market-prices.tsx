@@ -24,12 +24,14 @@ const ETFS = [
     nameKey: "spy",
     Icon: TrendingUp,
     tint: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+    logo: "/etf/spy.png",
   },
   {
     code: "VEA",
     nameKey: "vea",
     Icon: Globe,
     tint: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+    logo: "/etf/vea.png",
   },
   {
     code: "EEM",
