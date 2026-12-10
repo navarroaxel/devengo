@@ -530,6 +530,9 @@
     "until": "until {date}"
   },
   "Debts": {
+    "noOutstanding": "No outstanding debts.",
+    "showSettled": "Show settled ({count})",
+    "hideSettled": "Hide settled",
     "title": "Debts I owe",
     "add": "Add debt",
     "cancel": "Cancel",
