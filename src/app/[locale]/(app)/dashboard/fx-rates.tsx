@@ -68,7 +68,7 @@ export async function FxRates({
   const asOf = rates.reduce((d, r) => (r.date > d ? r.date : d), "");
 
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold">
           <UsFlag />
@@ -79,7 +79,7 @@ export async function FxRates({
           {t("fxAsOf", { date: shortDate(asOf, today, locale) })}
         </span>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3">
         {rates.map((r) => {
           const rate = new Decimal(r.rate);
           const day =

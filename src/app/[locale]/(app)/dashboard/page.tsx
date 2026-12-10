@@ -126,9 +126,14 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        <FxRates today={today} locale={locale} />
-      </Suspense>
+      <div className="flex flex-wrap items-start gap-4">
+        <Suspense fallback={null}>
+          <FxRates today={today} locale={locale} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <UsdtLiquidity userId={userId} today={today} locale={locale} />
+        </Suspense>
+      </div>
 
       <div className="flex flex-wrap items-start gap-4">
         <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
@@ -188,9 +193,6 @@ export default async function DashboardPage({
             </ul>
           )}
         </section>
-        <Suspense fallback={null}>
-          <UsdtLiquidity userId={userId} today={today} locale={locale} />
-        </Suspense>
       </div>
 
       <section className="rounded-xl border bg-card p-5">
