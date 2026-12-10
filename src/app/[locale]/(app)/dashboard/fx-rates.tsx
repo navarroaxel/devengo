@@ -119,7 +119,7 @@ export async function FxRates({
           return (
             <li
               key={r.rateType}
-              className="flex items-center justify-between gap-3"
+              className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4"
             >
               <span className="flex items-center gap-2.5">
                 {icon && (
@@ -140,34 +140,32 @@ export async function FxRates({
                 </span>
               </span>
               <span className="flex flex-col items-end leading-tight tabular-nums">
-                <span className="font-semibold">
-                  {number.format(rate.toNumber())}
-                  {r.buy && (
-                    <span className="ml-1 text-xs font-normal text-muted-foreground">
-                      / {number.format(Number(r.buy))}
-                    </span>
-                  )}
-                </span>
-                <span className="flex gap-x-2 text-xs">
-                  {r.date !== asOf && (
-                    <span className="text-amber-600">
-                      {shortDate(r.date, today, locale)}
-                    </span>
-                  )}
-                  {day && (
-                    <span
-                      className={
-                        day.isZero()
-                          ? "text-muted-foreground"
-                          : day.isNegative()
-                            ? "text-destructive"
-                            : "text-emerald-600"
-                      }
-                    >
-                      {formatPercent(day, locale)}
-                    </span>
-                  )}
-                </span>
+                {day && (
+                  <span
+                    className={
+                      day.isZero()
+                        ? "text-muted-foreground"
+                        : day.isNegative()
+                          ? "text-destructive"
+                          : "text-emerald-600"
+                    }
+                  >
+                    {formatPercent(day, locale)}
+                  </span>
+                )}
+                {r.date !== asOf && (
+                  <span className="text-xs text-amber-600">
+                    {shortDate(r.date, today, locale)}
+                  </span>
+                )}
+              </span>
+              <span className="min-w-32 text-right font-semibold tabular-nums">
+                {number.format(rate.toNumber())}
+                {r.buy && (
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    / {number.format(Number(r.buy))}
+                  </span>
+                )}
               </span>
             </li>
           );
