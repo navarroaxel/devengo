@@ -41,6 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname === href || pathname.startsWith(href + "/");
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreActive = MORE_ITEMS.some((i) => isActive(i.href));
 
   useEffect(() => {
@@ -48,7 +49,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const close = (e: Event) => {
       if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
+    // Escape inside the popup unmounts the focused link, so hand focus back.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMoreOpen(false);
+      moreButtonRef.current?.focus();
+    };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", esc);
     return () => {
@@ -132,8 +138,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
         <div ref={moreRef} className="relative flex flex-1">
           <button
+            ref={moreButtonRef}
             type="button"
-            aria-haspopup="menu"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((o) => !o)}
             className={cn(
@@ -147,15 +153,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="truncate">{t("more")}</span>
           </button>
           {moreOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 bottom-full mb-2 w-48 rounded-xl border bg-background p-1 shadow-lg dark:bg-neutral-950"
-            >
+            <div className="absolute right-0 bottom-full mb-2 w-48 rounded-xl border bg-background p-1 shadow-lg dark:bg-neutral-950">
               {MORE_ITEMS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  role="menuitem"
                   onClick={() => setMoreOpen(false)}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
