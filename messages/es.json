@@ -432,6 +432,10 @@
     "earnLink": "Depósitos Earn"
   },
   "Dashboard": {
+    "fxTitle": "Cotización del dólar",
+    "fxAsOf": "Al {date}",
+    "fxGap": "{pct} vs oficial",
+    "fx": { "oficial": "Oficial", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Panel",
     "netWorth": "Patrimonio neto",
     "vs30": "vs hace 30 días",

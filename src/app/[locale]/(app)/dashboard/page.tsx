@@ -18,6 +18,7 @@ import { summaryRows } from "@/server/services/transactions";
 import { Suspense } from "react";
 import { NetWorthChart } from "./networth-chart";
 import { DebtsSection } from "./debts-section";
+import { FxRates } from "./fx-rates";
 import { listDebts } from "@/server/services/debts";
 import { RebuildHistory } from "./rebuild-history";
 import { UsdtLiquidity } from "./usdt-liquidity";
@@ -124,6 +125,10 @@ export default async function DashboardPage({
           ))}
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <FxRates today={today} locale={locale} />
+      </Suspense>
 
       <div className="flex flex-wrap items-start gap-4">
         <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">

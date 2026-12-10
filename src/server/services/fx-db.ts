@@ -99,3 +99,43 @@ export async function loadRateTable(
     return found;
   };
 }
+
+export interface LatestRate {
+  rateType: RateType;
+  date: string;
+  rate: string;
+  /** The quote before it, for the day-over-day change. */
+  prevRate: string | null;
+}
+
+/** The latest USD/ARS quote of each type on or before `upTo`, plus the prior one. */
+export async function latestRates(
+  rateTypes: readonly RateType[],
+  upTo: string,
+): Promise<LatestRate[]> {
+  const out = await Promise.all(
+    rateTypes.map(async (rateType): Promise<LatestRate | null> => {
+      const rows = await getDb()
+        .select({ date: fxRate.date, rate: fxRate.rate })
+        .from(fxRate)
+        .where(
+          and(
+            eq(fxRate.base, "USD"),
+            eq(fxRate.quote, "ARS"),
+            eq(fxRate.rateType, rateType),
+            lte(fxRate.date, upTo),
+          ),
+        )
+        .orderBy(desc(fxRate.date))
+        .limit(2);
+      if (!rows[0]) return null;
+      return {
+        rateType,
+        date: rows[0].date,
+        rate: rows[0].rate,
+        prevRate: (rows[1] as { rate: string } | undefined)?.rate ?? null,
+      };
+    }),
+  );
+  return out.filter((r): r is LatestRate => r !== null);
+}

@@ -432,6 +432,10 @@
     "earnLink": "Earn deposits"
   },
   "Dashboard": {
+    "fxTitle": "Dollar rates",
+    "fxAsOf": "As of {date}",
+    "fxGap": "{pct} vs official",
+    "fx": { "oficial": "Official", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Dashboard",
     "netWorth": "Net worth",
     "vs30": "vs 30 days ago",
