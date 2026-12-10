@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { Coins } from "lucide-react";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { formatPercent } from "@/lib/money";
@@ -9,26 +10,6 @@ const ASSETS = [
   { code: "BTC", name: "Bitcoin", logo: "/crypto/btc.png", round: true },
   { code: "NEXO", name: "Nexo", logo: "/crypto/nexo.png", round: false },
 ] as const;
-
-/** A generic crypto coin (hexagon, the blockchain glyph), so the card mark is not one of its two assets. Decorative. */
-function CryptoLogo() {
-  return (
-    <svg viewBox="0 0 32 32" className="size-6" aria-hidden>
-      <circle cx="16" cy="16" r="16" fill="#6366F1" />
-      <polygon
-        points="16,6.5 24.2,11.25 24.2,20.75 16,25.5 7.8,20.75 7.8,11.25"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <polygon
-        points="16,12 19.5,14 19.5,18 16,20 12.5,18 12.5,14"
-        fill="#fff"
-      />
-    </svg>
-  );
-}
 
 /** BTC and NEXO priced in USDT, with the rolling 24h move. Renders nothing if the quote source is down. */
 export async function CryptoPrices({ locale }: { locale: string }) {
@@ -52,7 +33,12 @@ export async function CryptoPrices({ locale }: { locale: string }) {
   return (
     <section className="min-w-72 flex-1 rounded-xl border bg-card p-5">
       <h2 className="mb-3 flex items-center gap-2 font-semibold">
-        <CryptoLogo />
+        <span
+          className="inline-flex size-6 items-center justify-center rounded-full bg-indigo-500 text-white"
+          aria-hidden
+        >
+          <Coins className="size-3.5" />
+        </span>
         {t("cryptoTitle")}
         <span className="text-sm font-normal text-muted-foreground">
           {t("cryptoVs")}
