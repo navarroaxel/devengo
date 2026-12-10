@@ -436,10 +436,13 @@
     "cryptoVs": "vs USDT",
     "marketTitle": "Markets",
     "market": {
+      "riskCode": "Country risk",
+      "risk": "Argentina, spread over UST",
+      "bps": "bp",
       "spy": "S&P 500",
       "vea": "Developed ex-US",
       "eem": "Emerging markets",
-      "ao29": "Bonar 2029 (per 100)"
+      "ao29": "Bonar 2029"
     },
     "fxTitle": "Dollar",
     "fxGap": "{pct} vs official",

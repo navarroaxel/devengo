@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseCountryRisk } from "./argentinadatos";
 import { parseHistory, parseLive, parseLiveBond } from "./data912";
 import { parseYahooChart, parseYahooMeta } from "./yahoo";
 
@@ -104,5 +105,26 @@ describe("parseLiveBond", () => {
   it("returns null for unknown symbols and zero prices", () => {
     expect(parseLiveBond(list, "XX")).toBeNull();
     expect(parseLiveBond(list, "AN29D")).toBeNull();
+  });
+});
+
+describe("parseCountryRisk", () => {
+  it("returns the latest reading and the one before it, whatever the order", () => {
+    expect(
+      parseCountryRisk([
+        { fecha: "2026-12-09", valor: 911 },
+        { fecha: "2026-12-07", valor: 880 },
+        { fecha: "2026-12-08", valor: 898 },
+      ]),
+    ).toEqual({ date: "2026-12-09", points: 911, previous: 898 });
+  });
+
+  it("handles a single reading and an empty series", () => {
+    expect(parseCountryRisk([{ fecha: "2026-12-09", valor: 911 }])).toEqual({
+      date: "2026-12-09",
+      points: 911,
+      previous: null,
+    });
+    expect(parseCountryRisk([])).toBeNull();
   });
 });

@@ -1,8 +1,15 @@
 import Decimal from "decimal.js";
-import { Globe, Landmark, TrendingUp, type LucideIcon } from "lucide-react";
+import {
+  Globe,
+  Landmark,
+  ShieldAlert,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { formatPercent } from "@/lib/money";
+import { countryRisk } from "@/server/providers/argentinadatos";
 import { liveBondQuote } from "@/server/providers/data912";
 import { yahooLiveQuotes } from "@/server/providers/yahoo";
 
@@ -16,6 +23,8 @@ interface Row {
   price: string;
   /** Day's move as a ratio (0.01 = +1 %), when known. */
   change: Decimal | null;
+  /** Spread points instead of a price: formatted as "+13 pb", and a rise is bad news. */
+  points?: { value: number; move: number | null };
 }
 
 const ETFS = [
@@ -45,9 +54,10 @@ const ETFS = [
 /** Live prices of the reference ETFs and the AO29 bond, in USD. Each part is dropped if its source is down. */
 export async function MarketPrices({ locale }: { locale: string }) {
   const t = await getTranslations("Dashboard");
-  const [quotes, bond] = await Promise.all([
+  const [quotes, bond, risk] = await Promise.all([
     yahooLiveQuotes(ETFS.map((e) => e.code)).catch(() => []),
     liveBondQuote("AO29D").catch(() => null),
+    countryRisk().catch(() => null),
   ]);
 
   const rows: Row[] = [];
@@ -73,6 +83,19 @@ export async function MarketPrices({ locale }: { locale: string }) {
       price: bond.price,
       change: bond.changePct ? new Decimal(bond.changePct).div(100) : null,
     });
+  if (risk)
+    rows.push({
+      code: t("market.riskCode"),
+      nameKey: "risk",
+      Icon: ShieldAlert,
+      tint: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
+      price: String(risk.points),
+      change: null,
+      points: {
+        value: risk.points,
+        move: risk.previous != null ? risk.points - risk.previous : null,
+      },
+    });
   if (rows.length === 0) return null;
 
   const number = new Intl.NumberFormat(locale, {
@@ -80,6 +103,9 @@ export async function MarketPrices({ locale }: { locale: string }) {
     maximumFractionDigits: 2,
     useGrouping: "always",
   });
+
+  const integer = new Intl.NumberFormat(locale, { useGrouping: "always" });
+  const signed = new Intl.NumberFormat(locale, { signDisplay: "exceptZero" });
 
   return (
     <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
@@ -122,8 +148,23 @@ export async function MarketPrices({ locale }: { locale: string }) {
             </span>
             <span className="flex flex-col items-end leading-tight tabular-nums">
               <span className="font-semibold">
-                {number.format(Number(r.price))}
+                {r.points
+                  ? integer.format(r.points.value)
+                  : number.format(Number(r.price))}
               </span>
+              {r.points && r.points.move !== null && (
+                <span
+                  className={`text-xs ${
+                    r.points.move === 0
+                      ? "text-muted-foreground"
+                      : r.points.move > 0
+                        ? "text-destructive"
+                        : "text-emerald-600"
+                  }`}
+                >
+                  {signed.format(r.points.move)} {t("market.bps")}
+                </span>
+              )}
               {r.change && (
                 <span
                   className={`text-xs ${
