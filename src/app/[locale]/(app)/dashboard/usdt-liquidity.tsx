@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { bestBid } from "@/lib/usdt-liquidity";
 import { usdtArsBids } from "@/server/providers/criptoya";
@@ -9,6 +10,20 @@ const NAMES: Record<string, string> = {
   belo: "Belo",
   satoshitango: "SatoshiTango",
 };
+
+/** Exchange marks (their public favicons), shown only to tell the rows apart. */
+function ExchangeLogo({ id }: { id: string }) {
+  if (!(id in NAMES)) return null;
+  return (
+    <Image
+      src={`/exchanges/${id}.png`}
+      alt=""
+      width={20}
+      height={20}
+      className="size-5 rounded-full object-cover"
+    />
+  );
+}
 
 /** Tether's green coin: a T over an ellipse. Decorative, so hidden from screen readers. */
 function TetherLogo() {
@@ -78,9 +93,13 @@ export async function UsdtLiquidity({
         {t("usdtTitle")}
       </h2>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-2xl font-bold tabular-nums">
-          {ars(best.netBid)}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
+        <div className="flex items-baseline text-2xl font-bold tabular-nums">
+          {num(best.netBid)}
+          <span className="ml-1 text-sm font-normal text-muted-foreground">
+            / {num(best.netAsk)}
+          </span>
+          <span className="ml-3 inline-flex items-center gap-1.5 self-center text-sm font-normal text-muted-foreground">
+            <ExchangeLogo id={best.id} />
             {NAMES[best.id] ?? best.id}
           </span>
         </div>
@@ -98,27 +117,28 @@ export async function UsdtLiquidity({
           </div>
         )}
       </div>
-      <ul className="mt-3 flex flex-col gap-1 text-sm">
-        {[...bids]
-          .sort((a, b) => b.netBid - a.netBid)
-          .map((b) => (
-            <li key={b.id} className="flex justify-between gap-3">
-              <span
-                className={
-                  b.id === best.id ? "font-medium" : "text-muted-foreground"
-                }
-              >
-                {NAMES[b.id] ?? b.id}
-              </span>
-              <span className="tabular-nums">
-                {num(b.netBid)}
-                <span className="ml-1 text-xs text-muted-foreground">
-                  / {num(b.netAsk)}
+      {bids.length > 1 && (
+        <ul className="mt-3 flex flex-col gap-1 text-sm">
+          {/* The best bid is already the headline above, so list only the others. */}
+          {bids
+            .filter((b) => b.id !== best.id)
+            .sort((a, b) => b.netBid - a.netBid)
+            .map((b) => (
+              <li key={b.id} className="flex justify-between gap-3">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <ExchangeLogo id={b.id} />
+                  {NAMES[b.id] ?? b.id}
                 </span>
-              </span>
-            </li>
-          ))}
-      </ul>
+                <span className="tabular-nums">
+                  {num(b.netBid)}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    / {num(b.netAsk)}
+                  </span>
+                </span>
+              </li>
+            ))}
+        </ul>
+      )}
     </section>
   );
 }

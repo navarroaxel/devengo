@@ -432,6 +432,21 @@
     "earnLink": "Earn deposits"
   },
   "Dashboard": {
+    "cryptoTitle": "Crypto",
+    "cryptoVs": "vs USDT",
+    "marketTitle": "Markets",
+    "market": {
+      "riskCode": "Country risk",
+      "risk": "Argentina, spread over UST",
+      "bps": "bp",
+      "spy": "S&P 500",
+      "vea": "Developed ex-US",
+      "eem": "Emerging markets",
+      "ao29": "Bonar 2029"
+    },
+    "fxTitle": "Dollar",
+    "fxGap": "{pct} vs official",
+    "fx": { "oficial": "Official", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
     "title": "Dashboard",
     "netWorth": "Net worth",
     "vs30": "vs 30 days ago",
@@ -454,7 +469,7 @@
     "upcomingBills": "Upcoming bills",
     "allBills": "All bills",
     "noBills": "Nothing due soon.",
-    "usdtTitle": "USDT",
+    "usdtTitle": "Tether",
     "usdtHolding": "Your {amount} USDT",
     "overdue": "Overdue",
     "dueToday": "Due today",

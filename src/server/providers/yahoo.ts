@@ -87,3 +87,64 @@ export const yahoo: PriceProvider = {
     return toQuotes(i, await fetchChart(i.providerSymbols.yahoo!, "10y"));
   },
 };
+
+const metaSchema = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          meta: z.object({
+            regularMarketPrice: z.number(),
+            chartPreviousClose: z.number().optional(),
+          }),
+        }),
+      )
+      .nullable(),
+  }),
+});
+
+export interface LiveQuote {
+  symbol: string;
+  price: string;
+  /** Close of the previous session, for the day's move. */
+  previousClose: string | null;
+}
+
+/** Pure: Yahoo chart JSON -> the live price and previous close from its meta. */
+export function parseYahooMeta(
+  symbol: string,
+  json: unknown,
+): LiveQuote | null {
+  const meta = metaSchema.parse(json).chart.result?.[0]?.meta;
+  if (!meta || meta.regularMarketPrice <= 0) return null;
+  return {
+    symbol,
+    price: String(meta.regularMarketPrice),
+    previousClose: meta.chartPreviousClose
+      ? String(meta.chartPreviousClose)
+      : null,
+  };
+}
+
+/** Live price of each symbol (one short request each). Failures are dropped. */
+export async function yahooLiveQuotes(
+  symbols: readonly string[],
+): Promise<LiveQuote[]> {
+  const settled = await Promise.allSettled(
+    symbols.map(async (symbol) => {
+      const res = await fetch(
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`,
+        {
+          headers: { "User-Agent": "Mozilla/5.0" },
+          cache: "no-store",
+          signal: AbortSignal.timeout(4000),
+        },
+      );
+      if (!res.ok) throw new Error(`yahoo ${symbol} responded ${res.status}`);
+      return parseYahooMeta(symbol, await res.json());
+    }),
+  );
+  return settled.flatMap((s) =>
+    s.status === "fulfilled" && s.value ? [s.value] : [],
+  );
+}

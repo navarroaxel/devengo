@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseHistory, parseLive } from "./data912";
-import { parseYahooChart } from "./yahoo";
+import { parseCountryRisk } from "./argentinadatos";
+import { parseHistory, parseLive, parseLiveBond } from "./data912";
+import { parseYahooChart, parseYahooMeta } from "./yahoo";
 
 describe("parseYahooChart", () => {
   const chart = (
@@ -61,5 +62,69 @@ describe("data912 parsing", () => {
         { date: "2026-01-03", c: null },
       ]),
     ).toEqual([{ date: "2026-01-02", close: "5.5" }]);
+  });
+});
+
+describe("parseYahooMeta", () => {
+  const json = (price: number, prev?: number) => ({
+    chart: {
+      result: [
+        { meta: { regularMarketPrice: price, chartPreviousClose: prev } },
+      ],
+    },
+  });
+
+  it("reads the live price and previous close", () => {
+    expect(parseYahooMeta("SPY", json(712.54, 724.75))).toEqual({
+      symbol: "SPY",
+      price: "712.54",
+      previousClose: "724.75",
+    });
+  });
+
+  it("returns null without a usable price and keeps a missing previous close", () => {
+    expect(parseYahooMeta("SPY", json(0))).toBeNull();
+    expect(parseYahooMeta("SPY", json(10))?.previousClose).toBeNull();
+    expect(parseYahooMeta("SPY", { chart: { result: null } })).toBeNull();
+  });
+});
+
+describe("parseLiveBond", () => {
+  const list = [
+    { symbol: "AO29D", c: 75.66, pct_change: 0.39 },
+    { symbol: "AN29D", c: 0, pct_change: null },
+  ];
+
+  it("finds the symbol's price and day change", () => {
+    expect(parseLiveBond(list, "AO29D")).toEqual({
+      price: "75.66",
+      changePct: "0.39",
+    });
+  });
+
+  it("returns null for unknown symbols and zero prices", () => {
+    expect(parseLiveBond(list, "XX")).toBeNull();
+    expect(parseLiveBond(list, "AN29D")).toBeNull();
+  });
+});
+
+describe("parseCountryRisk", () => {
+  it("returns the latest reading and the one before it, whatever the order", () => {
+    expect(
+      parseCountryRisk([
+        { fecha: "2026-12-09", valor: 911 },
+        { fecha: "2026-12-07", valor: 880 },
+        { fecha: "2026-12-08", valor: 898 },
+      ]),
+    ).toEqual({ date: "2026-12-09", points: 911, previous: 898 });
+  });
+
+  it("handles a single reading and an empty series", () => {
+    expect(parseCountryRisk([{ fecha: "2026-12-09", valor: 911 }])).toEqual({
+      date: "2026-12-09",
+      points: 911,
+      previous: null,
+    });
+    expect(parseCountryRisk([])).toBeNull();
   });
 });

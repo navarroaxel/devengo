@@ -18,6 +18,9 @@ import { summaryRows } from "@/server/services/transactions";
 import { Suspense } from "react";
 import { NetWorthChart } from "./networth-chart";
 import { DebtsSection } from "./debts-section";
+import { CryptoPrices } from "./crypto-prices";
+import { FxRates } from "./fx-rates";
+import { MarketPrices } from "./market-prices";
 import { listDebts } from "@/server/services/debts";
 import { RebuildHistory } from "./rebuild-history";
 import { UsdtLiquidity } from "./usdt-liquidity";
@@ -126,6 +129,18 @@ export default async function DashboardPage({
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
+        <Suspense fallback={null}>
+          <FxRates today={today} locale={locale} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <UsdtLiquidity userId={userId} today={today} locale={locale} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CryptoPrices locale={locale} />
+        </Suspense>
+      </div>
+
+      <div className="flex flex-wrap items-start gap-4">
         <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">{t("upcomingBills")}</h2>
@@ -184,7 +199,7 @@ export default async function DashboardPage({
           )}
         </section>
         <Suspense fallback={null}>
-          <UsdtLiquidity userId={userId} today={today} locale={locale} />
+          <MarketPrices locale={locale} />
         </Suspense>
       </div>
 

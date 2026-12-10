@@ -34,3 +34,37 @@ export const argentinaDatos: FxProvider = {
     return quotes;
   },
 };
+
+const riskSchema = z.array(z.object({ fecha: z.string(), valor: z.number() }));
+
+export interface CountryRisk {
+  date: string;
+  /** Basis points over US Treasuries. */
+  points: number;
+  /** The reading before it, for the move. */
+  previous: number | null;
+}
+
+/** Pure: the full series -> the latest reading and the one before it. */
+export function parseCountryRisk(json: unknown): CountryRisk | null {
+  const rows = [...riskSchema.parse(json)].sort((a, b) =>
+    a.fecha.localeCompare(b.fecha),
+  );
+  const last = rows.at(-1);
+  if (!last) return null;
+  return {
+    date: last.fecha,
+    points: last.valor,
+    previous: rows.at(-2)?.valor ?? null,
+  };
+}
+
+/** Latest "riesgo país" (EMBI spread). The whole series is ~40 kB gzipped. */
+export async function countryRisk(): Promise<CountryRisk | null> {
+  const res = await fetch(
+    "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais",
+    { cache: "no-store", signal: AbortSignal.timeout(4000) },
+  );
+  if (!res.ok) throw new Error(`argentinadatos risk responded ${res.status}`);
+  return parseCountryRisk(await res.json());
+}
