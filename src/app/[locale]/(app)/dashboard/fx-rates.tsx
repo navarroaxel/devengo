@@ -9,12 +9,26 @@ import { latestRates } from "@/server/services/fx-db";
 
 const SHOWN: readonly RateType[] = ["oficial", "mep", "ccl", "blue"];
 
-// One tinted icon per rate so the tiles are told apart at a glance.
+// One tinted icon per rate so the tiles are told apart at a glance. Shades
+// follow the app palette: -600 on light and -400 on dark, like its other
+// emerald/amber accents, so the icons keep contrast in both themes.
 const ICONS = {
-  oficial: { Icon: Landmark, tint: "bg-emerald-500/15 text-emerald-500" },
-  blue: { Icon: Banknote, tint: "bg-blue-500/15 text-blue-500" },
-  mep: { Icon: LineChart, tint: "bg-violet-500/15 text-violet-500" },
-  ccl: { Icon: Globe, tint: "bg-orange-500/15 text-orange-500" },
+  oficial: {
+    Icon: Landmark,
+    tint: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  },
+  blue: {
+    Icon: Banknote,
+    tint: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  },
+  mep: {
+    Icon: LineChart,
+    tint: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
+  },
+  ccl: {
+    Icon: Globe,
+    tint: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  },
 } as const;
 
 /** Round US flag, the counterpart of the Tether coin in the USDT widget. Decorative. */
