@@ -511,7 +511,9 @@
     "widgetEditMarkets": "Edit Markets",
     "widgetEditCrypto": "Edit Crypto",
     "widgetEmpty": "No quotes to show right now. Use the gear to edit the list.",
-    "widgetDrag": "Drag to reorder {name}"
+    "widgetDrag": "Drag to reorder {name}",
+    "widgetHelpCrypto": "Up to {max} tokens.",
+    "widgetUnavailable": "Could not check the quotes right now. Try again in a moment."
   },
   "Offline": {
     "synced": "{count} offline entry synced.",

@@ -52,14 +52,15 @@ export async function MarketPrices({
   const symbols = prefs.markets;
   const t = await getTranslations("Dashboard");
   const wantsTickers = symbols.filter((x) => !isSpecialMarket(x));
-  // Bonds first: a symbol that is a quoted bond (AO29, GD35) is never a Yahoo ticker.
-  const [bonds, risk] = await Promise.all([
+  // All sources start together so a slow one never delays the others. A symbol
+  // that is a quoted bond (AO29, GD35) wins below; Yahoo just has no row for it.
+  const [bonds, risk, quotes] = await Promise.all([
     wantsTickers.length > 0 ? liveBonds().catch(() => null) : null,
     symbols.includes("RIESGO") ? countryRisk().catch(() => null) : null,
+    wantsTickers.length > 0
+      ? yahooLiveQuotes(wantsTickers).catch(() => [])
+      : [],
   ]);
-  const tickers = wantsTickers.filter((x) => !bonds?.has(x));
-  const quotes =
-    tickers.length > 0 ? await yahooLiveQuotes(tickers).catch(() => []) : [];
 
   // Rows follow the order the user chose.
   const rows = symbols.flatMap((sym): Row[] => {

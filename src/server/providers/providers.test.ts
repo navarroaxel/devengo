@@ -106,6 +106,7 @@ describe("parseLiveBonds", () => {
     { symbol: "GD35D", c: 68.86, pct_change: null },
     { symbol: "GD35", c: 114200, pct_change: 0.35 },
     { symbol: "AN29D", c: 0, pct_change: null },
+    { symbol: "BA37D", c: 106190, pct_change: 0.1 },
   ];
 
   it("keeps USD bonds by base symbol and ignores the peso lines", () => {
@@ -113,6 +114,10 @@ describe("parseLiveBonds", () => {
     expect(m.get("AO29")).toEqual({ price: "75.66", changePct: "0.39" });
     expect(m.get("GD35")).toEqual({ price: "68.86", changePct: null });
     expect(m.size).toBe(2);
+  });
+
+  it("drops D lines quoted in pesos", () => {
+    expect(parseLiveBonds(list).has("BA37")).toBe(false);
   });
 
   it("drops zero prices", () => {

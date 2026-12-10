@@ -96,12 +96,15 @@ export interface BondQuote {
 
 /**
  * Pure: live bond list -> USD-quoted bonds by their base symbol (GD35D -> GD35).
- * Zeros and nulls are dropped.
+ * Zeros, nulls and peso-quoted lines are dropped.
  */
 export function parseLiveBonds(json: unknown): Map<string, BondQuote> {
   const m = new Map<string, BondQuote>();
   for (const r of liveBondSchema.parse(json)) {
-    if (!r.symbol.endsWith("D") || r.c == null || r.c <= 0) continue;
+    // Some D lines (provincial bonds like BA37D) are quoted in pesos, in the
+    // tens of thousands; a USD price per 100 nominal never gets near 1,000.
+    if (!r.symbol.endsWith("D") || r.c == null || r.c <= 0 || r.c > 1000)
+      continue;
     m.set(r.symbol.slice(0, -1), {
       price: String(r.c),
       changePct: r.pct_change != null ? String(r.pct_change) : null,

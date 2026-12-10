@@ -511,7 +511,9 @@
     "widgetEditMarkets": "Editar Mercado",
     "widgetEditCrypto": "Editar Cripto",
     "widgetEmpty": "No hay cotizaciones para mostrar ahora. Usá el engranaje para editar la lista.",
-    "widgetDrag": "Arrastrar para reordenar {name}"
+    "widgetDrag": "Arrastrar para reordenar {name}",
+    "widgetHelpCrypto": "Hasta {max} tokens.",
+    "widgetUnavailable": "No se pudieron verificar las cotizaciones ahora. Probá de nuevo en un momento."
   },
   "Offline": {
     "synced": "{count} movimiento sin conexión sincronizado.",

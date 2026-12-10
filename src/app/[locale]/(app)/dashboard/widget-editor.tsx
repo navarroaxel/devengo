@@ -118,6 +118,8 @@ export function WidgetEditor({
       setCrypto(prefs.crypto);
       setDraft("");
     }
+    // Closing mid-save would drop the result of the request.
+    if (!next && pending) return;
     setOpen(next);
   };
 
@@ -161,7 +163,8 @@ export function WidgetEditor({
       if (r.ok) {
         toast(t("widgetSaved"));
         setOpen(false);
-      } else if (r.error === "unknownTicker")
+      } else if (r.error === "unavailable") toast.error(t("widgetUnavailable"));
+      else if (r.error === "unknownTicker")
         toast.error(t("widgetUnknownTicker", { ticker: r.ticker }));
       else toast.error(t("widgetError"));
     });
@@ -184,101 +187,112 @@ export function WidgetEditor({
               ? t("widgetEditMarkets")
               : t("widgetEditCrypto")}
           </DialogTitle>
-          <DialogDescription>{t("widgetHelp", { max: MAX })}</DialogDescription>
+          <DialogDescription>
+            {kind === "markets"
+              ? t("widgetHelp", { max: MAX })
+              : t("widgetHelpCrypto", { max: MAX })}
+          </DialogDescription>
         </DialogHeader>
 
-        {kind === "markets" ? (
-          <div className="flex flex-col gap-3">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={onDragEnd}
-            >
-              <SortableContext
-                items={markets}
-                strategy={verticalListSortingStrategy}
+        {/* Locked while saving, so edits made after the snapshot cannot be lost. */}
+        <fieldset disabled={pending} className="contents">
+          {kind === "markets" ? (
+            <div className="flex flex-col gap-3">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={onDragEnd}
               >
-                <ul className="flex flex-col gap-1">
-                  {markets.map((s) => (
-                    <SortableRow
+                <SortableContext
+                  items={markets}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <ul className="flex flex-col gap-1">
+                    {markets.map((s) => (
+                      <SortableRow
+                        key={s}
+                        id={s}
+                        name={label(s)}
+                        dragLabel={t("widgetDrag", { name: label(s) })}
+                        removeLabel={t("widgetRemove", { name: label(s) })}
+                        onRemove={() =>
+                          setMarkets(markets.filter((m) => m !== s))
+                        }
+                      />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  add(draft);
+                }}
+              >
+                <Input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={t("widgetTickerPlaceholder")}
+                  aria-label={t("widgetTickerPlaceholder")}
+                  disabled={markets.length >= MAX}
+                />
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={!draft.trim() || markets.length >= MAX}
+                >
+                  {t("widgetAdd")}
+                </Button>
+              </form>
+              {missingSpecials.length > 0 && (
+                <div className="flex flex-wrap gap-2 text-sm">
+                  {missingSpecials.map((s) => (
+                    <button
                       key={s}
-                      id={s}
-                      name={label(s)}
-                      dragLabel={t("widgetDrag", { name: label(s) })}
-                      removeLabel={t("widgetRemove", { name: label(s) })}
-                      onRemove={() =>
-                        setMarkets(markets.filter((m) => m !== s))
-                      }
-                    />
+                      type="button"
+                      className="rounded-full border border-dashed px-2.5 py-1 text-muted-foreground hover:text-foreground"
+                      disabled={markets.length >= MAX}
+                      onClick={() => add(s)}
+                    >
+                      + {label(s)}
+                    </button>
                   ))}
-                </ul>
-              </SortableContext>
-            </DndContext>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                add(draft);
-              }}
-            >
-              <Input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={t("widgetTickerPlaceholder")}
-                aria-label={t("widgetTickerPlaceholder")}
-                disabled={markets.length >= MAX}
-              />
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={!draft.trim() || markets.length >= MAX}
-              >
-                {t("widgetAdd")}
-              </Button>
-            </form>
-            {missingSpecials.length > 0 && (
-              <div className="flex flex-wrap gap-2 text-sm">
-                {missingSpecials.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className="rounded-full border border-dashed px-2.5 py-1 text-muted-foreground hover:text-foreground"
-                    disabled={markets.length >= MAX}
-                    onClick={() => add(s)}
-                  >
-                    + {label(s)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <ul className="grid grid-cols-2 gap-2">
-            {CRYPTO_ASSETS.map((a) => (
-              <li key={a.code}>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={crypto.includes(a.code)}
-                    disabled={!crypto.includes(a.code) && crypto.length >= MAX}
-                    onChange={(e) => toggle(a.code, e.target.checked)}
-                  />
-                  <Image
-                    src={a.logo}
-                    alt=""
-                    width={20}
-                    height={20}
-                    className="size-5 rounded-full"
-                  />
-                  <span>
-                    {a.code}
-                    <span className="ml-1 text-muted-foreground">{a.name}</span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <ul className="grid grid-cols-2 gap-2">
+              {CRYPTO_ASSETS.map((a) => (
+                <li key={a.code}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={crypto.includes(a.code)}
+                      disabled={
+                        !crypto.includes(a.code) && crypto.length >= MAX
+                      }
+                      onChange={(e) => toggle(a.code, e.target.checked)}
+                    />
+                    <Image
+                      src={a.logo}
+                      alt=""
+                      width={20}
+                      height={20}
+                      className="size-5 rounded-full"
+                    />
+                    <span>
+                      {a.code}
+                      <span className="ml-1 text-muted-foreground">
+                        {a.name}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </fieldset>
 
         <DialogFooter>
           <Button

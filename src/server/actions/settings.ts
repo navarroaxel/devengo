@@ -52,12 +52,15 @@ export async function updateWidgets(input: unknown) {
     (s) => !isSpecialMarket(s),
   );
   if (tickers.length > 0) {
-    const bonds = await liveBonds().catch(() => new Map());
-    const rest = tickers.filter((s) => !bonds.has(s));
+    const bonds = await liveBonds().catch(() => null);
+    const rest = tickers.filter((s) => !bonds?.has(s));
     const found = new Set(
       rest.length > 0 ? (await yahooLiveQuotes(rest)).map((q) => q.symbol) : [],
     );
     const missing = rest.find((s) => !found.has(s));
+    // With the bond feed down, a miss may just be a bond we could not look up.
+    if (missing && !bonds)
+      return { ok: false as const, error: "unavailable" as const };
     if (missing)
       return {
         ok: false as const,
