@@ -93,12 +93,12 @@ export async function UsdtLiquidity({
         {t("usdtTitle")}
       </h2>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-2xl font-bold tabular-nums">
+        <div className="flex items-baseline text-2xl font-bold tabular-nums">
           {num(best.netBid)}
           <span className="ml-1 text-sm font-normal text-muted-foreground">
             / {num(best.netAsk)}
           </span>
-          <span className="ml-2 inline-flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
+          <span className="ml-3 inline-flex items-center gap-1.5 self-center text-sm font-normal text-muted-foreground">
             <ExchangeLogo id={best.id} />
             {NAMES[best.id] ?? best.id}
           </span>
