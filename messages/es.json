@@ -432,6 +432,8 @@
     "earnLink": "Depósitos Earn"
   },
   "Dashboard": {
+    "cryptoTitle": "Cripto",
+    "cryptoVs": "vs USDT",
     "fxTitle": "Dólar",
     "fxGap": "{pct} vs oficial",
     "fx": { "oficial": "Oficial", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },

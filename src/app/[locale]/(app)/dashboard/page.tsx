@@ -18,6 +18,7 @@ import { summaryRows } from "@/server/services/transactions";
 import { Suspense } from "react";
 import { NetWorthChart } from "./networth-chart";
 import { DebtsSection } from "./debts-section";
+import { CryptoPrices } from "./crypto-prices";
 import { FxRates } from "./fx-rates";
 import { listDebts } from "@/server/services/debts";
 import { RebuildHistory } from "./rebuild-history";
@@ -132,6 +133,9 @@ export default async function DashboardPage({
         </Suspense>
         <Suspense fallback={null}>
           <UsdtLiquidity userId={userId} today={today} locale={locale} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CryptoPrices locale={locale} />
         </Suspense>
       </div>
 

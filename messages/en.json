@@ -432,6 +432,8 @@
     "earnLink": "Earn deposits"
   },
   "Dashboard": {
+    "cryptoTitle": "Crypto",
+    "cryptoVs": "vs USDT",
     "fxTitle": "Dollar",
     "fxGap": "{pct} vs official",
     "fx": { "oficial": "Official", "mep": "MEP", "ccl": "CCL", "blue": "Blue" },
