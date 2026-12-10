@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -31,7 +32,7 @@ export function DebtsSection({
   const money = (v: string, c: string) => formatMoney(v, c, locale);
   // Settled debts stay in the data (they shape the net worth history) but
   // are tucked away so the list only shows what is still owed.
-  const isSettled = (d: DebtView) => Number(d.outstanding) === 0;
+  const isSettled = (d: DebtView) => new Decimal(d.outstanding).isZero();
   const active = debts.filter((d) => !isSettled(d));
   const settled = debts.filter(isSettled);
 
@@ -75,7 +76,7 @@ export function DebtsSection({
   };
 
   const renderDebt = (d: DebtView) => {
-    const done = Number(d.outstanding) === 0;
+    const done = isSettled(d);
     const pct = Math.min(
       100,
       Math.round((Number(d.paid) / Number(d.amount)) * 100),
