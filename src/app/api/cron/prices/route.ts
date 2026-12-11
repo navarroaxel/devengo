@@ -18,65 +18,52 @@ export async function GET(req: Request) {
   const result: Record<string, unknown> = {};
   let failed = false;
 
-  try {
+  // Runs one best-effort step. A step may also report partial failure through
+  // `isFailed` without throwing.
+  const step = async <T>(
+    name: string,
+    fn: () => Promise<T>,
+    isFailed: (r: T) => boolean = () => false,
+  ) => {
+    try {
+      const r = await fn();
+      result[name] = r;
+      if (isFailed(r)) failed = true;
+    } catch (error) {
+      failed = true;
+      result[name] = "failed";
+      console.error(`${name} cron failed`, error);
+    }
+  };
+
+  await step("fx", async () => {
     const quotes = await getCurrentFx(today);
     await upsertQuotes(quotes);
-    result.fx = quotes.length;
-  } catch (error) {
-    failed = true;
-    result.fx = "failed";
-    console.error("fx cron failed", error);
-  }
-
-  try {
-    const r = await refreshPrices(today);
-    result.prices = r;
-    if (r.failed.length) failed = true;
-  } catch (error) {
-    failed = true;
-    result.prices = "failed";
-    console.error("prices cron failed", error);
-  }
-
+    return quotes.length;
+  });
+  await step(
+    "prices",
+    () => refreshPrices(today),
+    (r) => r.failed.length > 0,
+  );
   // Interest first, so today's snapshot already includes it.
-  try {
-    const r = await accrueEarn(today);
-    result.earn = r;
-    if (r.failed.length) failed = true;
-  } catch (error) {
-    failed = true;
-    result.earn = "failed";
-    console.error("earn cron failed", error);
-  }
-
-  try {
-    const r = await accrueSalary(today);
-    result.salary = r;
-    if (r.failed.length) failed = true;
-  } catch (error) {
-    failed = true;
-    result.salary = "failed";
-    console.error("salary cron failed", error);
-  }
-
-  try {
-    result.invoices = await accrueInvoices(today);
-  } catch (error) {
-    failed = true;
-    result.invoices = "failed";
-    console.error("invoice cron failed", error);
-  }
-
+  await step(
+    "earn",
+    () => accrueEarn(today),
+    (r) => r.failed.length > 0,
+  );
+  await step(
+    "salary",
+    () => accrueSalary(today),
+    (r) => r.failed.length > 0,
+  );
+  await step("invoices", () => accrueInvoices(today));
   // Runs after prices/FX so today's snapshot uses the freshest values.
-  try {
-    const r = await snapshotAllUsers(today);
-    result.netWorth = r;
-    if (r.failed) failed = true;
-  } catch (error) {
-    failed = true;
-    result.netWorth = "failed";
-    console.error("net worth cron failed", error);
-  }
+  await step(
+    "netWorth",
+    () => snapshotAllUsers(today),
+    (r) => !!r.failed,
+  );
 
   return Response.json(result, { status: failed ? 502 : 200 });
 }
