@@ -13,6 +13,7 @@
     "description": "Seguimiento de finanzas personales"
   },
   "Nav": {
+    "main": "Principal",
     "dashboard": "Panel",
     "transactions": "Movimientos",
     "bills": "Vencimientos",

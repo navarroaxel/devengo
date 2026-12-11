@@ -77,10 +77,12 @@ export function DebtsSection({
 
   const renderDebt = (d: DebtView) => {
     const done = isSettled(d);
-    const pct = Math.min(
-      100,
-      Math.round((Number(d.paid) / Number(d.amount)) * 100),
-    );
+    const pct = new Decimal(d.paid)
+      .div(d.amount)
+      .times(100)
+      .toDecimalPlaces(0)
+      .clamp(0, 100)
+      .toNumber();
     return (
       <li key={d.id} className={done ? "opacity-60" : undefined}>
         <button

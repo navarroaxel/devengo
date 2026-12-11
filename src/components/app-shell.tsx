@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Devengo
             </Link>
             <nav
-              aria-label="Main"
+              aria-label={t("main")}
               className="hidden items-center gap-1 md:flex"
             >
               {MAIN_ITEMS.map((item) => (
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav
-        aria-label="Main"
+        aria-label={t("main")}
         className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 p-1 backdrop-blur md:hidden dark:bg-neutral-950/95"
       >
         {TAB_ITEMS.map((item) => (

@@ -260,7 +260,7 @@ function EarnForm({
         {t("name")}
         <Input
           {...form.register("name")}
-          placeholder="Coindepo USDT 17.5%"
+          placeholder="USDT 5%"
           aria-invalid={!!errs.name}
         />
       </label>

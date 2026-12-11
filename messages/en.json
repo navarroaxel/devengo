@@ -13,6 +13,7 @@
     "description": "Personal finance tracker"
   },
   "Nav": {
+    "main": "Main",
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "bills": "Bills",
