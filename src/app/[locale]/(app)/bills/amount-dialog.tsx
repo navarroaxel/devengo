@@ -29,13 +29,20 @@ export function AmountDialog({
   onClose,
 }: {
   target: AmountTarget | null;
-  onClose: () => void;
+  onClose: (id: string) => void;
 }) {
   return (
-    <Dialog open={target !== null} onOpenChange={(o) => !o && onClose()}>
+    <Dialog
+      open={target !== null}
+      onOpenChange={(o) => !o && target && onClose(target.id)}
+    >
       <DialogContent>
         {target && (
-          <AmountForm key={target.id} target={target} onClose={onClose} />
+          <AmountForm
+            key={target.id}
+            target={target}
+            onClose={() => onClose(target.id)}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -57,12 +64,18 @@ function AmountForm({
 
   const save = () =>
     start(async () => {
-      const r = await setOccurrenceAmount({
-        occurrenceId: target.id,
-        amount: amount.trim(),
-      });
-      toast(r.ok ? t("amountSaved") : t("amountFailed"));
-      if (r.ok) onClose();
+      // A rejected request would reach the route error boundary and drop
+      // the draft; keep the editor open instead.
+      try {
+        const r = await setOccurrenceAmount({
+          occurrenceId: target.id,
+          amount: amount.trim(),
+        });
+        toast(r.ok ? t("amountSaved") : t("amountFailed"));
+        if (r.ok) onClose();
+      } catch {
+        toast(t("amountFailed"));
+      }
     });
 
   return (

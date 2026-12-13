@@ -124,7 +124,8 @@ export function OccurrenceList({
       })}
       <AmountDialog
         target={amountTarget}
-        onClose={() => setAmountTarget(null)}
+        // A slow save must not close the editor of a different occurrence.
+        onClose={(id) => setAmountTarget((c) => (c?.id === id ? null : c))}
       />
       <PayDialog
         target={target}
