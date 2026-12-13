@@ -62,7 +62,7 @@ describe("nextYearResult base period", () => {
     expect(r).toMatchObject({ year: 2027, baseYear: 2026, baseMonths: 12 });
   });
 
-  it("uses all twelve months in December", async () => {
+  it("uses January to November in December, since December is still open", async () => {
     vi.mocked(summarize).mockResolvedValue(spent("0"));
     await nextYearResult("u1", "2026-12-31", rates, [plan], mep);
     expect(summaryRows).toHaveBeenCalledWith("u1", "2026-01-01", "2026-11-30");

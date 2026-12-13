@@ -66,8 +66,8 @@ describe("shortDate", () => {
   });
 
   it("strips the abbreviation dot in Spanish and is not shifted by timezone", () => {
-    const out = shortDate("2025-09-01", "2025-06-01", "es");
-    expect(out).not.toContain(".");
-    expect(out).toContain("1");
+    // September is "sep" or "sept" depending on the ICU build; either way it
+    // must be the 1st of September, not "31 ago" from a day shift.
+    expect(shortDate("2025-09-01", "2025-06-01", "es")).toMatch(/^1 sept?$/);
   });
 });
