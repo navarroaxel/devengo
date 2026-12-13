@@ -4,13 +4,18 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { isValidRrule } from "@/lib/bills/recurrence";
 import { businessToday } from "@/lib/dates";
-import { billSchema, payOccurrenceSchema } from "@/lib/schemas/bill";
+import {
+  billSchema,
+  payOccurrenceSchema,
+  setOccurrenceAmountSchema,
+} from "@/lib/schemas/bill";
 import { requireSession } from "@/server/auth";
 import {
   deleteBillRow,
   payOccurrenceRow,
   reopenOccurrenceRow,
   saveBillRow,
+  setOccurrenceAmountRow,
   skipOccurrenceRow,
 } from "@/server/services/bill-writes";
 import { updateUserSettings } from "@/server/services/user-settings";
@@ -53,6 +58,21 @@ export async function payOccurrence(input: unknown) {
   if (!parsed.success) return { ok: false as const };
   const r = await payOccurrenceRow(session.user.id, parsed.data);
   if (!r.ok) return { ok: false as const, error: r.error };
+  refresh();
+  return { ok: true as const };
+}
+
+/** Sets one occurrence's amount without paying it. */
+export async function setOccurrenceAmount(input: unknown) {
+  const session = await requireSession();
+  const parsed = setOccurrenceAmountSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const };
+  try {
+    if (!(await setOccurrenceAmountRow(session.user.id, parsed.data)))
+      return { ok: false as const };
+  } catch {
+    return { ok: false as const };
+  }
   refresh();
   return { ok: true as const };
 }

@@ -213,3 +213,29 @@ export async function skipOccurrenceRow(
     .returning({ id: billOccurrence.id });
   return res.length === 1;
 }
+
+/**
+ * Stores the amount of a single unpaid occurrence (e.g. this month's card
+ * statement) so paying it later is prefilled. Blank clears it, falling back
+ * to the bill's expected amount. Never touches the bill's other occurrences.
+ */
+export async function setOccurrenceAmountRow(
+  userId: string,
+  v: { occurrenceId: string; amount: string },
+): Promise<boolean> {
+  const res = await getDb()
+    .update(billOccurrence)
+    .set({
+      amount: v.amount ? dec(v.amount).toFixed() : null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(billOccurrence.id, v.occurrenceId),
+        eq(billOccurrence.userId, userId),
+        sql`${billOccurrence.status} in ('upcoming','due')`,
+      ),
+    )
+    .returning({ id: billOccurrence.id });
+  return res.length === 1;
+}
