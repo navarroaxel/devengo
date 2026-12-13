@@ -1,8 +1,6 @@
 import "server-only";
-import Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
-import { invoiceAmount, lastDayOfMonth } from "@/lib/invoice-plan";
-import { monthsBetween } from "@/lib/salary";
+import { dueInvoices } from "@/lib/invoice-plan";
 import { getDb } from "@/server/db";
 import { invoicePlan, transaction } from "@/server/db/schema";
 
@@ -18,21 +16,18 @@ export async function accrueInvoices(today: string) {
     .where(eq(invoicePlan.isActive, true));
   let created = 0;
   for (const plan of plans) {
-    const amount = invoiceAmount(plan.units, plan.unitValueArs);
-    for (const month of monthsBetween(plan.startMonth, today.slice(0, 7))) {
-      const date = lastDayOfMonth(month);
-      if (date > today) continue;
+    for (const inv of dueInvoices(plan, today)) {
       const inserted = await db
         .insert(transaction)
         .values({
           userId: plan.userId,
-          date,
+          date: inv.date,
           accountId: plan.accountId,
           categoryId: plan.categoryId,
-          amount: amount.toFixed(),
+          amount: inv.amount.toFixed(),
           currency: "ARS",
-          description: `${plan.name} ${month}: ${new Decimal(plan.units).toFixed(2)} ${plan.unitName} x ${new Decimal(plan.unitValueArs).toFixed(2)}`,
-          externalRef: `${plan.refPrefix}:${month}`,
+          description: inv.description,
+          externalRef: inv.externalRef,
         })
         .onConflictDoNothing()
         .returning({ id: transaction.id });
