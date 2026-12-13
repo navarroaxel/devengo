@@ -47,14 +47,24 @@ export const payOccurrenceSchema = z.object({
 });
 export type PayInput = z.infer<typeof payOccurrenceSchema>;
 
-// Sets the amount of one occurrence without paying it; "" clears it again.
-export const setOccurrenceAmountSchema = z.object({
+// A real calendar date: the round trip rejects 2027-02-30, and an out of
+// range month makes the Date invalid, which toISOString would throw on.
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  });
+
+// Edits one occurrence without paying it: a card's due day and statement
+// amount change every month. A blank amount clears it.
+export const updateOccurrenceSchema = z.object({
   occurrenceId: z.string().uuid(),
   amount: optionalAmount,
+  dueDate: isoDate,
 });
-export type SetOccurrenceAmountInput = z.infer<
-  typeof setOccurrenceAmountSchema
->;
+export type UpdateOccurrenceInput = z.infer<typeof updateOccurrenceSchema>;
 
 /** "5, 1, 5" -> [5, 1] (unique, descending). */
 export function parseRemindDays(v: string): number[] {

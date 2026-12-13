@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { parseRemindDays, type BillInput } from "@/lib/schemas/bill";
 import { getDb } from "@/server/db";
 import {
@@ -8,6 +8,7 @@ import {
   billOccurrence,
   category,
   financeAccount,
+  notificationLog,
   transaction,
 } from "@/server/db/schema";
 import { clearFutureUnpaid, generateForBill } from "./bills";
@@ -15,7 +16,16 @@ import { clearFutureUnpaid, generateForBill } from "./bills";
 const dec = (v: string) => new Decimal(v.replace(",", "."));
 
 export type BillWriteResult =
-  { ok: true } | { ok: false; error?: "accountCurrency" };
+  { ok: true } | { ok: false; error?: "accountCurrency" | "dateTaken" };
+
+// Postgres unique violation; drizzle may wrap the driver error in `cause`.
+const isUniqueViolation = (e: unknown) => {
+  const err = e as { code?: string; cause?: { code?: string } };
+  return (err.code ?? err.cause?.code) === "23505";
+};
+
+const openStatus = (date: string, today: string) =>
+  date <= today ? ("due" as const) : ("upcoming" as const);
 
 /**
  * Creates or updates a bill, then rebuilds its future unpaid occurrences
@@ -79,32 +89,56 @@ export async function saveBillRow(
       .returning();
   }
   if (!saved) return { ok: false };
-  // Regenerating wipes the future occurrences, so remember the amounts the
-  // user set on them and put them back on the dates that still exist.
+  // Regenerating wipes the future occurrences, so remember what the user set
+  // on them (amount, moved due date) and put it back on the generated dates
+  // that still exist.
   const kept = await db
-    .select({ dueDate: billOccurrence.dueDate, amount: billOccurrence.amount })
+    .select({
+      dueDate: billOccurrence.dueDate,
+      scheduledDate: billOccurrence.scheduledDate,
+      amount: billOccurrence.amount,
+    })
     .from(billOccurrence)
     .where(
       and(
         eq(billOccurrence.billId, saved.id),
         inArray(billOccurrence.status, ["upcoming", "due"]),
         gte(billOccurrence.dueDate, today),
-        isNotNull(billOccurrence.amount),
+        or(
+          isNotNull(billOccurrence.amount),
+          isNotNull(billOccurrence.scheduledDate),
+        ),
       ),
     );
   await clearFutureUnpaid(saved.id, today);
   await generateForBill(saved, today);
-  for (const k of kept)
+  for (const k of kept) {
+    const generated = k.scheduledDate ?? k.dueDate;
+    const target = and(
+      eq(billOccurrence.billId, saved.id),
+      eq(billOccurrence.dueDate, generated),
+      inArray(billOccurrence.status, ["upcoming", "due"]),
+    );
     await db
       .update(billOccurrence)
       .set({ amount: k.amount, updatedAt: new Date() })
-      .where(
-        and(
-          eq(billOccurrence.billId, saved.id),
-          eq(billOccurrence.dueDate, k.dueDate),
-          inArray(billOccurrence.status, ["upcoming", "due"]),
-        ),
-      );
+      .where(target);
+    if (!k.scheduledDate) continue;
+    try {
+      await db
+        .update(billOccurrence)
+        .set({
+          dueDate: k.dueDate,
+          scheduledDate: generated,
+          status: openStatus(k.dueDate, today),
+          updatedAt: new Date(),
+        })
+        .where(target);
+    } catch (e) {
+      // Another occurrence already sits on the moved date: keep the generated one.
+      if (!isUniqueViolation(e)) throw e;
+    }
+  }
   return { ok: true };
 }
 
@@ -239,27 +273,57 @@ export async function skipOccurrenceRow(
 }
 
 /**
- * Stores the amount of a single unpaid occurrence (e.g. this month's card
- * statement) so paying it later is prefilled. Blank clears it, falling back
- * to the bill's expected amount. Never touches the bill's other occurrences.
+ * Edits one unpaid occurrence: its due date (a card's due day changes every
+ * month) and its amount, so paying it later is prefilled. A blank amount
+ * clears it, falling back to the bill's expected amount. Never touches the
+ * bill's other occurrences.
+ *
+ * Moving the date keeps the generated one in `scheduledDate`, otherwise the
+ * recurrence would create that date again on its next run.
  */
-export async function setOccurrenceAmountRow(
+export async function updateOccurrenceRow(
   userId: string,
-  v: { occurrenceId: string; amount: string },
-): Promise<boolean> {
-  const res = await getDb()
-    .update(billOccurrence)
-    .set({
-      amount: v.amount ? dec(v.amount).toFixed() : null,
-      updatedAt: new Date(),
+  v: { occurrenceId: string; amount: string; dueDate: string },
+  today: string,
+): Promise<BillWriteResult> {
+  const db = getDb();
+  const [occ] = await db
+    .select({
+      dueDate: billOccurrence.dueDate,
+      scheduledDate: billOccurrence.scheduledDate,
     })
+    .from(billOccurrence)
     .where(
       and(
         eq(billOccurrence.id, v.occurrenceId),
         eq(billOccurrence.userId, userId),
-        sql`${billOccurrence.status} in ('upcoming','due')`,
+        inArray(billOccurrence.status, ["upcoming", "due"]),
       ),
-    )
-    .returning({ id: billOccurrence.id });
-  return res.length === 1;
+    );
+  if (!occ) return { ok: false };
+
+  const generated = occ.scheduledDate ?? occ.dueDate;
+  const moved = v.dueDate !== occ.dueDate;
+  try {
+    await db
+      .update(billOccurrence)
+      .set({
+        amount: v.amount ? dec(v.amount).toFixed() : null,
+        dueDate: v.dueDate,
+        // Back on its generated date: nothing left to remember.
+        scheduledDate: v.dueDate === generated ? null : generated,
+        status: openStatus(v.dueDate, today),
+        updatedAt: new Date(),
+      })
+      .where(eq(billOccurrence.id, v.occurrenceId));
+  } catch (e) {
+    if (isUniqueViolation(e)) return { ok: false, error: "dateTaken" };
+    throw e;
+  }
+  // Reminders already sent were for the old date; let them fire again.
+  if (moved)
+    await db
+      .delete(notificationLog)
+      .where(eq(notificationLog.occurrenceId, v.occurrenceId));
+  return { ok: true };
 }

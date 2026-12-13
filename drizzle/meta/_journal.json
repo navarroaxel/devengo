@@ -141,6 +141,13 @@
       "when": 1796921561294,
       "tag": "0019_serious_iron_lad",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797188731064,
+      "tag": "0020_next_daredevil",
+      "breakpoints": true
     }
   ]
 }

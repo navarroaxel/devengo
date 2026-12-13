@@ -7,7 +7,7 @@ import { businessToday } from "@/lib/dates";
 import {
   billSchema,
   payOccurrenceSchema,
-  setOccurrenceAmountSchema,
+  updateOccurrenceSchema,
 } from "@/lib/schemas/bill";
 import { requireSession } from "@/server/auth";
 import {
@@ -15,8 +15,8 @@ import {
   payOccurrenceRow,
   reopenOccurrenceRow,
   saveBillRow,
-  setOccurrenceAmountRow,
   skipOccurrenceRow,
+  updateOccurrenceRow,
 } from "@/server/services/bill-writes";
 import { updateUserSettings } from "@/server/services/user-settings";
 
@@ -62,14 +62,18 @@ export async function payOccurrence(input: unknown) {
   return { ok: true as const };
 }
 
-/** Sets one occurrence's amount without paying it. */
-export async function setOccurrenceAmount(input: unknown) {
+/** Edits one occurrence's due date and amount without paying it. */
+export async function updateOccurrence(input: unknown) {
   const session = await requireSession();
-  const parsed = setOccurrenceAmountSchema.safeParse(input);
+  const parsed = updateOccurrenceSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const };
   try {
-    if (!(await setOccurrenceAmountRow(session.user.id, parsed.data)))
-      return { ok: false as const };
+    const r = await updateOccurrenceRow(
+      session.user.id,
+      parsed.data,
+      businessToday(),
+    );
+    if (!r.ok) return { ok: false as const, error: r.error };
   } catch {
     return { ok: false as const };
   }

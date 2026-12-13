@@ -11,24 +11,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { setOccurrenceAmount } from "@/server/actions/bills";
+import { updateOccurrence } from "@/server/actions/bills";
 
-export interface AmountTarget {
+export interface EditTarget {
   id: string;
   name: string;
   currency: string;
+  dueDate: string;
   amount: string | null;
 }
 
 const trimZeros = (v: string) =>
   v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v;
 
-// Only the occurrence's own amount: expected amount stays the fallback.
-export function AmountDialog({
+// Only this occurrence: the bill's schedule and expected amount stay as they are.
+export function EditDialog({
   target,
   onClose,
 }: {
-  target: AmountTarget | null;
+  target: EditTarget | null;
   onClose: (id: string) => void;
 }) {
   return (
@@ -38,7 +39,7 @@ export function AmountDialog({
     >
       <DialogContent>
         {target && (
-          <AmountForm
+          <EditForm
             key={target.id}
             target={target}
             onClose={() => onClose(target.id)}
@@ -49,17 +50,18 @@ export function AmountDialog({
   );
 }
 
-function AmountForm({
+function EditForm({
   target,
   onClose,
 }: {
-  target: AmountTarget;
+  target: EditTarget;
   onClose: () => void;
 }) {
   const t = useTranslations("Bills");
   const [amount, setAmount] = useState(
     target.amount ? trimZeros(target.amount) : "",
   );
+  const [dueDate, setDueDate] = useState(target.dueDate);
   const [pending, start] = useTransition();
 
   const save = () =>
@@ -67,23 +69,36 @@ function AmountForm({
       // A rejected request would reach the route error boundary and drop
       // the draft; keep the editor open instead.
       try {
-        const r = await setOccurrenceAmount({
+        const r = await updateOccurrence({
           occurrenceId: target.id,
           amount: amount.trim(),
+          dueDate,
         });
-        toast(r.ok ? t("amountSaved") : t("amountFailed"));
+        toast(
+          r.ok
+            ? t("occurrenceSaved")
+            : t(r.error === "dateTaken" ? "dateTaken" : "occurrenceFailed"),
+        );
         if (r.ok) onClose();
       } catch {
-        toast(t("amountFailed"));
+        toast(t("occurrenceFailed"));
       }
     });
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{t("setAmountTitle", { name: target.name })}</DialogTitle>
+        <DialogTitle>{t("editTitle", { name: target.name })}</DialogTitle>
       </DialogHeader>
       <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          {t("dueDate")}
+          <Input
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("actualAmount")} ({target.currency})
           <Input
@@ -91,15 +106,16 @@ function AmountForm({
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
             autoComplete="off"
-            autoFocus
             className="h-12 text-2xl"
           />
         </label>
-        <p className="text-sm text-muted-foreground">{t("setAmountHelp")}</p>
+        <p className="text-sm text-muted-foreground">{t("editHelp")}</p>
         <Button
           size="lg"
           onClick={save}
-          disabled={pending || !/^(\d+([.,]\d{1,8})?)?$/.test(amount.trim())}
+          disabled={
+            pending || !dueDate || !/^(\d+([.,]\d{1,8})?)?$/.test(amount.trim())
+          }
         >
           {t("save")}
         </Button>

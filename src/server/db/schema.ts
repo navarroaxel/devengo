@@ -336,6 +336,10 @@ export const billOccurrence = pgTable(
       .notNull()
       .references(() => bill.id, { onDelete: "cascade" }),
     dueDate: date("due_date", { mode: "string" }).notNull(),
+    // The date the recurrence generated, kept when the user moves `dueDate`
+    // (card due days change every month). Null while they are the same.
+    // Generation skips dates found here so a moved cuota is not recreated.
+    scheduledDate: date("scheduled_date", { mode: "string" }),
     // Actual amount; null until known.
     amount: numeric("amount", { precision: 20, scale: 8 }),
     status: occurrenceStatus("status").notNull().default("upcoming"),
