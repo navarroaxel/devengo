@@ -109,6 +109,7 @@ function PayForm({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               inputMode="decimal"
+              autoComplete="off"
               autoFocus={!known}
               className="h-12 text-2xl"
             />

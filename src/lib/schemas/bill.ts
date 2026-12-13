@@ -47,6 +47,15 @@ export const payOccurrenceSchema = z.object({
 });
 export type PayInput = z.infer<typeof payOccurrenceSchema>;
 
+// Sets the amount of one occurrence without paying it; "" clears it again.
+export const setOccurrenceAmountSchema = z.object({
+  occurrenceId: z.string().uuid(),
+  amount: optionalAmount,
+});
+export type SetOccurrenceAmountInput = z.infer<
+  typeof setOccurrenceAmountSchema
+>;
+
 /** "5, 1, 5" -> [5, 1] (unique, descending). */
 export function parseRemindDays(v: string): number[] {
   const nums = v

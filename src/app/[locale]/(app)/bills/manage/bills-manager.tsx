@@ -214,6 +214,7 @@ function BillForm({
           <Input
             {...form.register("expectedAmount")}
             inputMode="decimal"
+            autoComplete="off"
             placeholder={t("amountVaries")}
           />
         </label>

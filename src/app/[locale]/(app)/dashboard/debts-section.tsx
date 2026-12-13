@@ -131,6 +131,7 @@ export function DebtsSection({
               <Input
                 name="amount"
                 inputMode="decimal"
+                autoComplete="off"
                 placeholder={t("paymentAmount")}
                 required
               />
@@ -211,6 +212,7 @@ export function DebtsSection({
           <Input
             name="amount"
             inputMode="decimal"
+            autoComplete="off"
             placeholder={t("amount")}
             required
           />

@@ -271,7 +271,12 @@
     "saved": "Guardado",
     "badRrule": "RRULE inválida",
     "accountCurrencyMismatch": "La moneda de la cuenta debe coincidir con la del vencimiento",
-    "skippedToast": "Omitido"
+    "skippedToast": "Omitido",
+    "setAmount": "Cargar monto",
+    "setAmountTitle": "Monto de {name}",
+    "setAmountHelp": "Dejalo vacío para usar el monto esperado del vencimiento.",
+    "amountSaved": "Monto guardado",
+    "amountFailed": "No se pudo guardar el monto"
   },
   "Reminders": {
     "subject": "{name} vence {days, plural, =0 {hoy} =1 {mañana} other {en # días}}",

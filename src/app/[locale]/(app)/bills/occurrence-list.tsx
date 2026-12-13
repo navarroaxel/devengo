@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { reopenOccurrence, skipOccurrence } from "@/server/actions/bills";
+import { AmountDialog, type AmountTarget } from "./amount-dialog";
 import { PayDialog, type PayAccount, type PayTarget } from "./pay-dialog";
 
 export type Group = "overdue" | "week" | "month" | "later" | "done";
@@ -35,6 +36,7 @@ export function OccurrenceList({
 }) {
   const t = useTranslations("Bills");
   const [target, setTarget] = useState<PayTarget | null>(null);
+  const [amountTarget, setAmountTarget] = useState<AmountTarget | null>(null);
   const [pending, start] = useTransition();
 
   const act = (fn: () => Promise<{ ok: boolean }>, ok: string) =>
@@ -97,6 +99,13 @@ export function OccurrenceList({
                         <Button
                           size="sm"
                           variant="outline"
+                          onClick={() => setAmountTarget(i)}
+                        >
+                          {t("setAmount")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
                           disabled={pending}
                           onClick={() =>
                             act(() => skipOccurrence(i.id), t("skippedToast"))
@@ -113,6 +122,11 @@ export function OccurrenceList({
           </section>
         );
       })}
+      <AmountDialog
+        target={amountTarget}
+        // A slow save must not close the editor of a different occurrence.
+        onClose={(id) => setAmountTarget((c) => (c?.id === id ? null : c))}
+      />
       <PayDialog
         target={target}
         accounts={accounts}

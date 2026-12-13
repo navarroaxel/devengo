@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { parseRemindDays, type BillInput } from "@/lib/schemas/bill";
 import { getDb } from "@/server/db";
 import {
@@ -79,8 +79,32 @@ export async function saveBillRow(
       .returning();
   }
   if (!saved) return { ok: false };
+  // Regenerating wipes the future occurrences, so remember the amounts the
+  // user set on them and put them back on the dates that still exist.
+  const kept = await db
+    .select({ dueDate: billOccurrence.dueDate, amount: billOccurrence.amount })
+    .from(billOccurrence)
+    .where(
+      and(
+        eq(billOccurrence.billId, saved.id),
+        inArray(billOccurrence.status, ["upcoming", "due"]),
+        gte(billOccurrence.dueDate, today),
+        isNotNull(billOccurrence.amount),
+      ),
+    );
   await clearFutureUnpaid(saved.id, today);
   await generateForBill(saved, today);
+  for (const k of kept)
+    await db
+      .update(billOccurrence)
+      .set({ amount: k.amount, updatedAt: new Date() })
+      .where(
+        and(
+          eq(billOccurrence.billId, saved.id),
+          eq(billOccurrence.dueDate, k.dueDate),
+          inArray(billOccurrence.status, ["upcoming", "due"]),
+        ),
+      );
   return { ok: true };
 }
 
@@ -206,6 +230,32 @@ export async function skipOccurrenceRow(
     .where(
       and(
         eq(billOccurrence.id, id),
+        eq(billOccurrence.userId, userId),
+        sql`${billOccurrence.status} in ('upcoming','due')`,
+      ),
+    )
+    .returning({ id: billOccurrence.id });
+  return res.length === 1;
+}
+
+/**
+ * Stores the amount of a single unpaid occurrence (e.g. this month's card
+ * statement) so paying it later is prefilled. Blank clears it, falling back
+ * to the bill's expected amount. Never touches the bill's other occurrences.
+ */
+export async function setOccurrenceAmountRow(
+  userId: string,
+  v: { occurrenceId: string; amount: string },
+): Promise<boolean> {
+  const res = await getDb()
+    .update(billOccurrence)
+    .set({
+      amount: v.amount ? dec(v.amount).toFixed() : null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(billOccurrence.id, v.occurrenceId),
         eq(billOccurrence.userId, userId),
         sql`${billOccurrence.status} in ('upcoming','due')`,
       ),

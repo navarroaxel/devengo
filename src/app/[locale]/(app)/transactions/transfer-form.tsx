@@ -96,12 +96,20 @@ export function TransferForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("amountSent")} ({fromCur})
-        <Input {...form.register("amountOut")} inputMode="decimal" />
+        <Input
+          {...form.register("amountOut")}
+          inputMode="decimal"
+          autoComplete="off"
+        />
       </label>
       {!sameCur && (
         <label className="flex flex-col gap-1 text-sm">
           {t("amountReceived")} ({toCur})
-          <Input {...form.register("amountIn")} inputMode="decimal" />
+          <Input
+            {...form.register("amountIn")}
+            inputMode="decimal"
+            autoComplete="off"
+          />
           {rate && (
             <span className="text-muted-foreground">
               {t("impliedRate", { rate })}

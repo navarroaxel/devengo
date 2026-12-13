@@ -182,6 +182,7 @@ export default async function IncomePage({
           id="invest"
           name="invest"
           inputMode="decimal"
+          autoComplete="off"
           defaultValue={investUsd.toFixed()}
           className="h-8 w-28 rounded-lg border border-input bg-transparent px-2.5 text-right tabular-nums"
         />
@@ -193,6 +194,7 @@ export default async function IncomePage({
           id="tax"
           name="tax"
           inputMode="decimal"
+          autoComplete="off"
           defaultValue={taxOverride?.toFixed() ?? ""}
           placeholder={t("taxDefault")}
           className="h-8 w-32 rounded-lg border border-input bg-transparent px-2.5 text-right tabular-nums"
