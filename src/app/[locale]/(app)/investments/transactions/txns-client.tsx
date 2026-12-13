@@ -320,6 +320,7 @@ function TxnForm({
           <Input
             {...form.register("quantity")}
             inputMode="decimal"
+            autoComplete="off"
             aria-invalid={!!errs.quantity}
           />
         </label>
@@ -330,6 +331,7 @@ function TxnForm({
             <Input
               {...form.register("quantity")}
               inputMode="decimal"
+              autoComplete="off"
               aria-invalid={!!errs.quantity}
             />
           </label>
@@ -343,6 +345,7 @@ function TxnForm({
             <Input
               {...form.register("price")}
               inputMode="decimal"
+              autoComplete="off"
               aria-invalid={!!errs.price}
             />
           </label>
@@ -353,6 +356,7 @@ function TxnForm({
           <Input
             {...form.register("amount")}
             inputMode="decimal"
+            autoComplete="off"
             aria-invalid={!!errs.amount}
           />
         </label>
@@ -361,7 +365,11 @@ function TxnForm({
       {row && Number(row.fees) > 0 && (
         <label className="flex flex-col gap-1 text-sm">
           {t("fees")}
-          <Input {...form.register("fees")} inputMode="decimal" />
+          <Input
+            {...form.register("fees")}
+            inputMode="decimal"
+            autoComplete="off"
+          />
         </label>
       )}
       {!row && type === "buy" && (

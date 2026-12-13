@@ -122,6 +122,7 @@ export function TransactionForm({
         <Input
           {...form.register("amount")}
           inputMode="decimal"
+          autoComplete="off"
           autoFocus
           className="h-12 text-2xl"
           aria-invalid={!!form.formState.errors.amount}

@@ -30,6 +30,7 @@ export function GoalForm({ current }: { current: number | null }) {
       <input
         id="goal"
         inputMode="decimal"
+        autoComplete="off"
         className="w-16 rounded-md border bg-background px-2 py-1 text-right"
         value={value}
         disabled={pending}

@@ -292,6 +292,7 @@ function EarnForm({
           <Input
             {...form.register("principal")}
             inputMode="decimal"
+            autoComplete="off"
             aria-invalid={!!errs.principal}
           />
         </label>
@@ -300,6 +301,7 @@ function EarnForm({
           <Input
             {...form.register("ratePct")}
             inputMode="decimal"
+            autoComplete="off"
             aria-invalid={!!errs.ratePct}
           />
         </label>
