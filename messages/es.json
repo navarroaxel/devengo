@@ -486,6 +486,7 @@
     "noBills": "Nada por vencer.",
     "usdtTitle": "Tether",
     "usdtHolding": "Tus {amount} USDT",
+    "usdtInUsd": "1 USDT = {price} USD",
     "overdue": "Vencido",
     "dueToday": "Vence hoy",
     "dueTomorrow": "Vence mañana",

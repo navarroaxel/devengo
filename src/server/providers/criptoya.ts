@@ -4,6 +4,9 @@ import type { ExchangeBid } from "@/lib/usdt-liquidity";
 /** Exchanges where the user sells USDT for ARS, in CriptoYa's ids. */
 export const USDT_EXCHANGES = ["fiwind", "belo", "satoshitango"] as const;
 
+/** Where the user sells USDT for dollars (always Fiwind), so that is the USD quote. */
+export const USDT_USD_EXCHANGE = "fiwind";
+
 const quoteSchema = z.object({
   bid: z.number(),
   totalBid: z.number(),
@@ -17,14 +20,15 @@ const quoteSchema = z.object({
 const VOLUME = 500;
 
 /**
- * Current USDT/ARS buy prices of each exchange from CriptoYa's public API (no
- * key). Exchanges missing from the answer are dropped. Short timeout: the
- * dashboard must not wait on it.
+ * Current USDT buy/sell prices of each exchange against `fiat` (pesos or
+ * dollars) from CriptoYa's public API (no key). Exchanges missing from the
+ * answer are dropped. Short timeout: the dashboard must not wait on it.
  */
-export async function usdtArsBids(
+export async function usdtBids(
+  fiat: "ARS" | "USD",
   exchanges: readonly string[] = USDT_EXCHANGES,
 ): Promise<ExchangeBid[]> {
-  const res = await fetch(`https://criptoya.com/api/USDT/ARS/${VOLUME}`, {
+  const res = await fetch(`https://criptoya.com/api/USDT/${fiat}/${VOLUME}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(4000),
   });

@@ -486,6 +486,7 @@
     "noBills": "Nothing due soon.",
     "usdtTitle": "Tether",
     "usdtHolding": "Your {amount} USDT",
+    "usdtInUsd": "1 USDT = {price} USD",
     "overdue": "Overdue",
     "dueToday": "Due today",
     "dueTomorrow": "Due tomorrow",
