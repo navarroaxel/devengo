@@ -577,8 +577,10 @@
     "until": "until {date}"
   },
   "Loans": {
-    "title": "Money I owe and money owed to me",
+    "title": "Loans",
     "add": "Add",
+    "addTitle": "Add loan",
+    "date": "Date",
     "cancel": "Cancel",
     "counterparty": "Who",
     "notes": "Note (optional)",

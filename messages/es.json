@@ -577,8 +577,10 @@
     "until": "hasta {date}"
   },
   "Loans": {
-    "title": "Deudas y dinero que me deben",
+    "title": "Préstamos",
     "add": "Agregar",
+    "addTitle": "Agregar préstamo",
+    "date": "Fecha",
     "cancel": "Cancelar",
     "counterparty": "Quién",
     "notes": "Nota (opcional)",
