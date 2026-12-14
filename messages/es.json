@@ -590,6 +590,7 @@
     "save": "Guardar",
     "saved": "Guardado",
     "error": "No se pudo guardar",
+    "exceedsBalance": "Supera lo que queda pendiente",
     "empty": "Nada registrado.",
     "showSettled": "Ver saldadas ({count})",
     "hideSettled": "Ocultar saldadas",

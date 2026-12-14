@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -5,7 +6,7 @@ const positive = z
   .string()
   .trim()
   .regex(/^\d+([.,]\d{1,8})?$/)
-  .refine((v) => Number(v.replace(",", ".")) > 0);
+  .refine((v) => new Decimal(v.replace(",", ".")).gt(0));
 
 export const loanSchema = z.object({
   counterparty: z.string().trim().min(1).max(80),

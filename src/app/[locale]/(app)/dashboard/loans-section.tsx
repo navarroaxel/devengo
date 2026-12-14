@@ -45,13 +45,19 @@ export function LoansSection({
   const isSettled = (l: LoanView) => new Decimal(l.outstanding).isZero();
   const settled = loans.filter(isSettled);
 
-  const run = (fn: () => Promise<{ ok: boolean }>, done?: () => void) =>
+  const run = (
+    fn: () => Promise<{ ok: boolean; error?: string }>,
+    done?: () => void,
+  ) =>
     start(async () => {
       const r = await fn();
       if (r.ok) {
         toast(t("saved"));
         done?.();
-      } else toast.error(t("error"));
+      } else
+        toast.error(
+          t(r.error === "exceedsBalance" ? "exceedsBalance" : "error"),
+        );
     });
 
   const onAdd = (e: React.FormEvent<HTMLFormElement>) => {

@@ -6,6 +6,7 @@ import { loanPaymentSchema, loanSchema } from "@/lib/schemas/loan";
 import { requireSession } from "@/server/auth";
 import {
   addLoanPaymentRow,
+  type LoanWriteResult,
   deleteLoanPaymentRow,
   deleteLoanRow,
   saveLoanRow,
@@ -20,10 +21,10 @@ async function refresh(userId: string) {
   revalidatePath("/", "layout");
 }
 
-const done = async (userId: string, ok: boolean) => {
-  if (!ok) return { ok: false as const };
+const done = async (userId: string, r: LoanWriteResult) => {
+  if (!r.ok) return r;
   await refresh(userId);
-  return { ok: true as const };
+  return r;
 };
 
 export async function saveLoan(id: string | null, input: unknown) {

@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { LOAN_ACCOUNT_PREFIX, outstanding, type LoanView } from "@/lib/loans";
 import { getDb } from "@/server/db";
 import { loan, loanPayment } from "@/server/db/schema";
@@ -95,50 +95,107 @@ const owned = async (userId: string, id: string) => {
   return !!l;
 };
 
-/** Creates or updates a loan; false when `id` is not the user's. */
+export type LoanWriteResult =
+  { ok: true } | { ok: false; error?: "exceedsBalance" };
+
+// Payments already registered against a loan, as a correlated subquery.
+const paidSoFar = sql`coalesce((select sum(${loanPayment.amount}) from ${loanPayment} where ${loanPayment.loanId} = ${loan.id}), 0)`;
+
+/**
+ * Creates or updates a loan; `{ ok: false }` when `id` is not the user's. An
+ * edit cannot set the principal below what was already paid: the ledger would
+ * show a balance on the wrong side of zero.
+ */
 export async function saveLoanRow(
   userId: string,
   id: string | null,
   values: LoanValues,
-): Promise<boolean> {
+): Promise<LoanWriteResult> {
   const db = getDb();
   if (!id) {
     await db.insert(loan).values({ ...values, userId });
-    return true;
+    return { ok: true };
   }
-  if (!(await owned(userId, id))) return false;
-  await db
+  if (!(await owned(userId, id))) return { ok: false };
+  const updated = await db
     .update(loan)
     .set({ ...values, updatedAt: new Date() })
-    .where(eq(loan.id, id));
-  return true;
+    .where(
+      and(
+        eq(loan.id, id),
+        sql`${paidSoFar} <= ${new Decimal(values.principal).toFixed()}::numeric`,
+      ),
+    )
+    .returning({ id: loan.id });
+  return updated.length === 1
+    ? { ok: true }
+    : { ok: false, error: "exceedsBalance" };
 }
 
-export async function deleteLoanRow(userId: string, id: string) {
-  if (!(await owned(userId, id))) return false;
+export async function deleteLoanRow(
+  userId: string,
+  id: string,
+): Promise<LoanWriteResult> {
+  if (!(await owned(userId, id))) return { ok: false };
   await getDb().delete(loan).where(eq(loan.id, id));
-  return true;
+  return { ok: true };
 }
 
+/**
+ * Registers a payment (or a collection, on a lent loan). One conditional
+ * INSERT ... SELECT, so the balance check and the write are a single atomic
+ * statement: a payment above what is still outstanding would push the net
+ * worth ledger past zero, and two concurrent requests cannot both slip in.
+ */
 export async function addLoanPaymentRow(
   userId: string,
   values: Omit<
     typeof loanPayment.$inferInsert,
     "id" | "createdAt" | "updatedAt"
   >,
-) {
-  if (!(await owned(userId, values.loanId))) return false;
-  await getDb().insert(loanPayment).values(values);
-  return true;
+): Promise<LoanWriteResult> {
+  const db = getDb();
+  if (!(await owned(userId, values.loanId))) return { ok: false };
+  const amount = new Decimal(values.amount).toFixed();
+  const inserted = await db
+    .insert(loanPayment)
+    .select(
+      db
+        // Drizzle requires every column, in table order, even the defaulted ones.
+        .select({
+          id: sql<string>`gen_random_uuid()`.as("id"),
+          loanId: loan.id,
+          date: sql<string>`${values.date}::date`.as("date"),
+          amount: sql<string>`${amount}::numeric`.as("amount"),
+          notes: sql<string>`${values.notes ?? ""}`.as("notes"),
+          createdAt: sql<Date>`now()`.as("created_at"),
+          updatedAt: sql<Date>`now()`.as("updated_at"),
+        })
+        .from(loan)
+        .where(
+          and(
+            eq(loan.id, values.loanId),
+            eq(loan.userId, userId),
+            sql`${loan.principal} - ${paidSoFar} >= ${amount}::numeric`,
+          ),
+        ),
+    )
+    .returning({ id: loanPayment.id });
+  return inserted.length === 1
+    ? { ok: true }
+    : { ok: false, error: "exceedsBalance" };
 }
 
-export async function deleteLoanPaymentRow(userId: string, id: string) {
+export async function deleteLoanPaymentRow(
+  userId: string,
+  id: string,
+): Promise<LoanWriteResult> {
   const db = getDb();
   const [p] = await db
     .select({ loanId: loanPayment.loanId })
     .from(loanPayment)
     .where(eq(loanPayment.id, id));
-  if (!p || !(await owned(userId, p.loanId))) return false;
+  if (!p || !(await owned(userId, p.loanId))) return { ok: false };
   await db.delete(loanPayment).where(eq(loanPayment.id, id));
-  return true;
+  return { ok: true };
 }

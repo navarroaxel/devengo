@@ -590,6 +590,7 @@
     "save": "Save",
     "saved": "Saved",
     "error": "Could not save",
+    "exceedsBalance": "That is more than what is still outstanding",
     "empty": "Nothing recorded.",
     "showSettled": "Show settled ({count})",
     "hideSettled": "Hide settled",
