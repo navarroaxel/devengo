@@ -68,7 +68,7 @@ export async function FxMajors({
                 {r.sign}
               </span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="font-medium">{r.pair}</span>
+                <span className="font-medium">{r.currency}</span>
                 <span className="truncate text-xs text-muted-foreground">
                   {t(`fxMajors.${r.currency}`)}
                 </span>
@@ -81,6 +81,10 @@ export async function FxMajors({
                   maximumFractionDigits: r.decimals,
                   useGrouping: "always",
                 }).format(Number(r.price))}
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  {/* Euro and pound are quoted in dollars; the others as units per dollar. */}
+                  {r.pair.startsWith("USD/") ? r.currency : "USD"}
+                </span>
               </span>
               {r.change && (
                 <span
