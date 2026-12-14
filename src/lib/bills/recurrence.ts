@@ -74,6 +74,13 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((t(to) - t(from)) / 86_400_000);
 }
 
+/**
+ * How far (days, either way) one installment may move from its generated date.
+ * Card due dates drift about two weeks. 13 keeps the ranges of consecutive
+ * monthly installments (>= 28 days apart) disjoint, so moves never cross.
+ */
+export const MAX_OCCURRENCE_SHIFT_DAYS = 13;
+
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "bill_occurrence_slot_idx" ON "bill_occurrence" USING btree ("bill_id",coalesce("scheduled_date", "due_date"));

@@ -1,6 +1,7 @@
 import "server-only";
 import Decimal from "decimal.js";
 import { and, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { daysBetween, MAX_OCCURRENCE_SHIFT_DAYS } from "@/lib/bills/recurrence";
 import { parseRemindDays, type BillInput } from "@/lib/schemas/bill";
 import { getDb } from "@/server/db";
 import {
@@ -16,7 +17,8 @@ import { clearFutureUnpaid, generateForBill } from "./bills";
 const dec = (v: string) => new Decimal(v.replace(",", "."));
 
 export type BillWriteResult =
-  { ok: true } | { ok: false; error?: "accountCurrency" | "dateTaken" };
+  | { ok: true }
+  | { ok: false; error?: "accountCurrency" | "dateTaken" | "outOfRange" };
 
 // Postgres unique violation; drizzle may wrap the driver error in `cause`.
 const isUniqueViolation = (e: unknown) => {
@@ -304,8 +306,14 @@ export async function updateOccurrenceRow(
 
   const generated = occ.scheduledDate ?? occ.dueDate;
   const moved = v.dueDate !== occ.dueDate;
+  // Card due dates only drift a couple of weeks; the bound also keeps moved
+  // installments inside the generation window.
+  if (Math.abs(daysBetween(generated, v.dueDate)) > MAX_OCCURRENCE_SHIFT_DAYS)
+    return { ok: false, error: "outOfRange" };
   try {
-    await db
+    // Repeat the ownership and unpaid predicates: a payment or skip may have
+    // landed since the SELECT, and it must not be reset to due/upcoming.
+    const updated = await db
       .update(billOccurrence)
       .set({
         amount: v.amount ? dec(v.amount).toFixed() : null,
@@ -315,7 +323,15 @@ export async function updateOccurrenceRow(
         status: openStatus(v.dueDate, today),
         updatedAt: new Date(),
       })
-      .where(eq(billOccurrence.id, v.occurrenceId));
+      .where(
+        and(
+          eq(billOccurrence.id, v.occurrenceId),
+          eq(billOccurrence.userId, userId),
+          inArray(billOccurrence.status, ["upcoming", "due"]),
+        ),
+      )
+      .returning({ id: billOccurrence.id });
+    if (updated.length !== 1) return { ok: false };
   } catch (e) {
     if (isUniqueViolation(e)) return { ok: false, error: "dateTaken" };
     throw e;

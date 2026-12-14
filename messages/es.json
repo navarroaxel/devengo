@@ -277,7 +277,8 @@
     "editHelp": "Cambia solo esta cuota. Un monto vacío usa el monto esperado del vencimiento.",
     "occurrenceSaved": "Guardado",
     "occurrenceFailed": "No se pudo guardar",
-    "dateTaken": "Este vencimiento ya tiene una cuota en esa fecha"
+    "dateTaken": "Este vencimiento ya tiene una cuota en esa fecha",
+    "outOfRange": "La fecha puede moverse como máximo 13 días respecto de la original"
   },
   "Reminders": {
     "subject": "{name} vence {days, plural, =0 {hoy} =1 {mañana} other {en # días}}",

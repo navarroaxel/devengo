@@ -130,6 +130,7 @@ export const listOccurrences = (userId: string, from: string, to: string) =>
     .select({
       id: billOccurrence.id,
       dueDate: billOccurrence.dueDate,
+      scheduledDate: billOccurrence.scheduledDate,
       amount: billOccurrence.amount,
       status: billOccurrence.status,
       billId: bill.id,

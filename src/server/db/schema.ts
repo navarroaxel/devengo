@@ -13,6 +13,7 @@ import {
   type AnyPgColumn,
   index,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -350,9 +351,15 @@ export const billOccurrence = pgTable(
     ),
     ...timestamps,
   },
-  // One occurrence per bill and date makes generation idempotent.
+  // One occurrence per bill and date makes generation idempotent. The second
+  // key is the recurrence slot: a moved cuota still owns its generated date,
+  // so a racing generation cannot insert a duplicate of it.
   (t) => [
     unique().on(t.billId, t.dueDate),
+    uniqueIndex("bill_occurrence_slot_idx").on(
+      t.billId,
+      sql`coalesce(${t.scheduledDate}, ${t.dueDate})`,
+    ),
     index("bill_occurrence_due_idx").on(t.userId, t.dueDate),
   ],
 );

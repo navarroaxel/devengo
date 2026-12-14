@@ -14,6 +14,8 @@ export type Group = "overdue" | "week" | "month" | "later" | "done";
 export interface Item {
   id: string;
   dueDate: string;
+  // Date the recurrence generated; null while the due date was never moved.
+  scheduledDate: string | null;
   amount: string | null;
   status: "upcoming" | "due" | "paid" | "skipped";
   name: string;

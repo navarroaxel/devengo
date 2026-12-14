@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { addDays, MAX_OCCURRENCE_SHIFT_DAYS } from "@/lib/bills/recurrence";
 import { updateOccurrence } from "@/server/actions/bills";
 
 export interface EditTarget {
@@ -18,6 +19,7 @@ export interface EditTarget {
   name: string;
   currency: string;
   dueDate: string;
+  scheduledDate: string | null;
   amount: string | null;
 }
 
@@ -62,6 +64,9 @@ function EditForm({
     target.amount ? trimZeros(target.amount) : "",
   );
   const [dueDate, setDueDate] = useState(target.dueDate);
+  const generated = target.scheduledDate ?? target.dueDate;
+  const min = addDays(generated, -MAX_OCCURRENCE_SHIFT_DAYS);
+  const max = addDays(generated, MAX_OCCURRENCE_SHIFT_DAYS);
   const [pending, start] = useTransition();
 
   const save = () =>
@@ -77,7 +82,11 @@ function EditForm({
         toast(
           r.ok
             ? t("occurrenceSaved")
-            : t(r.error === "dateTaken" ? "dateTaken" : "occurrenceFailed"),
+            : t(
+                r.error === "dateTaken" || r.error === "outOfRange"
+                  ? r.error
+                  : "occurrenceFailed",
+              ),
         );
         if (r.ok) onClose();
       } catch {
@@ -95,6 +104,8 @@ function EditForm({
           {t("dueDate")}
           <Input
             type="date"
+            min={min}
+            max={max}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
           />
@@ -114,7 +125,11 @@ function EditForm({
           size="lg"
           onClick={save}
           disabled={
-            pending || !dueDate || !/^(\d+([.,]\d{1,8})?)?$/.test(amount.trim())
+            pending ||
+            !dueDate ||
+            dueDate < min ||
+            dueDate > max ||
+            !/^(\d+([.,]\d{1,8})?)?$/.test(amount.trim())
           }
         >
           {t("save")}
