@@ -135,7 +135,7 @@ export async function UsdtLiquidity({
             )}
             {usd && usdt.gt(0) && (
               <>
-                <dt className="text-muted-foreground">USD</dt>
+                <dt className="text-muted-foreground">{t("usdMep")}</dt>
                 <dd className="text-right font-semibold tabular-nums">
                   {num(usdt.mul(usd.netBid))}
                 </dd>
