@@ -39,10 +39,11 @@ export function toPlain(
       else if (frac.length < MAX_DECIMALS) frac += ch;
     } else if (ch === seps.decimal && frac === null) frac = "";
   }
-  // Leading zeros only go once the whole number is assembled (see splicePaste).
+  // Leading zeros (and the "0" of ".5") only matter once the whole number is
+  // assembled, so a fragment spliced into one must not gain or lose any.
   if (!keepZeros) int = int.replace(/^0+(?=\d)/, "");
   if (frac === null) return int;
-  return `${int || "0"}.${frac}`;
+  return `${keepZeros ? int : int || "0"}.${frac}`;
 }
 
 /**
@@ -106,8 +107,49 @@ export function caretAfter(
 }
 
 /**
+ * Meaningful characters before `pos` in the text as it will read once the
+ * whole value is normalised: the leading zeros that normalisation drops and
+ * the "0" it adds in front of a lone decimal mark are accounted for, so the
+ * caret lands after the same digit the user was working on.
+ */
+export function normalisedCaret(
+  text: string,
+  pos: number,
+  seps: Separators,
+): number {
+  let int = "";
+  let frac: string | null = null;
+  let before = 0;
+  let intBefore = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    let kept = false;
+    if (ch >= "0" && ch <= "9") {
+      if (frac === null) {
+        int += ch;
+        kept = true;
+        if (i < pos) intBefore++;
+      } else if (frac.length < MAX_DECIMALS) {
+        frac += ch;
+        kept = true;
+      }
+    } else if (ch === seps.decimal && frac === null) {
+      frac = "";
+      kept = true;
+    }
+    if (kept && i < pos) before++;
+  }
+  const stripped = int.length - int.replace(/^0+(?=\d)/, "").length;
+  const addedZero = int === "" && frac !== null && before >= 1 ? 1 : 0;
+  return before - Math.min(stripped, intBefore) + addedZero;
+}
+
+/**
  * Pasting over the selection [from, to) of the field's current text. Returns
  * the plain result and how many meaningful characters end up before the caret.
+ * Fragments are spliced as they are and normalised once, as a whole, so that
+ * ",5" after 12 is 12,5 and "05" inside the decimals keeps its zero. A decimal
+ * mark that survives outside the selection wins: pasted marks are dropped.
  */
 export function splicePaste(
   current: string,
@@ -117,13 +159,15 @@ export function splicePaste(
   seps: Separators,
 ): { plain: string; caret: number } {
   const inLocale = (plain: string) => plain.replace(".", seps.decimal);
+  const outside = current.slice(0, from) + current.slice(to);
+  let fragment = toPlainFromPaste(pasted, seps, true);
+  if (outside.includes(seps.decimal)) fragment = fragment.replace(".", "");
   const head =
-    inLocale(toPlain(current.slice(0, from), seps, true)) +
-    inLocale(toPlainFromPaste(pasted, seps, true));
+    inLocale(toPlain(current.slice(0, from), seps, true)) + inLocale(fragment);
   const text = head + current.slice(to);
   return {
     plain: toPlain(text, seps),
-    caret: significantBefore(head, head.length, seps),
+    caret: normalisedCaret(text, head.length, seps),
   };
 }
 
@@ -155,7 +199,7 @@ export function resolveEdit(
     pos -= 1;
   }
   let plain = toPlain(text, seps);
-  let caret = toPlain(text.slice(0, pos), seps, true).length;
+  let caret = normalisedCaret(text, pos, seps);
   if (plain === current) {
     if (inputType === "deleteContentBackward" && caret > 0) {
       plain = current.slice(0, caret - 1) + current.slice(caret);

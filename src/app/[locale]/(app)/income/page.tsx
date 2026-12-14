@@ -180,6 +180,7 @@ export default async function IncomePage({
           {t("investLabel")}
         </label>
         <AmountInput
+          key={investUsd.toFixed()}
           id="invest"
           name="invest"
           defaultValue={investUsd.toFixed()}
@@ -190,6 +191,7 @@ export default async function IncomePage({
           {t("taxLabel")}
         </label>
         <AmountInput
+          key={taxOverride?.toFixed() ?? "none"}
           id="tax"
           name="tax"
           defaultValue={taxOverride?.toFixed() ?? ""}

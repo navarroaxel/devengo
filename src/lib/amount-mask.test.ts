@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   caretAfter,
   formatPlain,
+  normalisedCaret,
   resolveEdit,
   separatorsFor,
   significantBefore,
@@ -155,5 +156,43 @@ describe("resolveEdit", () => {
       caret: 2,
     });
     expect(caretAfter("0,", 2, es)).toBe(2);
+  });
+});
+
+describe("paste and caret regressions from review", () => {
+  it("pastes a fragment without an integer part after existing digits", () => {
+    expect(splicePaste("12", 2, 2, ",5", es).plain).toBe("12.5");
+    expect(splicePaste("12", 2, 2, ".5", en).plain).toBe("12.5");
+  });
+  it("still reads a lone fragment as 0.5", () => {
+    expect(splicePaste("", 0, 0, ",5", es).plain).toBe("0.5");
+  });
+  it("drops a pasted decimal mark when one stays outside the selection", () => {
+    expect(splicePaste("12,34", 1, 1, ",5", es).plain).toBe("152.34");
+  });
+  it("keeps the zero of a fragment pasted into the decimals", () => {
+    expect(splicePaste("12,3", 4, 4, "05", es).plain).toBe("12.305");
+  });
+  it("places the caret after the surviving digits when zeros are dropped", () => {
+    // 007 pasted before 5 reads 75, caret after the 7
+    const r = splicePaste("5", 0, 0, "007", es);
+    expect(r.plain).toBe("75");
+    expect(r.caret).toBe(1);
+    // a 0 typed before 1.234 disappears and the caret stays at the start
+    expect(resolveEdit("1234", "01.234", 1, "insertText", es)).toEqual({
+      plain: "1234",
+      caret: 0,
+    });
+  });
+  it("counts the zero added in front of a lone decimal mark", () => {
+    expect(normalisedCaret(",5", 1, es)).toBe(2);
+    expect(normalisedCaret(",5", 0, es)).toBe(0);
+  });
+  it("types before the comma in 0,5 and keeps the caret before it", () => {
+    // 0,5 with a 1 typed right before the comma -> 1,5, caret after the 1
+    expect(resolveEdit("0.5", "01,5", 2, "insertText", es)).toEqual({
+      plain: "1.5",
+      caret: 1,
+    });
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
@@ -216,7 +217,9 @@ function TxnForm({
           fees:
             row.fees === "0" || /^0\.0+$/.test(row.fees) ? "" : trim(row.fees),
           // Non-trade rows store the net amount; show the gross entered value.
-          amount: isTradeRow ? "" : trim(String(Math.abs(Number(row.amount)))),
+          amount: isTradeRow
+            ? ""
+            : trim(new Decimal(row.amount).abs().toFixed()),
         }
       : {
           date: businessToday(),

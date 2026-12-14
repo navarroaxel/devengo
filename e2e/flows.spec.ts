@@ -127,3 +127,52 @@ test("amount field keeps the caret and ignores bad input while editing", async (
   await amount.pressSequentially(",5");
   await expect(amount).toHaveValue("0,5");
 });
+
+test("amount field reads pasted amounts without changing their value", async ({
+  page,
+}) => {
+  await page.goto("/es/transactions");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  const amount = page.getByLabel(/^Monto/);
+  const paste = (text: string) =>
+    amount.evaluate((el: HTMLInputElement, t) => {
+      const data = new DataTransfer();
+      data.setData("text", t);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, text);
+  const select = (from: number, to: number) =>
+    amount.evaluate(
+      (el: HTMLInputElement, [a, b]) => el.setSelectionRange(a, b),
+      [from, to],
+    );
+
+  // A foreign decimal point is a decimal, not swallowed as a thousand group.
+  await amount.focus();
+  await paste("1234.56");
+  await expect(amount).toHaveValue("1.234,56");
+
+  // A fragment with no integer part is appended as a fraction, not as a digit.
+  await amount.fill("");
+  await amount.pressSequentially("12");
+  await paste(",5");
+  await expect(amount).toHaveValue("12,5");
+
+  // Zeros of a pasted fragment survive inside the decimals.
+  await amount.fill("");
+  await amount.pressSequentially("12,3");
+  await paste("05");
+  await expect(amount).toHaveValue("12,305");
+
+  // A pasted mark does not move the decimal point that is already there.
+  await amount.fill("");
+  await amount.pressSequentially("12,34");
+  await select(1, 1);
+  await paste(",5");
+  await expect(amount).toHaveValue("152,34");
+});
