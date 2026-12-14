@@ -59,22 +59,19 @@ export async function UsdtLiquidity({
   locale: string;
 }) {
   const t = await getTranslations("Dashboard");
-  let bids;
-  try {
-    bids = await usdtBids("ARS");
-  } catch {
-    return null;
-  }
+  // Independent lookups run together, so a slow quote never delays the others.
+  // Pesos are required (no quote, no card); dollars are a bonus: if that quote
+  // is down the card still shows the peso side.
+  const [bids, usd, { groups }] = await Promise.all([
+    usdtBids("ARS").catch(() => null),
+    usdtBids("USD", [USDT_USD_EXCHANGE])
+      .then((r) => r[0] ?? null)
+      .catch(() => null),
+    getHoldings(userId, today, "USD_MEP", { types: ["stablecoin"] }),
+  ]);
+  if (!bids) return null;
   const best = bestBid(bids);
   if (!best) return null;
-  // The dollar value is a bonus: if that quote is down the card still works.
-  const usd = await usdtBids("USD", [USDT_USD_EXCHANGE])
-    .then((r) => r[0] ?? null)
-    .catch(() => null);
-
-  const { groups } = await getHoldings(userId, today, "USD_MEP", {
-    types: ["stablecoin"],
-  });
   const usdt = groups
     .flatMap((g) => g.types.flatMap((ty) => ty.rows))
     .filter((r) => r.symbol === "USDT")
