@@ -2,16 +2,18 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Decimal from "decimal.js";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatPlain, separatorsFor } from "@/lib/amount-mask";
 import { businessToday } from "@/lib/dates";
 import { transferSchema, type TransferInput } from "@/lib/schemas/transaction";
 import { createTransfer } from "@/server/actions/transactions";
 import type { AccountOpt } from "./transactions-client";
+import { AmountInput } from "@/components/amount-input";
 
 const selectClass =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-base";
@@ -25,6 +27,7 @@ export function TransferForm({
   onDone: () => void;
 }) {
   const t = useTranslations("Transactions");
+  const locale = useLocale();
   const form = useForm<TransferInput>({
     resolver: zodResolver(transferSchema),
     defaultValues: {
@@ -54,9 +57,11 @@ export function TransferForm({
     const o = new Decimal(out.replace(",", "."));
     const i = new Decimal(inn.replace(",", "."));
     if (!sameCur && o.gt(0) && i.gt(0))
-      rate = (fromCur === "ARS" ? o.div(i) : i.div(o))
-        .toDecimalPlaces(2)
-        .toString();
+      // Same separators as the amount fields: 1.685,00 in Spanish.
+      rate = formatPlain(
+        (fromCur === "ARS" ? o.div(i) : i.div(o)).toFixed(2),
+        separatorsFor(locale),
+      );
   } catch {
     rate = null;
   }
@@ -96,19 +101,35 @@ export function TransferForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("amountSent")} ({fromCur})
-        <Input
-          {...form.register("amountOut")}
-          inputMode="decimal"
-          autoComplete="off"
+        <Controller
+          control={form.control}
+          name="amountOut"
+          render={({ field }) => (
+            <AmountInput
+              name={field.name}
+              value={field.value ?? ""}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+            />
+          )}
         />
       </label>
       {!sameCur && (
         <label className="flex flex-col gap-1 text-sm">
           {t("amountReceived")} ({toCur})
-          <Input
-            {...form.register("amountIn")}
-            inputMode="decimal"
-            autoComplete="off"
+          <Controller
+            control={form.control}
+            name="amountIn"
+            render={({ field }) => (
+              <AmountInput
+                name={field.name}
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+              />
+            )}
           />
           {rate && (
             <span className="text-muted-foreground">
@@ -127,7 +148,7 @@ export function TransferForm({
           <Input {...form.register("description")} />
         </label>
       </div>
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
         {t("save")}
       </Button>
     </form>

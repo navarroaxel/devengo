@@ -33,7 +33,7 @@ export function IcsFeed({ token }: { token: string | null }) {
         <Button
           size="sm"
           variant="outline"
-          disabled={pending}
+          loading={pending}
           onClick={() => {
             if (token && !confirm(t("icsRotateConfirm"))) return;
             start(async () => {

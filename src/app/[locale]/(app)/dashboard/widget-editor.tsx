@@ -346,7 +346,7 @@ export function WidgetEditor({
           >
             {t("widgetReset")}
           </Button>
-          <Button disabled={pending} onClick={save}>
+          <Button loading={pending} onClick={save}>
             {t("widgetSave")}
           </Button>
         </DialogFooter>

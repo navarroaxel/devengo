@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import {
 import { enqueue } from "@/lib/offline-queue";
 import { saveTransaction } from "@/server/actions/transactions";
 import type { AccountOpt, CategoryOpt, TxRow } from "./transactions-client";
+import { AmountInput } from "@/components/amount-input";
 
 const selectClass =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-base";
@@ -119,13 +120,21 @@ export function TransactionForm({
       </div>
       <label className="flex flex-col gap-1 text-sm">
         {t("amount")} {currency && `(${currency})`}
-        <Input
-          {...form.register("amount")}
-          inputMode="decimal"
-          autoComplete="off"
-          autoFocus
-          className="h-12 text-2xl"
-          aria-invalid={!!form.formState.errors.amount}
+        <Controller
+          control={form.control}
+          name="amount"
+          render={({ field }) => (
+            <AmountInput
+              name={field.name}
+              value={field.value ?? ""}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+              autoFocus
+              className="h-12 text-2xl"
+              aria-invalid={!!form.formState.errors.amount}
+            />
+          )}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -166,7 +175,7 @@ export function TransactionForm({
           <Input {...form.register("description")} />
         </label>
       </div>
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
         {t("save")}
       </Button>
     </form>

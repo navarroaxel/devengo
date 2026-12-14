@@ -313,7 +313,7 @@ function InstrumentForm({
         </div>
         <p className="text-xs text-muted-foreground">{t("providersHelp")}</p>
       </fieldset>
-      <Button type="submit" disabled={form.formState.isSubmitting}>
+      <Button type="submit" loading={form.formState.isSubmitting}>
         {t("save")}
       </Button>
     </form>

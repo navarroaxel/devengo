@@ -233,7 +233,7 @@ function CategoryForm({
           </span>
         </span>
       </label>
-      <Button type="submit" disabled={form.formState.isSubmitting}>
+      <Button type="submit" loading={form.formState.isSubmitting}>
         {t("save")}
       </Button>
     </form>

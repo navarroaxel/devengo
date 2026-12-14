@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import type { LoanDirection } from "@/lib/loans";
 import { saveLoan } from "@/server/actions/loans";
 import { useLoanRun } from "./use-loan-run";
+import { AmountInput } from "@/components/amount-input";
 
 const DIRECTIONS: LoanDirection[] = ["borrowed", "lent"];
 
@@ -72,12 +73,7 @@ export function LoanAddDialog({
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <label className="flex flex-col gap-1 text-sm">
               {t("principal")}
-              <Input
-                name="principal"
-                inputMode="decimal"
-                autoComplete="off"
-                required
-              />
+              <AmountInput name="principal" required />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("currency")}
@@ -99,7 +95,7 @@ export function LoanAddDialog({
             {t("notes")}
             <Input name="notes" />
           </label>
-          <Button type="submit" size="lg" disabled={pending}>
+          <Button type="submit" size="lg" loading={pending}>
             {t("save")}
           </Button>
         </form>

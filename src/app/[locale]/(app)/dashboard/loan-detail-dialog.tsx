@@ -18,6 +18,7 @@ import {
   deleteLoanPayment,
 } from "@/server/actions/loans";
 import { useLoanRun } from "./use-loan-run";
+import { AmountInput } from "@/components/amount-input";
 
 export function LoanDetailDialog({
   loan,
@@ -117,10 +118,8 @@ function LoanDetail({
 
         <form onSubmit={onPay} className="grid gap-2 sm:grid-cols-2">
           <Input name="date" type="date" defaultValue={today} required />
-          <Input
+          <AmountInput
             name="amount"
-            inputMode="decimal"
-            autoComplete="off"
             placeholder={label("paymentAmount")}
             required
             autoFocus
@@ -130,7 +129,7 @@ function LoanDetail({
             placeholder={t("notes")}
             className="sm:col-span-2"
           />
-          <Button type="submit" disabled={pending} className="sm:col-span-2">
+          <Button type="submit" loading={pending} className="sm:col-span-2">
             {label("pay")}
           </Button>
         </form>

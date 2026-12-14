@@ -19,6 +19,7 @@ import { nextYearResult } from "@/server/services/income-estimate";
 import { IncomeCharts } from "./income-charts";
 import { NetResult } from "./net-result";
 import { ProjectionTable } from "./projection-table";
+import { AmountInput } from "@/components/amount-input";
 
 const HORIZON = 10;
 const HISTORY = 6;
@@ -178,11 +179,10 @@ export default async function IncomePage({
         <label htmlFor="invest" className="text-muted-foreground">
           {t("investLabel")}
         </label>
-        <input
+        <AmountInput
+          key={investUsd.toFixed()}
           id="invest"
           name="invest"
-          inputMode="decimal"
-          autoComplete="off"
           defaultValue={investUsd.toFixed()}
           className="h-8 w-28 rounded-lg border border-input bg-transparent px-2.5 text-right tabular-nums"
         />
@@ -190,11 +190,10 @@ export default async function IncomePage({
         <label htmlFor="tax" className="ml-3 text-muted-foreground">
           {t("taxLabel")}
         </label>
-        <input
+        <AmountInput
+          key={taxOverride?.toFixed() ?? "none"}
           id="tax"
           name="tax"
-          inputMode="decimal"
-          autoComplete="off"
           defaultValue={taxOverride?.toFixed() ?? ""}
           placeholder={t("taxDefault")}
           className="h-8 w-32 rounded-lg border border-input bg-transparent px-2.5 text-right tabular-nums"
