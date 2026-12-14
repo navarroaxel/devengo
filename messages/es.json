@@ -485,7 +485,7 @@
     "allBills": "Todas las cuentas",
     "noBills": "Nada por vencer.",
     "usdtTitle": "Tether",
-    "usdtInUsd": "1 USDT = {price} USD MEP",
+    "usdtInUsd": "1 USDT = {price} USD",
     "usdMep": "USD MEP",
     "overdue": "Vencido",
     "dueToday": "Vence hoy",

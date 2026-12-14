@@ -485,7 +485,7 @@
     "allBills": "All bills",
     "noBills": "Nothing due soon.",
     "usdtTitle": "Tether",
-    "usdtInUsd": "1 USDT = {price} USD MEP",
+    "usdtInUsd": "1 USDT = {price} USD",
     "usdMep": "USD MEP",
     "overdue": "Overdue",
     "dueToday": "Due today",
