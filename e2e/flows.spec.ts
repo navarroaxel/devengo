@@ -64,3 +64,66 @@ test("export requires a session", async ({ browser }) => {
   expect(res.status()).not.toBe(200);
   await ctx.close();
 });
+
+test("amount field masks thousands and saves the plain value", async ({
+  page,
+}) => {
+  await page.goto("/es/transactions");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  const amount = page.getByLabel(/^Monto/);
+  await amount.pressSequentially("1234567,5");
+  await expect(amount).toHaveValue("1.234.567,5");
+
+  await page.getByLabel("Descripción").fill("e2e mask");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText("e2e mask")).toBeVisible();
+
+  const rows = await query<{ amount: string }>(
+    `select amount::text from transaction where user_id=$1`,
+    [u.id],
+  );
+  expect(rows).toEqual([{ amount: "-1234567.50000000" }]);
+});
+
+test("amount field keeps the caret and ignores bad input while editing", async ({
+  page,
+}) => {
+  await page.goto("/es/transactions");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  const amount = page.getByLabel(/^Monto/);
+  const caret = () =>
+    amount.evaluate((el: HTMLInputElement) => el.selectionStart);
+  const moveCaret = (n: number) =>
+    amount.evaluate(
+      (el: HTMLInputElement, pos) => el.setSelectionRange(pos, pos),
+      n,
+    );
+
+  // A digit typed in the middle stays where it was typed.
+  await amount.pressSequentially("1234567");
+  await moveCaret(1);
+  await amount.pressSequentially("9");
+  await expect(amount).toHaveValue("19.234.567");
+  expect(await caret()).toBe(2);
+
+  // Forward Delete walks across a group mark instead of getting stuck on it.
+  await amount.fill("");
+  await amount.pressSequentially("1234567");
+  await moveCaret(1);
+  await amount.press("Delete");
+  await expect(amount).toHaveValue("134.567");
+  await amount.press("Delete");
+  await expect(amount).toHaveValue("14.567");
+
+  // Letters and a second decimal mark are ignored.
+  await amount.fill("");
+  await amount.pressSequentially("12,34");
+  await moveCaret(1);
+  await amount.pressSequentially(",a");
+  await expect(amount).toHaveValue("12,34");
+
+  // Starting with the decimal mark gives 0,5 and the next digit goes after the comma.
+  await amount.fill("");
+  await amount.pressSequentially(",5");
+  await expect(amount).toHaveValue("0,5");
+});
