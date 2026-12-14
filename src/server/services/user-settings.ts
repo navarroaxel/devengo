@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import {
   DEFAULT_WIDGETS,
-  widgetPrefsSchema,
+  storedWidgetPrefsSchema,
   type WidgetPrefs,
 } from "@/lib/schemas/widgets";
 import { user } from "@/server/db/schema";
@@ -50,8 +50,11 @@ export async function getWidgetPrefs(userId: string): Promise<WidgetPrefs> {
     .select({ widgets: user.dashboardWidgets })
     .from(user)
     .where(eq(user.id, userId));
-  const parsed = widgetPrefsSchema.safeParse(row?.widgets);
-  return parsed.success ? parsed.data : DEFAULT_WIDGETS;
+  const parsed = storedWidgetPrefsSchema.safeParse(row?.widgets);
+  // Fill in what older rows lack without touching what the user chose.
+  return parsed.success
+    ? { ...DEFAULT_WIDGETS, ...parsed.data }
+    : DEFAULT_WIDGETS;
 }
 
 /**

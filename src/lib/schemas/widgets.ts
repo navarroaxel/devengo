@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_FX_CURRENCIES, FX_MAJORS } from "@/lib/fx-majors";
 
 /** Where a crypto token is priced against USDT. */
 export type CryptoSource = "binance" | "coingecko";
@@ -110,10 +111,21 @@ export const widgetPrefsSchema = z.object({
     .max(MAX_ITEMS)
     .refine(unique)
     .refine((a) => a.every((c) => CRYPTO_ASSETS.some((x) => x.code === c))),
+  currencies: z
+    .array(z.string())
+    .max(FX_MAJORS.length)
+    .refine(unique)
+    .refine((a) => a.every((c) => FX_MAJORS.some((x) => x.currency === c))),
+});
+
+/** What is stored: rows saved before the currencies card existed have no such key. */
+export const storedWidgetPrefsSchema = widgetPrefsSchema.partial({
+  currencies: true,
 });
 export type WidgetPrefs = z.infer<typeof widgetPrefsSchema>;
 
 export const DEFAULT_WIDGETS: WidgetPrefs = {
   markets: ["SPY", "VEA", "EEM", "AO29", "RIESGO"],
   crypto: ["BTC", "NEXO"],
+  currencies: [...DEFAULT_FX_CURRENCIES],
 };

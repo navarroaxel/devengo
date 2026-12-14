@@ -33,6 +33,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { FX_MAJORS } from "@/lib/fx-majors";
 import {
   CRYPTO_ASSETS,
   DEFAULT_WIDGETS,
@@ -101,13 +102,14 @@ export function WidgetEditor({
   kind,
   prefs,
 }: {
-  kind: "markets" | "crypto";
+  kind: "markets" | "crypto" | "currencies";
   prefs: WidgetPrefs;
 }) {
   const t = useTranslations("Dashboard");
   const [open, setOpen] = useState(false);
   const [markets, setMarkets] = useState(prefs.markets);
   const [crypto, setCrypto] = useState(prefs.crypto);
+  const [currencies, setCurrencies] = useState(prefs.currencies);
   const [draft, setDraft] = useState("");
   const [pending, start] = useTransition();
 
@@ -116,6 +118,7 @@ export function WidgetEditor({
     if (next) {
       setMarkets(prefs.markets);
       setCrypto(prefs.crypto);
+      setCurrencies(prefs.currencies);
       setDraft("");
     }
     // Closing mid-save would drop the result of the request.
@@ -155,10 +158,21 @@ export function WidgetEditor({
       ),
     );
 
+  const toggleCurrency = (code: string, on: boolean) =>
+    setCurrencies(
+      FX_MAJORS.map((m) => m.currency as string).filter((c) =>
+        c === code ? on : currencies.includes(c),
+      ),
+    );
+
   const save = () =>
     start(async () => {
       const r = await updateWidgets(
-        kind === "markets" ? { markets } : { crypto },
+        kind === "markets"
+          ? { markets }
+          : kind === "crypto"
+            ? { crypto }
+            : { currencies },
       );
       if (r.ok) {
         toast(t("widgetSaved"));
@@ -185,12 +199,16 @@ export function WidgetEditor({
           <DialogTitle>
             {kind === "markets"
               ? t("widgetEditMarkets")
-              : t("widgetEditCrypto")}
+              : kind === "crypto"
+                ? t("widgetEditCrypto")
+                : t("widgetEditCurrencies")}
           </DialogTitle>
           <DialogDescription>
             {kind === "markets"
               ? t("widgetHelp", { max: MAX })
-              : t("widgetHelpCrypto", { max: MAX })}
+              : kind === "crypto"
+                ? t("widgetHelpCrypto", { max: MAX })
+                : t("widgetHelpCurrencies")}
           </DialogDescription>
         </DialogHeader>
 
@@ -261,6 +279,28 @@ export function WidgetEditor({
                 </div>
               )}
             </div>
+          ) : kind === "currencies" ? (
+            <ul className="grid grid-cols-2 gap-2">
+              {FX_MAJORS.map((m) => (
+                <li key={m.currency}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={currencies.includes(m.currency)}
+                      onChange={(e) =>
+                        toggleCurrency(m.currency, e.target.checked)
+                      }
+                    />
+                    <span>
+                      {m.currency}
+                      <span className="ml-1 text-muted-foreground">
+                        {t(`fxMajors.${m.currency}`)}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
           ) : (
             <ul className="grid grid-cols-2 gap-2">
               {CRYPTO_ASSETS.map((a) => (
@@ -300,7 +340,8 @@ export function WidgetEditor({
             disabled={pending}
             onClick={() => {
               if (kind === "markets") setMarkets(DEFAULT_WIDGETS.markets);
-              else setCrypto(DEFAULT_WIDGETS.crypto);
+              else if (kind === "crypto") setCrypto(DEFAULT_WIDGETS.crypto);
+              else setCurrencies(DEFAULT_WIDGETS.currencies);
             }}
           >
             {t("widgetReset")}
