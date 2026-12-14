@@ -97,10 +97,20 @@ export async function UsdtLiquidity({
 
   return (
     <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <TetherLogo />
-        {t("usdtTitle")}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <TetherLogo />
+          {t("usdtTitle")}
+        </h2>
+        {usdt.gt(0) && (
+          <p className="text-sm font-semibold tabular-nums">
+            {new Intl.NumberFormat(locale, {
+              maximumFractionDigits: 2,
+            }).format(usdt.toNumber())}{" "}
+            <span className="font-normal text-muted-foreground">USDT</span>
+          </p>
+        )}
+      </div>
       <div className="mt-2 flex items-baseline text-2xl font-bold tabular-nums">
         {num(best.netBid)}
         <span className="ml-1 text-sm font-normal text-muted-foreground">
@@ -115,15 +125,6 @@ export async function UsdtLiquidity({
       {/* One row per currency, values aligned, instead of a sentence that wraps. */}
       {(usdt.gt(0) || usd) && (
         <div className="mt-3 rounded-lg bg-muted/40 p-3 text-sm">
-          {usdt.gt(0) && (
-            <p className="mb-1 text-muted-foreground">
-              {t("usdtHolding", {
-                amount: new Intl.NumberFormat(locale, {
-                  maximumFractionDigits: 2,
-                }).format(usdt.toNumber()),
-              })}
-            </p>
-          )}
           <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-0.5">
             {usdt.gt(0) && (
               <>
