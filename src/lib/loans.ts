@@ -16,6 +16,10 @@ export interface LoanView {
   payments: { id: string; date: string; amount: string; notes: string }[];
 }
 
+/** Message key for a lent loan's wording: "progress" -> "progressLent". */
+export const loanKey = (key: string, direction: LoanDirection) =>
+  direction === "lent" ? `${key}Lent` : key;
+
 /** Prefix of the internal net worth accounts, so views can tell them apart from real ones. */
 export const LOAN_ACCOUNT_PREFIX = "loan:";
 
