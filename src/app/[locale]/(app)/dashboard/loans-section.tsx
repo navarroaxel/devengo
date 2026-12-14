@@ -139,7 +139,7 @@ export function LoansSection({
           <div className="mt-2 flex flex-col gap-2 rounded-lg border p-3 text-sm">
             <form
               onSubmit={(e) => onPay(e, l.id)}
-              className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
+              className="grid gap-2 @xl:grid-cols-[1fr_1fr_1fr_auto]"
             >
               <Input name="date" type="date" defaultValue={today} required />
               <Input
@@ -234,7 +234,7 @@ export function LoansSection({
   };
 
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="@container rounded-xl border bg-card p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-semibold">{t("title")}</h2>
         <Button
@@ -249,7 +249,7 @@ export function LoansSection({
       {adding && (
         <form
           onSubmit={onAdd}
-          className="mb-4 grid gap-2 rounded-lg border p-3 sm:grid-cols-2"
+          className="mb-4 grid gap-2 rounded-lg border p-3 @md:grid-cols-2"
         >
           <select
             name="direction"
@@ -282,7 +282,7 @@ export function LoansSection({
           </select>
           <Input name="date" type="date" defaultValue={today} required />
           <Input name="notes" placeholder={t("notes")} />
-          <Button type="submit" disabled={pending} className="sm:col-span-2">
+          <Button type="submit" disabled={pending} className="@md:col-span-2">
             {t("save")}
           </Button>
         </form>
