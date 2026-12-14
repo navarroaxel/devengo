@@ -43,7 +43,10 @@ export interface NetWorth {
   date: string;
   total: Pair;
   byAccount: { accountId: string; name: string; value: Pair }[];
-  /** "cash", "debt" (credit cards) or an instrument type. */
+  /**
+   * "cash", "debt" (credit cards, money owed), "receivable" (money owed to
+   * the user) or an instrument type.
+   */
   byType: Record<string, Pair>;
   /** Exposure by the currency things are held in. */
   byCurrency: Record<string, Pair>;
@@ -124,8 +127,14 @@ export async function netWorthAt(d: NwData, date: string): Promise<NetWorth> {
   }
   for (const [k, bal] of cash) {
     const [accountId, cur] = k.split("|");
-    const isCard = accountById.get(accountId)?.type === "credit_card";
-    await book(accountId, isCard ? "debt" : "cash", cur, bal);
+    const type = accountById.get(accountId)?.type;
+    const kind =
+      type === "credit_card"
+        ? "debt"
+        : type === "receivable"
+          ? "receivable"
+          : "cash";
+    await book(accountId, kind, cur, bal);
   }
 
   // 2. Open positions, valued at the latest price known on `date`.

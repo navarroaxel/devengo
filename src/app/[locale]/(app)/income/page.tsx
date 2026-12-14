@@ -61,9 +61,9 @@ export default async function IncomePage({
 
   const result = await nextYearResult(userId, today, rates, plans, mepNow);
 
-  // Invested capital today: everything except cash and debts.
+  // Invested capital today: everything except cash, debts and receivables.
   const startingArs = Object.entries(nw.byType)
-    .filter(([k]) => k !== "cash" && k !== "debt")
+    .filter(([k]) => k !== "cash" && k !== "debt" && k !== "receivable")
     .reduce((s, [, v]) => s.plus(v.ars), new Decimal(0));
 
   const projection = projectMonths({

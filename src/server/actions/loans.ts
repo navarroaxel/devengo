@@ -2,14 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { businessToday } from "@/lib/dates";
-import { debtPaymentSchema, debtSchema } from "@/lib/schemas/debt";
+import { loanPaymentSchema, loanSchema } from "@/lib/schemas/loan";
 import { requireSession } from "@/server/auth";
 import {
-  addDebtPaymentRow,
-  deleteDebtPaymentRow,
-  deleteDebtRow,
-  saveDebtRow,
-} from "@/server/services/debts";
+  addLoanPaymentRow,
+  type LoanWriteResult,
+  deleteLoanPaymentRow,
+  deleteLoanRow,
+  saveLoanRow,
+} from "@/server/services/loans";
 import { rebuildSnapshots } from "@/server/services/networth";
 
 const num = (v: string) => v.replace(",", ".");
@@ -20,43 +21,43 @@ async function refresh(userId: string) {
   revalidatePath("/", "layout");
 }
 
-const done = async (userId: string, ok: boolean) => {
-  if (!ok) return { ok: false as const };
+const done = async (userId: string, r: LoanWriteResult) => {
+  if (!r.ok) return r;
   await refresh(userId);
-  return { ok: true as const };
+  return r;
 };
 
-export async function saveDebt(id: string | null, input: unknown) {
+export async function saveLoan(id: string | null, input: unknown) {
   const session = await requireSession();
   const userId = session.user.id;
-  const parsed = debtSchema.safeParse(input);
+  const parsed = loanSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const };
-  const values = { ...parsed.data, amount: num(parsed.data.amount) };
-  return done(userId, await saveDebtRow(userId, id, values));
+  const values = { ...parsed.data, principal: num(parsed.data.principal) };
+  return done(userId, await saveLoanRow(userId, id, values));
 }
 
-export async function deleteDebt(id: string) {
+export async function deleteLoan(id: string) {
   const session = await requireSession();
   const userId = session.user.id;
-  return done(userId, await deleteDebtRow(userId, id));
+  return done(userId, await deleteLoanRow(userId, id));
 }
 
-export async function addDebtPayment(input: unknown) {
+export async function addLoanPayment(input: unknown) {
   const session = await requireSession();
   const userId = session.user.id;
-  const parsed = debtPaymentSchema.safeParse(input);
+  const parsed = loanPaymentSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const };
   return done(
     userId,
-    await addDebtPaymentRow(userId, {
+    await addLoanPaymentRow(userId, {
       ...parsed.data,
       amount: num(parsed.data.amount),
     }),
   );
 }
 
-export async function deleteDebtPayment(id: string) {
+export async function deleteLoanPayment(id: string) {
   const session = await requireSession();
   const userId = session.user.id;
-  return done(userId, await deleteDebtPaymentRow(userId, id));
+  return done(userId, await deleteLoanPaymentRow(userId, id));
 }

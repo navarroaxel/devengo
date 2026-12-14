@@ -17,7 +17,7 @@ import {
   user,
 } from "@/server/db/schema";
 import { convert } from "./fx";
-import { debtNwRows } from "./debts";
+import { loanNwRows } from "./loans";
 import { loadRateTable } from "./fx-db";
 
 // Snapshots always store MEP-USD so history is comparable over time.
@@ -29,7 +29,7 @@ export async function loadNwData(
   upTo: string,
 ): Promise<NwData & { firstDate: string | null }> {
   const db = getDb();
-  const [allAccounts, allTx, allInv, insts, prices, [u], debts] =
+  const [allAccounts, allTx, allInv, insts, prices, [u], loans] =
     await Promise.all([
       db.select().from(financeAccount).where(eq(financeAccount.userId, userId)),
       db
@@ -57,7 +57,7 @@ export async function loadNwData(
         .select({ peg: user.stablecoinPeg })
         .from(user)
         .where(eq(user.id, userId)),
-      debtNwRows(userId),
+      loanNwRows(userId),
     ]);
 
   // Bookkeeping accounts (invoiced income) are not part of the user's wealth.
@@ -91,7 +91,7 @@ export async function loadNwData(
   // Broker cash is the sum of derived investment amounts.
   const cash = [
     ...tx,
-    ...debts.cash,
+    ...loans.cash,
     ...inv.map((t) => ({
       accountId: t.accountId,
       date: t.date,
@@ -102,7 +102,7 @@ export async function loadNwData(
   const dates = [
     ...tx.map((t) => t.date),
     ...inv.map((t) => t.date),
-    ...debts.cash.map((t) => t.date),
+    ...loans.cash.map((t) => t.date),
   ].sort();
 
   return {
@@ -113,7 +113,7 @@ export async function loadNwData(
         type: a.type,
         currency: a.currency,
       })),
-      ...debts.accounts,
+      ...loans.accounts,
     ],
     cash,
     inv: inv

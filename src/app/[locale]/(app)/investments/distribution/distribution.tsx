@@ -1,3 +1,4 @@
+import { LOAN_ACCOUNT_PREFIX } from "@/lib/loans";
 import { pickCurrency } from "@/lib/display-currency";
 import { formatMoney } from "@/lib/money";
 import { GoalForm } from "./goal-form";
@@ -100,10 +101,11 @@ export async function Distribution({
     return i >= 0 && i < 8 ? i + 1 : 0;
   };
 
-  // 1. By instrument type (cash and positions; card debt is not an asset).
+  // 1. By instrument type (cash and positions; debts and receivables are not
+  // investments).
   const byType = build(
     Object.entries(nw.byType)
-      .filter(([k]) => k !== "debt")
+      .filter(([k]) => k !== "debt" && k !== "receivable")
       .map(([k, v]) => ({
         key: k,
         label: typeLabel(k),
@@ -115,16 +117,22 @@ export async function Distribution({
   // 2. By broker / account. BullMarket is always blue and Banco Galicia
   // orange (palette slots 1 and 2); the rest take the remaining colors in the
   // order the accounts were created.
+  // Internal loan accounts are not brokers.
+  const brokerAccounts = nw.byAccount.filter(
+    (a) => !a.accountId.startsWith(LOAN_ACCOUNT_PREFIX),
+  );
   const accountSlots = new Map<string, number>();
   let free = 0;
   // Only accounts that show up in the donut take a free color.
-  for (const a of nw.byAccount.filter((x) => pickCurrency(x.value, cur).gt(0)))
+  for (const a of brokerAccounts.filter((x) =>
+    pickCurrency(x.value, cur).gt(0),
+  ))
     accountSlots.set(
       a.accountId,
       BROKER_SLOTS[a.name] ?? FREE_SLOTS[free++] ?? 0,
     );
   const byAccount = build(
-    nw.byAccount.map((a) => ({
+    brokerAccounts.map((a) => ({
       key: a.accountId,
       label: a.name,
       value: pickCurrency(a.value, cur),

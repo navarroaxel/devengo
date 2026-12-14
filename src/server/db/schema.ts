@@ -368,14 +368,14 @@ export const notificationLog = pgTable(
   "notification_log",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    occurrenceId: uuid("occurrence_id")
+    billOccurrenceId: uuid("bill_occurrence_id")
       .notNull()
       .references(() => billOccurrence.id, { onDelete: "cascade" }),
     channel: text("channel").notNull(), // email | telegram
     daysBefore: integer("days_before").notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique().on(t.occurrenceId, t.channel, t.daysBefore)],
+  (t) => [unique().on(t.billOccurrenceId, t.channel, t.daysBefore)],
 );
 
 // ---- Investments (Phase 5) ----
@@ -625,29 +625,33 @@ export const invoicePlan = pgTable("invoice_plan", {
   ...timestamps,
 });
 
-// ---- Debts the user owes to people ----
-// Deliberately light: one figure per creditor and a list of payments. Where the
-// money came from is not tracked. Counted in net worth as a negative amount.
-export const debt = pgTable("debt", {
+// ---- Money lent to / borrowed from people ----
+// Deliberately light: one figure per counterparty and a list of payments. Where
+// the money came from is not tracked. A borrowed loan counts in net worth as a
+// negative amount, a lent one as a positive one; "payments" on a lent loan are
+// collections.
+export const loanDirection = pgEnum("loan_direction", ["borrowed", "lent"]);
+export const loan = pgTable("loan", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  creditor: text("creditor").notNull(),
+  // Who the user owes (borrowed) or who owes the user (lent).
+  counterparty: text("counterparty").notNull(),
+  direction: loanDirection("direction").notNull().default("borrowed"),
   currency: text("currency").notNull(),
-  amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
+  principal: numeric("principal", { precision: 20, scale: 8 }).notNull(),
   date: date("date", { mode: "string" }).notNull(),
-  note: text("note").notNull().default(""),
+  notes: text("notes").notNull().default(""),
   ...timestamps,
 });
-
-export const debtPayment = pgTable("debt_payment", {
+export const loanPayment = pgTable("loan_payment", {
   id: uuid("id").primaryKey().defaultRandom(),
-  debtId: uuid("debt_id")
+  loanId: uuid("loan_id")
     .notNull()
-    .references(() => debt.id, { onDelete: "cascade" }),
+    .references(() => loan.id, { onDelete: "cascade" }),
   date: date("date", { mode: "string" }).notNull(),
   amount: numeric("amount", { precision: 20, scale: 8 }).notNull(),
-  note: text("note").notNull().default(""),
+  notes: text("notes").notNull().default(""),
   ...timestamps,
 });

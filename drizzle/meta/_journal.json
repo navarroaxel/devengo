@@ -155,6 +155,13 @@
       "when": 1797273866913,
       "tag": "0021_shiny_lady_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797274758044,
+      "tag": "0022_keen_payback",
+      "breakpoints": true
     }
   ]
 }

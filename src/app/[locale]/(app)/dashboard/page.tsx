@@ -17,11 +17,11 @@ import { summarize } from "@/server/services/summary";
 import { summaryRows } from "@/server/services/transactions";
 import { Suspense } from "react";
 import { NetWorthChart } from "./networth-chart";
-import { DebtsSection } from "./debts-section";
+import { LoansSection } from "./loans-section";
 import { CryptoPrices } from "./crypto-prices";
 import { FxRates } from "./fx-rates";
 import { MarketPrices } from "./market-prices";
-import { listDebts } from "@/server/services/debts";
+import { listLoans } from "@/server/services/loans";
 import { getWidgetPrefs } from "@/server/services/user-settings";
 import { RebuildHistory } from "./rebuild-history";
 import { UsdtLiquidity } from "./usdt-liquidity";
@@ -49,7 +49,7 @@ export default async function DashboardPage({
   const money = (v: Decimal.Value, c: string = cur) =>
     formatMoney(v, c, locale);
 
-  const [data, snaps, rows, lookup, upcoming, cats, interest, debts, widgets] =
+  const [data, snaps, rows, lookup, upcoming, cats, interest, loans, widgets] =
     await Promise.all([
       loadNwData(userId, today),
       listSnapshots(userId, addDays(today, -365)),
@@ -58,7 +58,7 @@ export default async function DashboardPage({
       listOccurrences(userId, today, addDays(today, 14)),
       listCategories(userId),
       upcomingPayouts(userId, today, 30),
-      listDebts(userId),
+      listLoans(userId),
       getWidgetPrefs(userId),
     ]);
   const pending = await pendingBillsArs(userId, from, to, today, lookup);
@@ -85,9 +85,13 @@ export default async function DashboardPage({
   const parts = Object.entries(nw.byType)
     .map(([k, v]) => [k, pickCurrency(v, cur)] as const)
     .sort((a, b) => b[1].abs().comparedTo(a[1].abs()));
-  // Debts are a deduction shown below the assets, not one more asset class.
-  const compositionParts = parts.filter(([k]) => k !== "debt");
+  // Borrowed money is a deduction and lent money an addition, both shown below the
+  // assets rather than as asset classes.
+  const compositionParts = parts.filter(
+    ([k]) => k !== "debt" && k !== "receivable",
+  );
   const debtPart = parts.find(([k]) => k === "debt")?.[1] ?? null;
+  const receivablePart = parts.find(([k]) => k === "receivable")?.[1] ?? null;
   const currencies = Object.entries(nw.byCurrency)
     .map(([k, v]) => [k, pickCurrency(v, cur)] as const)
     .sort((a, b) => b[1].abs().comparedTo(a[1].abs()));
@@ -111,7 +115,7 @@ export default async function DashboardPage({
   const shortDay = (d: string) => shortDate(d, today, locale);
 
   const typeLabel = (k: string) =>
-    k === "cash" || k === "debt" ? t(k) : ti(`type.${k}`);
+    k === "cash" || k === "debt" || k === "receivable" ? t(k) : ti(`type.${k}`);
 
   return (
     <div className="flex flex-col gap-6">
@@ -237,7 +241,7 @@ export default async function DashboardPage({
         )}
       </section>
 
-      <DebtsSection debts={debts} locale={locale} today={today} />
+      <LoansSection loans={loans} locale={locale} today={today} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border bg-card p-5">
@@ -256,6 +260,14 @@ export default async function DashboardPage({
                 </span>
               </li>
             ))}
+            {receivablePart && !receivablePart.isZero() && (
+              <li className="mt-1 flex items-center justify-between gap-3 border-t pt-2">
+                <span>{t("receivable")}</span>
+                <span className="tabular-nums">
+                  {money(receivablePart.toFixed())}
+                </span>
+              </li>
+            )}
             {debtPart && !debtPart.isZero() && (
               <li className="mt-1 flex items-center justify-between gap-3 border-t pt-2">
                 <span>{t("debt")}</span>
