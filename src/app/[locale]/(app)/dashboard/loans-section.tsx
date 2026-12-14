@@ -139,7 +139,7 @@ export function LoansSection({
           <div className="mt-2 flex flex-col gap-2 rounded-lg border p-3 text-sm">
             <form
               onSubmit={(e) => onPay(e, l.id)}
-              className="grid gap-2 @xl:grid-cols-[1fr_1fr_1fr_auto]"
+              className="grid gap-2 @md:grid-cols-2"
             >
               <Input name="date" type="date" defaultValue={today} required />
               <Input
