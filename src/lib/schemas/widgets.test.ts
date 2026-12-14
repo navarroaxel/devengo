@@ -21,7 +21,7 @@ describe("widgetPrefsSchema", () => {
   });
 
   it("rejects malformed tickers, duplicates and too many entries", () => {
-    const ok = { crypto: [] as string[] };
+    const ok = { crypto: [] as string[], currencies: [] as string[] };
     expect(
       widgetPrefsSchema.safeParse({ ...ok, markets: ["SP Y"] }).success,
     ).toBe(false);
@@ -45,7 +45,11 @@ describe("widgetPrefsSchema", () => {
       }).success,
     ).toBe(true);
     expect(
-      widgetPrefsSchema.safeParse({ markets: [], crypto: ["SHIB"] }).success,
+      widgetPrefsSchema.safeParse({
+        markets: [],
+        crypto: ["SHIB"],
+        currencies: [],
+      }).success,
     ).toBe(false);
   });
 
