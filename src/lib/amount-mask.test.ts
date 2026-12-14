@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import {
+  caretAfter,
+  formatPlain,
+  separatorsFor,
+  significantBefore,
+  splicePaste,
+  toPlain,
+  toPlainFromPaste,
+} from "./amount-mask";
+
+const es = separatorsFor("es");
+const en = separatorsFor("en");
+
+describe("separatorsFor", () => {
+  it("reads the locale's marks", () => {
+    expect(es).toEqual({ group: ".", decimal: "," });
+    expect(en).toEqual({ group: ",", decimal: "." });
+  });
+});
+
+describe("formatPlain", () => {
+  it("groups thousands even for four digits", () => {
+    expect(formatPlain("1234", es)).toBe("1.234");
+    expect(formatPlain("1234567", es)).toBe("1.234.567");
+    expect(formatPlain("1234567", en)).toBe("1,234,567");
+  });
+  it("keeps decimals and a trailing mark", () => {
+    expect(formatPlain("1234567.5", es)).toBe("1.234.567,5");
+    expect(formatPlain("12.", es)).toBe("12,");
+    expect(formatPlain("0.00012345", en)).toBe("0.00012345");
+  });
+  it("accepts a comma decimal from older stored values", () => {
+    expect(formatPlain("1234,5", es)).toBe("1.234,5");
+  });
+  it("shows nothing for empty or junk", () => {
+    expect(formatPlain("", es)).toBe("");
+    expect(formatPlain("abc", es)).toBe("");
+  });
+});
+
+describe("toPlain", () => {
+  it("drops group marks and letters", () => {
+    expect(toPlain("1.234.567,5", es)).toBe("1234567.5");
+    expect(toPlain("1,234,567.5", en)).toBe("1234567.5");
+    expect(toPlain("12a3", es)).toBe("123");
+  });
+  it("keeps the first decimal mark only", () => {
+    expect(toPlain("1,2,3", es)).toBe("1.23");
+  });
+  it("starts a fraction with a lone mark and strips leading zeros", () => {
+    expect(toPlain(",", es)).toBe("0.");
+    expect(toPlain("007", es)).toBe("7");
+    expect(toPlain("0", es)).toBe("0");
+    expect(toPlain("0,5", es)).toBe("0.5");
+  });
+  it("caps decimals at 8", () => {
+    expect(toPlain("1,123456789", es)).toBe("1.12345678");
+  });
+  it("is empty for nothing usable", () => {
+    expect(toPlain("", es)).toBe("");
+    expect(toPlain("-", es)).toBe("");
+  });
+});
+
+describe("toPlainFromPaste", () => {
+  it("reads a foreign decimal point instead of swallowing it", () => {
+    expect(toPlainFromPaste("1234.56", es)).toBe("1234.56");
+    expect(toPlainFromPaste("1234,56", en)).toBe("1234.56");
+    expect(toPlainFromPaste("0.5", es)).toBe("0.5");
+  });
+  it("treats three digits after the mark as a thousand group", () => {
+    expect(toPlainFromPaste("1.234", es)).toBe("1234");
+    expect(toPlainFromPaste("1,234", en)).toBe("1234");
+  });
+  it("leaves already formatted text alone", () => {
+    expect(toPlainFromPaste("1.234.567,5", es)).toBe("1234567.5");
+    expect(toPlainFromPaste("$ 1.234,50", es)).toBe("1234.50");
+  });
+});
+
+describe("caret", () => {
+  it("counts only digits and the decimal mark", () => {
+    expect(significantBefore("1.234,5", 4, es)).toBe(3);
+    expect(significantBefore("1.234,5", 6, es)).toBe(5);
+  });
+  it("lands after the same meaningful characters in the new text", () => {
+    // typing the 4th digit of 123 -> "1.234": caret after 4 digits is the end
+    expect(caretAfter("1.234", 4, es)).toBe(5);
+    expect(caretAfter("1.234", 1, es)).toBe(1);
+    expect(caretAfter("1.234", 0, es)).toBe(0);
+    expect(caretAfter("1.234", 99, es)).toBe(5);
+  });
+});
+
+describe("splicePaste", () => {
+  it("replaces the selection with the pasted amount", () => {
+    expect(splicePaste("", 0, 0, "1234.56", es)).toEqual({
+      plain: "1234.56",
+      caret: 7,
+    });
+    expect(splicePaste("1.234", 0, 5, "99", es).plain).toBe("99");
+  });
+  it("inserts in the middle and ignores a second decimal mark", () => {
+    expect(splicePaste("1.234", 2, 2, "5", es).plain).toBe("15234");
+    expect(splicePaste("12,5", 4, 4, "1,5", es).plain).toBe("12.515");
+  });
+});

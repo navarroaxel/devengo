@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +33,7 @@ import {
   deleteInvestmentTxn,
   saveInvestmentTxn,
 } from "@/server/actions/investments";
+import { AmountInput } from "@/components/amount-input";
 
 interface Row {
   id: string;
@@ -342,22 +343,38 @@ function TxnForm({
                 {t("per", { n: inst.priceDivisor })}
               </span>
             )}
-            <Input
-              {...form.register("price")}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-invalid={!!errs.price}
+            <Controller
+              control={form.control}
+              name="price"
+              render={({ field }) => (
+                <AmountInput
+                  name={field.name}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  aria-invalid={!!errs.price}
+                />
+              )}
             />
           </label>
         </div>
       ) : (
         <label className="flex flex-col gap-1 text-sm">
           {t("amount")}
-          <Input
-            {...form.register("amount")}
-            inputMode="decimal"
-            autoComplete="off"
-            aria-invalid={!!errs.amount}
+          <Controller
+            control={form.control}
+            name="amount"
+            render={({ field }) => (
+              <AmountInput
+                name={field.name}
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                aria-invalid={!!errs.amount}
+              />
+            )}
           />
         </label>
       )}
@@ -365,10 +382,18 @@ function TxnForm({
       {row && Number(row.fees) > 0 && (
         <label className="flex flex-col gap-1 text-sm">
           {t("fees")}
-          <Input
-            {...form.register("fees")}
-            inputMode="decimal"
-            autoComplete="off"
+          <Controller
+            control={form.control}
+            name="fees"
+            render={({ field }) => (
+              <AmountInput
+                name={field.name}
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+              />
+            )}
           />
         </label>
       )}

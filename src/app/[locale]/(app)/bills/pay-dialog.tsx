@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { businessToday } from "@/lib/dates";
 import { payOccurrence } from "@/server/actions/bills";
+import { AmountInput } from "@/components/amount-input";
 
 export interface PayTarget {
   id: string;
@@ -105,11 +106,9 @@ function PayForm({
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-sm">
             {t("actualAmount")} ({target.currency})
-            <Input
+            <AmountInput
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              inputMode="decimal"
-              autoComplete="off"
+              onValueChange={setAmount}
               autoFocus={!known}
               className="h-12 text-2xl"
             />

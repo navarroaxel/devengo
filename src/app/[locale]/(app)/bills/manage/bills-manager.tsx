@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { businessToday } from "@/lib/dates";
 import { RECURRENCES, billSchema, type BillInput } from "@/lib/schemas/bill";
 import { deleteBill, saveBill } from "@/server/actions/bills";
+import { AmountInput } from "@/components/amount-input";
 
 interface BillRow {
   id: string;
@@ -211,11 +212,19 @@ function BillForm({
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("expectedAmount")}
-          <Input
-            {...form.register("expectedAmount")}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={t("amountVaries")}
+          <Controller
+            control={form.control}
+            name="expectedAmount"
+            render={({ field }) => (
+              <AmountInput
+                name={field.name}
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                placeholder={t("amountVaries")}
+              />
+            )}
           />
         </label>
       </div>

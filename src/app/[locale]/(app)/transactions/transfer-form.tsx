@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { businessToday } from "@/lib/dates";
 import { transferSchema, type TransferInput } from "@/lib/schemas/transaction";
 import { createTransfer } from "@/server/actions/transactions";
 import type { AccountOpt } from "./transactions-client";
+import { AmountInput } from "@/components/amount-input";
 
 const selectClass =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-base";
@@ -96,19 +97,35 @@ export function TransferForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("amountSent")} ({fromCur})
-        <Input
-          {...form.register("amountOut")}
-          inputMode="decimal"
-          autoComplete="off"
+        <Controller
+          control={form.control}
+          name="amountOut"
+          render={({ field }) => (
+            <AmountInput
+              name={field.name}
+              value={field.value ?? ""}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              ref={field.ref}
+            />
+          )}
         />
       </label>
       {!sameCur && (
         <label className="flex flex-col gap-1 text-sm">
           {t("amountReceived")} ({toCur})
-          <Input
-            {...form.register("amountIn")}
-            inputMode="decimal"
-            autoComplete="off"
+          <Controller
+            control={form.control}
+            name="amountIn"
+            render={({ field }) => (
+              <AmountInput
+                name={field.name}
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+              />
+            )}
           />
           {rate && (
             <span className="text-muted-foreground">
