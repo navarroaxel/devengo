@@ -37,8 +37,9 @@ export function LoansSection({
   const [pending, start] = useTransition();
   const money = (v: string, c: string) => formatMoney(v, c, locale);
   // Wording differs by direction: a lent loan is collected, not paid.
-  const label = (key: string, d: LoanDirection) =>
-    t(d === "lent" ? `${key}Lent` : key);
+  const keyFor = (key: string, d: LoanDirection) =>
+    d === "lent" ? `${key}Lent` : key;
+  const label = (key: string, d: LoanDirection) => t(keyFor(key, d));
   // Settled loans stay in the data (they shape the net worth history) but
   // are tucked away so the lists only show what is still open.
   const isSettled = (l: LoanView) => new Decimal(l.outstanding).isZero();
@@ -92,8 +93,7 @@ export function LoansSection({
       .toDecimalPlaces(0)
       .clamp(0, 100)
       .toNumber();
-    const progress = label("progress", l.direction);
-    const progressText = t(progress, {
+    const progressText = t(keyFor("progress", l.direction), {
       paid: money(l.paid, l.currency),
       total: money(l.principal, l.currency),
     });
