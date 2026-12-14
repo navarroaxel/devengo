@@ -122,9 +122,31 @@ export async function UsdtLiquidity({
         </span>
       </div>
 
+      {bids.length > 1 && (
+        <ul className="mt-3 flex flex-col gap-1 text-sm">
+          {/* The best bid is already the headline above, so list only the others. */}
+          {bids
+            .filter((b) => b.id !== best.id)
+            .sort((a, b) => b.netBid - a.netBid)
+            .map((b) => (
+              <li key={b.id} className="flex justify-between gap-3">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <ExchangeLogo id={b.id} />
+                  {NAMES[b.id] ?? b.id}
+                </span>
+                <span className="tabular-nums">
+                  {num(b.netBid)}
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    / {num(b.netAsk)}
+                  </span>
+                </span>
+              </li>
+            ))}
+        </ul>
+      )}
       {/* One row per currency, values aligned, instead of a sentence that wraps. */}
       {(usdt.gt(0) || usd) && (
-        <div className="mt-3 rounded-lg bg-muted/40 p-3 text-sm">
+        <div className="mt-4 rounded-lg bg-muted/40 p-3 text-sm">
           <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-0.5">
             {usdt.gt(0) && (
               <>
@@ -151,28 +173,6 @@ export async function UsdtLiquidity({
             </p>
           )}
         </div>
-      )}
-      {bids.length > 1 && (
-        <ul className="mt-3 flex flex-col gap-1 text-sm">
-          {/* The best bid is already the headline above, so list only the others. */}
-          {bids
-            .filter((b) => b.id !== best.id)
-            .sort((a, b) => b.netBid - a.netBid)
-            .map((b) => (
-              <li key={b.id} className="flex justify-between gap-3">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <ExchangeLogo id={b.id} />
-                  {NAMES[b.id] ?? b.id}
-                </span>
-                <span className="tabular-nums">
-                  {num(b.netBid)}
-                  <span className="ml-1 text-xs text-muted-foreground">
-                    / {num(b.netAsk)}
-                  </span>
-                </span>
-              </li>
-            ))}
-        </ul>
       )}
     </section>
   );
