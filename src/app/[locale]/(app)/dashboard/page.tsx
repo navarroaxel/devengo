@@ -24,6 +24,7 @@ import { MarketPrices } from "./market-prices";
 import { listLoans } from "@/server/services/loans";
 import { getWidgetPrefs } from "@/server/services/user-settings";
 import { RebuildHistory } from "./rebuild-history";
+import { FxMajors } from "./fx-majors";
 import { UsdtLiquidity } from "./usdt-liquidity";
 
 export default async function DashboardPage({
@@ -204,6 +205,9 @@ export default async function DashboardPage({
             </ul>
           )}
         </section>
+        <Suspense fallback={null}>
+          <FxMajors locale={locale} prefs={widgets} />
+        </Suspense>
         <Suspense fallback={null}>
           <MarketPrices locale={locale} prefs={widgets} />
         </Suspense>

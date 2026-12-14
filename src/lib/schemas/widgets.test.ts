@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CRYPTO_ASSETS, DEFAULT_WIDGETS, widgetPrefsSchema } from "./widgets";
+import {
+  CRYPTO_ASSETS,
+  DEFAULT_WIDGETS,
+  storedWidgetPrefsSchema,
+  widgetPrefsSchema,
+} from "./widgets";
 
 describe("widgetPrefsSchema", () => {
   it("accepts the defaults", () => {
@@ -10,6 +15,7 @@ describe("widgetPrefsSchema", () => {
     const r = widgetPrefsSchema.parse({
       markets: [" brk-b ", "aapl"],
       crypto: [],
+      currencies: [],
     });
     expect(r.markets).toEqual(["BRK-B", "AAPL"]);
   });
@@ -32,8 +38,11 @@ describe("widgetPrefsSchema", () => {
 
   it("only allows tokens from the catalog", () => {
     expect(
-      widgetPrefsSchema.safeParse({ markets: [], crypto: ["ETH", "SOL"] })
-        .success,
+      widgetPrefsSchema.safeParse({
+        markets: [],
+        crypto: ["ETH", "SOL"],
+        currencies: [],
+      }).success,
     ).toBe(true);
     expect(
       widgetPrefsSchema.safeParse({ markets: [], crypto: ["SHIB"] }).success,
@@ -43,5 +52,25 @@ describe("widgetPrefsSchema", () => {
   it("has unique catalog codes", () => {
     const codes = CRYPTO_ASSETS.map((a) => a.code);
     expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it("only allows currencies from the catalog, CHF and CNY included", () => {
+    const base = { markets: [], crypto: [] as string[] };
+    expect(
+      widgetPrefsSchema.safeParse({
+        ...base,
+        currencies: ["EUR", "CHF", "CNY"],
+      }).success,
+    ).toBe(true);
+    expect(
+      widgetPrefsSchema.safeParse({ ...base, currencies: ["XXX"] }).success,
+    ).toBe(false);
+  });
+
+  it("reads rows saved before the currencies card existed", () => {
+    expect(
+      storedWidgetPrefsSchema.safeParse({ markets: ["SPY"], crypto: [] })
+        .success,
+    ).toBe(true);
   });
 });
