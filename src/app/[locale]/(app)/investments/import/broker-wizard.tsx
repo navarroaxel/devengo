@@ -310,7 +310,8 @@ export function BrokerImportWizard({
               <div>
                 <Button
                   onClick={commit}
-                  disabled={pending || valid.length === 0 || !accountId}
+                  loading={pending}
+                  disabled={valid.length === 0 || !accountId}
                 >
                   {t("importCommit", { count: valid.length })}
                 </Button>

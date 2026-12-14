@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderCircle } from "lucide-react";
 import { cn } from "cn";
 
 const buttonVariants = cva(
@@ -43,14 +44,31 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  loading = false,
+  disabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /** Work in flight: shows a spinner and blocks clicks, so a save never looks frozen or gets sent twice. */
+    loading?: boolean;
+  }) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      // A busy button is not "unavailable": keep it at full strength so the spinner reads.
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        loading && "disabled:opacity-100",
+      )}
       {...props}
-    />
+    >
+      {loading && <LoaderCircle className="animate-spin" aria-hidden />}
+      {children}
+    </ButtonPrimitive>
   );
 }
 

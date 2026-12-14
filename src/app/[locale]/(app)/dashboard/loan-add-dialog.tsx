@@ -95,7 +95,7 @@ export function LoanAddDialog({
             {t("notes")}
             <Input name="notes" />
           </label>
-          <Button type="submit" size="lg" disabled={pending}>
+          <Button type="submit" size="lg" loading={pending}>
             {t("save")}
           </Button>
         </form>

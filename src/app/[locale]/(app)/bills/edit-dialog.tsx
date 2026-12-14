@@ -123,8 +123,8 @@ function EditForm({
         <Button
           size="lg"
           onClick={save}
+          loading={pending}
           disabled={
-            pending ||
             !dueDate ||
             dueDate < min ||
             dueDate > max ||

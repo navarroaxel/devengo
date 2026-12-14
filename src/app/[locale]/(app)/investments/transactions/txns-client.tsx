@@ -427,7 +427,7 @@ function TxnForm({
           </strong>
         </p>
       )}
-      <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+      <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
         {t("save")}
       </Button>
     </form>

@@ -129,7 +129,7 @@ function LoanDetail({
             placeholder={t("notes")}
             className="sm:col-span-2"
           />
-          <Button type="submit" disabled={pending} className="sm:col-span-2">
+          <Button type="submit" loading={pending} className="sm:col-span-2">
             {label("pay")}
           </Button>
         </form>

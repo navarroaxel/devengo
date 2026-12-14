@@ -138,9 +138,8 @@ function PayForm({
           <Button
             size="lg"
             onClick={confirm}
-            disabled={
-              pending || !/^\d+([.,]\d+)?$/.test(amount.trim()) || !accountId
-            }
+            loading={pending}
+            disabled={!/^\d+([.,]\d+)?$/.test(amount.trim()) || !accountId}
           >
             {t("confirmPay")}
           </Button>

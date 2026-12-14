@@ -251,7 +251,8 @@ export function ImportWizard({
               <div>
                 <Button
                   onClick={commit}
-                  disabled={pending || valid.length === 0 || !accountId}
+                  loading={pending}
+                  disabled={valid.length === 0 || !accountId}
                 >
                   {t("commit", { count: valid.length })}
                 </Button>

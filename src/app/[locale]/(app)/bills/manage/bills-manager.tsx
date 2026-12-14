@@ -310,7 +310,7 @@ function BillForm({
         <input type="checkbox" {...form.register("isActive")} />
         {t("active")}
       </label>
-      <Button type="submit" disabled={form.formState.isSubmitting}>
+      <Button type="submit" loading={form.formState.isSubmitting}>
         {t("save")}
       </Button>
     </form>
