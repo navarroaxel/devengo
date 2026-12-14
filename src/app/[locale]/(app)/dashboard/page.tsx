@@ -209,39 +209,45 @@ export default async function DashboardPage({
         </Suspense>
       </div>
 
-      <section className="rounded-xl border bg-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-sm text-muted-foreground">
-              {t("netWorth")} ({cur})
-            </p>
-            <p className="text-4xl font-bold tracking-tight">
-              {money(total.toFixed())}
-            </p>
-            {change && (
-              <p
-                className={`text-sm ${change.isNegative() ? "text-destructive" : "text-emerald-600"}`}
-              >
-                {pct(change)} {t("vs30")}
+      <div className="grid gap-4 md:grid-cols-2">
+        {/* min-w-0 lets the chart shrink inside the grid column */}
+        <section className="min-w-0 rounded-xl border bg-card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                {t("netWorth")} ({cur})
               </p>
-            )}
+              <p className="text-4xl font-bold tracking-tight">
+                {money(total.toFixed())}
+              </p>
+              {change && (
+                <p
+                  className={`text-sm ${change.isNegative() ? "text-destructive" : "text-emerald-600"}`}
+                >
+                  {pct(change)} {t("vs30")}
+                </p>
+              )}
+            </div>
+            <RebuildHistory />
           </div>
-          <RebuildHistory />
-        </div>
-        {chart.length > 1 ? (
-          <NetWorthChart data={chart} currency={cur} locale={locale} />
-        ) : (
-          <p className="mt-4 text-sm text-muted-foreground">{t("noHistory")}</p>
-        )}
-        {(nw.unconverted > 0 || nw.unpriced > 0) && (
-          <p className="mt-2 text-sm text-amber-600">
-            {nw.unconverted > 0 && t("unconverted", { count: nw.unconverted })}{" "}
-            {nw.unpriced > 0 && t("unpriced", { count: nw.unpriced })}
-          </p>
-        )}
-      </section>
+          {chart.length > 1 ? (
+            <NetWorthChart data={chart} currency={cur} locale={locale} />
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {t("noHistory")}
+            </p>
+          )}
+          {(nw.unconverted > 0 || nw.unpriced > 0) && (
+            <p className="mt-2 text-sm text-amber-600">
+              {nw.unconverted > 0 &&
+                t("unconverted", { count: nw.unconverted })}{" "}
+              {nw.unpriced > 0 && t("unpriced", { count: nw.unpriced })}
+            </p>
+          )}
+        </section>
 
-      <LoansSection loans={loans} locale={locale} today={today} />
+        <LoansSection loans={loans} locale={locale} today={today} />
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border bg-card p-5">
