@@ -272,11 +272,13 @@
     "badRrule": "Invalid RRULE",
     "accountCurrencyMismatch": "The account currency must match the bill currency",
     "skippedToast": "Skipped",
-    "setAmount": "Set amount",
-    "setAmountTitle": "Amount for {name}",
-    "setAmountHelp": "Leave blank to use the bill's expected amount.",
-    "amountSaved": "Amount saved",
-    "amountFailed": "Could not save the amount"
+    "editTitle": "Edit {name}",
+    "dueDate": "Due date",
+    "editHelp": "Change this installment only. A blank amount uses the bill's expected amount.",
+    "occurrenceSaved": "Saved",
+    "occurrenceFailed": "Could not save",
+    "dateTaken": "This bill already has an installment on that date",
+    "outOfRange": "The date can move at most 13 days from the original"
   },
   "Reminders": {
     "subject": "{name} is due {days, plural, =0 {today} =1 {tomorrow} other {in # days}}",

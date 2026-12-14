@@ -13,6 +13,7 @@ import {
   type AnyPgColumn,
   index,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -336,6 +337,10 @@ export const billOccurrence = pgTable(
       .notNull()
       .references(() => bill.id, { onDelete: "cascade" }),
     dueDate: date("due_date", { mode: "string" }).notNull(),
+    // The date the recurrence generated, kept when the user moves `dueDate`
+    // (card due days change every month). Null while they are the same.
+    // Generation skips dates found here so a moved cuota is not recreated.
+    scheduledDate: date("scheduled_date", { mode: "string" }),
     // Actual amount; null until known.
     amount: numeric("amount", { precision: 20, scale: 8 }),
     status: occurrenceStatus("status").notNull().default("upcoming"),
@@ -346,9 +351,15 @@ export const billOccurrence = pgTable(
     ),
     ...timestamps,
   },
-  // One occurrence per bill and date makes generation idempotent.
+  // One occurrence per bill and date makes generation idempotent. The second
+  // key is the recurrence slot: a moved cuota still owns its generated date,
+  // so a racing generation cannot insert a duplicate of it.
   (t) => [
     unique().on(t.billId, t.dueDate),
+    uniqueIndex("bill_occurrence_slot_idx").on(
+      t.billId,
+      sql`coalesce(${t.scheduledDate}, ${t.dueDate})`,
+    ),
     index("bill_occurrence_due_idx").on(t.userId, t.dueDate),
   ],
 );

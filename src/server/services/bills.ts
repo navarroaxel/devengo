@@ -43,6 +43,20 @@ export async function generateForBill(b: Bill, today: string) {
     }
   }
   if (!dates.length) return 0;
+  // A cuota the user moved keeps its generated date in scheduledDate, so the
+  // recurrence must not create that date again.
+  const moved = await getDb()
+    .select({ date: billOccurrence.scheduledDate })
+    .from(billOccurrence)
+    .where(
+      and(
+        eq(billOccurrence.billId, b.id),
+        inArray(billOccurrence.scheduledDate, dates),
+      ),
+    );
+  const skip = new Set(moved.map((m) => m.date));
+  dates = dates.filter((d) => !skip.has(d));
+  if (!dates.length) return 0;
   const res = await getDb()
     .insert(billOccurrence)
     .values(
@@ -116,6 +130,7 @@ export const listOccurrences = (userId: string, from: string, to: string) =>
     .select({
       id: billOccurrence.id,
       dueDate: billOccurrence.dueDate,
+      scheduledDate: billOccurrence.scheduledDate,
       amount: billOccurrence.amount,
       status: billOccurrence.status,
       billId: bill.id,

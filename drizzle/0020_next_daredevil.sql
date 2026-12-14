@@ -1,0 +1,1 @@
+ALTER TABLE "bill_occurrence" ADD COLUMN "scheduled_date" date;

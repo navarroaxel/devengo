@@ -141,6 +141,20 @@
       "when": 1796921561294,
       "tag": "0019_serious_iron_lad",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797188731064,
+      "tag": "0020_next_daredevil",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797273866913,
+      "tag": "0021_shiny_lady_vermin",
+      "breakpoints": true
     }
   ]
 }
