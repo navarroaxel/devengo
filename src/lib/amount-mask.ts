@@ -24,8 +24,13 @@ export function separatorsFor(locale: string): Separators {
  * decimal mark count; the group mark and anything else is dropped, so
  * re-typing inside an already formatted value just works. A trailing mark
  * is kept ("12." while the user is still typing the decimals).
+ * `keepZeros` is for fragments that will be spliced into a larger number.
  */
-export function toPlain(typed: string, seps: Separators): string {
+export function toPlain(
+  typed: string,
+  seps: Separators,
+  keepZeros = false,
+): string {
   let int = "";
   let frac: string | null = null;
   for (const ch of typed) {
@@ -34,7 +39,8 @@ export function toPlain(typed: string, seps: Separators): string {
       else if (frac.length < MAX_DECIMALS) frac += ch;
     } else if (ch === seps.decimal && frac === null) frac = "";
   }
-  int = int.replace(/^0+(?=\d)/, "");
+  // Leading zeros only go once the whole number is assembled (see splicePaste).
+  if (!keepZeros) int = int.replace(/^0+(?=\d)/, "");
   if (frac === null) return int;
   return `${int || "0"}.${frac}`;
 }
@@ -45,17 +51,21 @@ export function toPlain(typed: string, seps: Separators): string {
  * two or four+ digits) is read as a decimal instead of being swallowed as
  * 123456. "1.234" stays a thousand: three digits is how groups look.
  */
-export function toPlainFromPaste(pasted: string, seps: Separators): string {
+export function toPlainFromPaste(
+  pasted: string,
+  seps: Separators,
+  keepZeros = false,
+): string {
   const other = seps.decimal === "." ? "," : ".";
   const text = pasted.trim();
   const marks = text.split(other).length - 1;
   if (marks === 1 && !text.includes(seps.decimal)) {
     const after = text.slice(text.indexOf(other) + 1);
     if (/^\d+$/.test(after) && after.length !== 3) {
-      return toPlain(text.replace(other, seps.decimal), seps);
+      return toPlain(text.replace(other, seps.decimal), seps, keepZeros);
     }
   }
-  return toPlain(text, seps);
+  return toPlain(text, seps, keepZeros);
 }
 
 /** Plain "1234567.5" (or a "1234567,5" typed before the mask existed) -> display. */
@@ -108,11 +118,52 @@ export function splicePaste(
 ): { plain: string; caret: number } {
   const inLocale = (plain: string) => plain.replace(".", seps.decimal);
   const head =
-    inLocale(toPlain(current.slice(0, from), seps)) +
-    inLocale(toPlainFromPaste(pasted, seps));
+    inLocale(toPlain(current.slice(0, from), seps, true)) +
+    inLocale(toPlainFromPaste(pasted, seps, true));
   const text = head + current.slice(to);
   return {
     plain: toPlain(text, seps),
     caret: significantBefore(head, head.length, seps),
   };
+}
+
+const PLAIN: Separators = { group: ",", decimal: "." };
+
+/**
+ * One edit of the field: what the browser left in the box after a keystroke.
+ * Returns the plain value and how many meaningful characters sit before the
+ * caret. Three cases the plain re-parse alone gets wrong:
+ * - a decimal mark typed when one already exists is ignored (not re-parsed as
+ *   the first one, which would shift the digits),
+ * - deleting a group mark changes no digit, so the digit next to it goes
+ *   instead of the caret getting stuck,
+ * - the caret is mapped through the normalised text, so a leading "," that
+ *   became "0," keeps the caret after the comma.
+ */
+export function resolveEdit(
+  current: string,
+  typed: string,
+  caretPos: number,
+  inputType: string | undefined,
+  seps: Separators,
+): { plain: string; caret: number } {
+  let text = typed;
+  let pos = caretPos;
+  const marks = [...text].filter((c) => c === seps.decimal).length;
+  if (marks > 1 && text[pos - 1] === seps.decimal) {
+    text = text.slice(0, pos - 1) + text.slice(pos);
+    pos -= 1;
+  }
+  let plain = toPlain(text, seps);
+  let caret = toPlain(text.slice(0, pos), seps, true).length;
+  if (plain === current) {
+    if (inputType === "deleteContentBackward" && caret > 0) {
+      plain = current.slice(0, caret - 1) + current.slice(caret);
+      caret -= 1;
+    } else if (inputType === "deleteContentForward" && caret < current.length) {
+      plain = current.slice(0, caret) + current.slice(caret + 1);
+    }
+    plain = toPlain(plain, PLAIN);
+  }
+  return { plain, caret };
 }

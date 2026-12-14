@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   caretAfter,
   formatPlain,
+  resolveEdit,
   separatorsFor,
   significantBefore,
   splicePaste,
@@ -104,5 +105,55 @@ describe("splicePaste", () => {
   it("inserts in the middle and ignores a second decimal mark", () => {
     expect(splicePaste("1.234", 2, 2, "5", es).plain).toBe("15234");
     expect(splicePaste("12,5", 4, 4, "1,5", es).plain).toBe("12.515");
+  });
+});
+
+describe("splicePaste keeps the pasted zeros", () => {
+  it("pastes 05 after 12,3 as 12,305", () => {
+    expect(splicePaste("12,3", 4, 4, "05", es).plain).toBe("12.305");
+  });
+  it("still drops the leading zeros of the whole number", () => {
+    expect(splicePaste("", 0, 0, "007", es).plain).toBe("7");
+  });
+});
+
+describe("resolveEdit", () => {
+  it("types a digit and keeps the caret after it", () => {
+    expect(resolveEdit("1234", "19.234", 2, "insertText", es)).toEqual({
+      plain: "19234",
+      caret: 2,
+    });
+  });
+  it("forward Delete before a group mark removes the next digit", () => {
+    // "1|.234" -> the browser leaves "1234" with the caret still at 1
+    expect(resolveEdit("1234", "1234", 1, "deleteContentForward", es)).toEqual({
+      plain: "134",
+      caret: 1,
+    });
+  });
+  it("Backspace after a group mark removes the digit before it", () => {
+    // "1.|234" -> "1234", caret 1
+    expect(resolveEdit("1234", "1234", 1, "deleteContentBackward", es)).toEqual(
+      { plain: "234", caret: 0 },
+    );
+  });
+  it("deleting a real digit is left to the plain re-parse", () => {
+    expect(resolveEdit("1234", "1.24", 3, "deleteContentBackward", es)).toEqual(
+      { plain: "124", caret: 2 },
+    );
+  });
+  it("ignores a decimal mark typed when one already exists", () => {
+    // "12,34" with a "," typed between 1 and 2
+    expect(resolveEdit("12.34", "1,2,34", 2, "insertText", es)).toEqual({
+      plain: "12.34",
+      caret: 1,
+    });
+  });
+  it("puts the caret after the comma when starting with the decimal mark", () => {
+    expect(resolveEdit("", ",", 1, "insertText", es)).toEqual({
+      plain: "0.",
+      caret: 2,
+    });
+    expect(caretAfter("0,", 2, es)).toBe(2);
   });
 });

@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import {
   caretAfter,
   formatPlain,
+  resolveEdit,
   separatorsFor,
-  significantBefore,
   splicePaste,
   toPlain,
 } from "@/lib/amount-mask";
@@ -94,12 +94,14 @@ export function AmountInput({
         value={shown}
         onChange={(e) => {
           const node = e.currentTarget;
-          const sig = significantBefore(
+          const { plain: next, caret } = resolveEdit(
+            plain,
             node.value,
             node.selectionStart ?? node.value.length,
+            (e.nativeEvent as InputEvent).inputType,
             seps,
           );
-          apply(node, toPlain(node.value, seps), sig);
+          apply(node, next, caret);
         }}
         onPaste={(e) => {
           onPaste?.(e);
