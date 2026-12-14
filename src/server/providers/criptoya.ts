@@ -11,6 +11,12 @@ const quoteSchema = z.object({
 });
 
 /**
+ * Volume (in USDT) CriptoYa uses to net out fees. Its website defaults to 500,
+ * so the same value keeps our prices aligned with what the user sees there.
+ */
+const VOLUME = 500;
+
+/**
  * Current USDT/ARS buy prices of each exchange from CriptoYa's public API (no
  * key). Exchanges missing from the answer are dropped. Short timeout: the
  * dashboard must not wait on it.
@@ -18,7 +24,7 @@ const quoteSchema = z.object({
 export async function usdtArsBids(
   exchanges: readonly string[] = USDT_EXCHANGES,
 ): Promise<ExchangeBid[]> {
-  const res = await fetch("https://criptoya.com/api/USDT/ARS/1", {
+  const res = await fetch(`https://criptoya.com/api/USDT/ARS/${VOLUME}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(4000),
   });
