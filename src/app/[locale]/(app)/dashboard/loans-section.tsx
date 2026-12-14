@@ -1,6 +1,7 @@
 "use client";
 
 import Decimal from "decimal.js";
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -53,35 +54,41 @@ export function LoansSection({
     const done = isSettled(l);
     return (
       <li key={l.id} className={done ? "opacity-60" : undefined}>
+        {/* The whole row is the target: hover, chevron and focus ring show it opens. */}
         <button
           type="button"
-          className="flex w-full items-baseline justify-between gap-3 text-left text-sm"
+          className="group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer flex-col gap-1 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           onClick={() => setOpenId(l.id)}
           aria-haspopup="dialog"
         >
-          <span>
-            {l.counterparty}
-            {l.notes && (
-              <span className="ml-2 text-muted-foreground">{l.notes}</span>
-            )}
+          <span className="flex w-full items-baseline justify-between gap-3">
+            <span>
+              {l.counterparty}
+              {l.notes && (
+                <span className="ml-2 text-muted-foreground">{l.notes}</span>
+              )}
+            </span>
+            <span className="flex items-center gap-1 tabular-nums">
+              {done
+                ? t(loanKey("settled", l.direction))
+                : money(l.outstanding, l.currency)}
+              <ChevronRight
+                aria-hidden
+                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+              />
+            </span>
           </span>
-          <span className="tabular-nums">
-            {done
-              ? t(loanKey("settled", l.direction))
-              : money(l.outstanding, l.currency)}
+          <span
+            className="block h-1.5 w-full overflow-hidden rounded-full bg-muted"
+            aria-hidden
+          >
+            <span
+              className="block h-full rounded-full bg-emerald-600"
+              style={{ width: `${pct}%` }}
+            />
           </span>
+          <span className="text-xs text-muted-foreground">{progress}</span>
         </button>
-        <div
-          className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
-          role="img"
-          aria-label={progress}
-        >
-          <div
-            className="h-full rounded-full bg-emerald-600"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">{progress}</p>
       </li>
     );
   };
