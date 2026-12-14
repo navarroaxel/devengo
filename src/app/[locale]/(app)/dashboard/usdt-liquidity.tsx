@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { bestBid } from "@/lib/usdt-liquidity";
-import { usdtArsBids } from "@/server/providers/criptoya";
+import { USDT_USD_EXCHANGE, usdtBids } from "@/server/providers/criptoya";
 import { getHoldings } from "@/server/services/investments";
 
 const NAMES: Record<string, string> = {
@@ -59,18 +59,19 @@ export async function UsdtLiquidity({
   locale: string;
 }) {
   const t = await getTranslations("Dashboard");
-  let bids;
-  try {
-    bids = await usdtArsBids();
-  } catch {
-    return null;
-  }
+  // Independent lookups run together, so a slow quote never delays the others.
+  // Pesos are required (no quote, no card); dollars are a bonus: if that quote
+  // is down the card still shows the peso side.
+  const [bids, usd, { groups }] = await Promise.all([
+    usdtBids("ARS").catch(() => null),
+    usdtBids("USD", [USDT_USD_EXCHANGE])
+      .then((r) => r[0] ?? null)
+      .catch(() => null),
+    getHoldings(userId, today, "USD_MEP", { types: ["stablecoin"] }),
+  ]);
+  if (!bids) return null;
   const best = bestBid(bids);
   if (!best) return null;
-
-  const { groups } = await getHoldings(userId, today, "USD_MEP", {
-    types: ["stablecoin"],
-  });
   const usdt = groups
     .flatMap((g) => g.types.flatMap((ty) => ty.rows))
     .filter((r) => r.symbol === "USDT")
@@ -84,39 +85,40 @@ export async function UsdtLiquidity({
       // Spanish skips the separator on 4-digit numbers (1741,08); keep it always.
       useGrouping: "always",
     }).format(new Decimal(v).toNumber());
-  const ars = (v: Decimal.Value) => `${num(v)} ARS`;
+  // 1 USDT is not 1 USD here, so the dollar price keeps three decimals.
+  const usdPrice = (v: Decimal.Value) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 4,
+    }).format(new Decimal(v).toNumber());
 
   return (
     <section className="min-w-80 flex-1 rounded-xl border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <TetherLogo />
-        {t("usdtTitle")}
-      </h2>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-baseline text-2xl font-bold tabular-nums">
-          {num(best.netBid)}
-          <span className="ml-1 text-sm font-normal text-muted-foreground">
-            / {num(best.netAsk)}
-          </span>
-          <span className="ml-3 inline-flex items-center gap-1.5 self-center text-sm font-normal text-muted-foreground">
-            <ExchangeLogo id={best.id} />
-            {NAMES[best.id] ?? best.id}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <TetherLogo />
+          {t("usdtTitle")}
+        </h2>
         {usdt.gt(0) && (
-          <div className="text-sm text-muted-foreground">
-            {t("usdtHolding", {
-              amount: new Intl.NumberFormat(locale, {
-                maximumFractionDigits: 2,
-              }).format(usdt.toNumber()),
-            })}{" "}
-            ≈{" "}
-            <strong className="text-foreground">
-              {ars(usdt.mul(best.netBid))}
-            </strong>
-          </div>
+          <p className="text-sm font-semibold tabular-nums">
+            {new Intl.NumberFormat(locale, {
+              maximumFractionDigits: 2,
+            }).format(usdt.toNumber())}{" "}
+            <span className="font-normal text-muted-foreground">USDT</span>
+          </p>
         )}
       </div>
+      <div className="mt-2 flex items-baseline text-2xl font-bold tabular-nums">
+        {num(best.netBid)}
+        <span className="ml-1 text-sm font-normal text-muted-foreground">
+          / {num(best.netAsk)}
+        </span>
+        <span className="ml-3 inline-flex items-center gap-1.5 self-center text-sm font-normal text-muted-foreground">
+          <ExchangeLogo id={best.id} />
+          {NAMES[best.id] ?? best.id}
+        </span>
+      </div>
+
       {bids.length > 1 && (
         <ul className="mt-3 flex flex-col gap-1 text-sm">
           {/* The best bid is already the headline above, so list only the others. */}
@@ -138,6 +140,36 @@ export async function UsdtLiquidity({
               </li>
             ))}
         </ul>
+      )}
+      {/* One row per currency, values aligned, instead of a sentence that wraps. */}
+      {(usdt.gt(0) || usd) && (
+        <div className="mt-4 rounded-lg bg-muted/40 p-3 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-0.5">
+            {usdt.gt(0) && (
+              <>
+                <dt className="text-muted-foreground">ARS</dt>
+                <dd className="text-right font-semibold tabular-nums">
+                  {num(usdt.mul(best.netBid))}
+                </dd>
+              </>
+            )}
+            {usd && usdt.gt(0) && (
+              <>
+                <dt className="text-muted-foreground">{t("usdMep")}</dt>
+                <dd className="text-right font-semibold tabular-nums">
+                  {num(usdt.mul(usd.netBid))}
+                </dd>
+              </>
+            )}
+          </dl>
+          {usd && (
+            <p className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+              {t("usdtInUsd", { price: usdPrice(usd.netBid) })} ·
+              <ExchangeLogo id={usd.id} />
+              {NAMES[usd.id] ?? usd.id}
+            </p>
+          )}
+        </div>
       )}
     </section>
   );

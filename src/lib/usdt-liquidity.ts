@@ -1,6 +1,6 @@
 export interface ExchangeBid {
   id: string;
-  /** ARS an exchange pays per USDT before fees. */
+  /** What an exchange pays per USDT before fees, in the pair's fiat (ARS or USD). */
   bid: number;
   /** Same, net of the exchange's fees: what actually lands in your account. */
   netBid: number;
