@@ -6,35 +6,43 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { DebtView } from "@/lib/debts";
+import {
+  outstandingByCurrency,
+  type LoanDirection,
+  type LoanView,
+} from "@/lib/loans";
 import { formatMoney } from "@/lib/money";
 import {
-  addDebtPayment,
-  deleteDebt,
-  deleteDebtPayment,
-  saveDebt,
-} from "@/server/actions/debts";
+  addLoanPayment,
+  deleteLoan,
+  deleteLoanPayment,
+  saveLoan,
+} from "@/server/actions/loans";
 
-export function DebtsSection({
-  debts,
+const DIRECTIONS: LoanDirection[] = ["borrowed", "lent"];
+
+export function LoansSection({
+  loans,
   locale,
   today,
 }: {
-  debts: DebtView[];
+  loans: LoanView[];
   locale: string;
   today: string;
 }) {
-  const t = useTranslations("Debts");
+  const t = useTranslations("Loans");
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [showSettled, setShowSettled] = useState(false);
   const [pending, start] = useTransition();
   const money = (v: string, c: string) => formatMoney(v, c, locale);
-  // Settled debts stay in the data (they shape the net worth history) but
-  // are tucked away so the list only shows what is still owed.
-  const isSettled = (d: DebtView) => new Decimal(d.outstanding).isZero();
-  const active = debts.filter((d) => !isSettled(d));
-  const settled = debts.filter(isSettled);
+  // Wording differs by direction: a lent loan is collected, not paid.
+  const label = (key: string, d: LoanDirection) =>
+    t(d === "lent" ? `${key}Lent` : key);
+  // Settled loans stay in the data (they shape the net worth history) but
+  // are tucked away so the lists only show what is still open.
+  const isSettled = (l: LoanView) => new Decimal(l.outstanding).isZero();
+  const settled = loans.filter(isSettled);
 
   const run = (fn: () => Promise<{ ok: boolean }>, done?: () => void) =>
     start(async () => {
@@ -50,81 +58,81 @@ export function DebtsSection({
     const f = new FormData(e.currentTarget);
     run(
       () =>
-        saveDebt(null, {
-          creditor: f.get("creditor"),
+        saveLoan(null, {
+          counterparty: f.get("counterparty"),
+          direction: f.get("direction"),
           currency: f.get("currency"),
-          amount: f.get("amount"),
+          principal: f.get("principal"),
           date: f.get("date"),
-          note: f.get("note") ?? "",
+          notes: f.get("notes") ?? "",
         }),
       () => setAdding(false),
     );
   };
 
-  const onPay = (e: React.FormEvent<HTMLFormElement>, debtId: string) => {
+  const onPay = (e: React.FormEvent<HTMLFormElement>, loanId: string) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     run(() =>
-      addDebtPayment({
-        debtId,
+      addLoanPayment({
+        loanId,
         date: f.get("date"),
         amount: f.get("amount"),
-        note: f.get("note") ?? "",
+        notes: f.get("notes") ?? "",
       }),
     );
     e.currentTarget.reset();
   };
 
-  const renderDebt = (d: DebtView) => {
-    const done = isSettled(d);
-    const pct = new Decimal(d.paid)
-      .div(d.amount)
+  const renderLoan = (l: LoanView) => {
+    const done = isSettled(l);
+    const pct = new Decimal(l.paid)
+      .div(l.principal)
       .times(100)
       .toDecimalPlaces(0)
       .clamp(0, 100)
       .toNumber();
+    const progress = label("progress", l.direction);
+    const progressText = t(progress, {
+      paid: money(l.paid, l.currency),
+      total: money(l.principal, l.currency),
+    });
     return (
-      <li key={d.id} className={done ? "opacity-60" : undefined}>
+      <li key={l.id} className={done ? "opacity-60" : undefined}>
         <button
           type="button"
           className="flex w-full items-baseline justify-between gap-3 text-left text-sm"
-          onClick={() => setOpen(open === d.id ? null : d.id)}
-          aria-expanded={open === d.id}
+          onClick={() => setOpen(open === l.id ? null : l.id)}
+          aria-expanded={open === l.id}
         >
           <span>
-            {d.creditor}
-            {d.note && (
-              <span className="ml-2 text-muted-foreground">{d.note}</span>
+            {l.counterparty}
+            {l.notes && (
+              <span className="ml-2 text-muted-foreground">{l.notes}</span>
             )}
           </span>
           <span className="tabular-nums">
-            {done ? t("settled") : money(d.outstanding, d.currency)}
+            {done
+              ? label("settled", l.direction)
+              : money(l.outstanding, l.currency)}
           </span>
         </button>
         <div
           className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
           role="img"
-          aria-label={t("progress", {
-            paid: money(d.paid, d.currency),
-            total: money(d.amount, d.currency),
-          })}
+          aria-label={progressText}
         >
           <div
             className="h-full rounded-full bg-emerald-600"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("progress", {
-            paid: money(d.paid, d.currency),
-            total: money(d.amount, d.currency),
-          })}
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{progressText}</p>
 
-        {open === d.id && (
+        {open === l.id && (
           <div className="mt-2 flex flex-col gap-2 rounded-lg border p-3 text-sm">
             <form
-              onSubmit={(e) => onPay(e, d.id)}
+              onSubmit={(e) => onPay(e, l.id)}
               className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
             >
               <Input name="date" type="date" defaultValue={today} required />
@@ -132,35 +140,35 @@ export function DebtsSection({
                 name="amount"
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder={t("paymentAmount")}
+                placeholder={label("paymentAmount", l.direction)}
                 required
               />
-              <Input name="note" placeholder={t("note")} />
+              <Input name="notes" placeholder={t("notes")} />
               <Button type="submit" disabled={pending}>
-                {t("pay")}
+                {label("pay", l.direction)}
               </Button>
             </form>
-            {d.payments.length > 0 && (
+            {l.payments.length > 0 && (
               <ul className="flex flex-col gap-1 text-muted-foreground">
-                {d.payments.map((p) => (
+                {l.payments.map((p) => (
                   <li
                     key={p.id}
                     className="flex items-center justify-between gap-2"
                   >
                     <span>
                       {p.date}
-                      {p.note && ` · ${p.note}`}
+                      {p.notes && ` · ${p.notes}`}
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="tabular-nums">
-                        {money(p.amount, d.currency)}
+                        {money(p.amount, l.currency)}
                       </span>
                       <button
                         type="button"
-                        aria-label={t("delete")}
+                        aria-label={label("delete", l.direction)}
                         className="hover:text-foreground"
                         disabled={pending}
-                        onClick={() => run(() => deleteDebtPayment(p.id))}
+                        onClick={() => run(() => deleteLoanPayment(p.id))}
                       >
                         ×
                       </button>
@@ -174,18 +182,48 @@ export function DebtsSection({
               className="self-start text-xs text-muted-foreground underline"
               disabled={pending}
               onClick={() => {
-                if (window.confirm(t("deleteConfirm")))
+                if (window.confirm(label("deleteConfirm", l.direction)))
                   run(
-                    () => deleteDebt(d.id),
+                    () => deleteLoan(l.id),
                     () => setOpen(null),
                   );
               }}
             >
-              {t("deleteDebt")}
+              {label("deleteLoan", l.direction)}
             </button>
           </div>
         )}
       </li>
+    );
+  };
+
+  const renderGroup = (direction: LoanDirection) => {
+    const all = loans.filter((l) => l.direction === direction);
+    const active = all.filter((l) => !isSettled(l));
+    const totals = Object.entries(outstandingByCurrency(active))
+      .map(([c, v]) => money(v, c))
+      .join(" · ");
+    return (
+      <div key={direction}>
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h3 className="text-sm font-medium text-muted-foreground">
+            {t(direction)}
+          </h3>
+          {totals && <span className="text-sm tabular-nums">{totals}</span>}
+        </div>
+        {active.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {label("noOutstanding", direction)}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">{active.map(renderLoan)}</ul>
+        )}
+        {showSettled && all.some(isSettled) && (
+          <ul className="mt-3 flex flex-col gap-3">
+            {all.filter(isSettled).map(renderLoan)}
+          </ul>
+        )}
+      </div>
     );
   };
 
@@ -207,13 +245,24 @@ export function DebtsSection({
           onSubmit={onAdd}
           className="mb-4 grid gap-2 rounded-lg border p-3 sm:grid-cols-2"
         >
-          <Input name="creditor" placeholder={t("creditor")} required />
-          <Input name="note" placeholder={t("note")} />
+          <select
+            name="direction"
+            defaultValue="borrowed"
+            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+            aria-label={t("direction")}
+          >
+            {DIRECTIONS.map((d) => (
+              <option key={d} value={d}>
+                {t(d)}
+              </option>
+            ))}
+          </select>
+          <Input name="counterparty" placeholder={t("counterparty")} required />
           <Input
-            name="amount"
+            name="principal"
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("amount")}
+            placeholder={t("principal")}
             required
           />
           <select
@@ -226,42 +275,31 @@ export function DebtsSection({
             <option value="ARS">ARS</option>
           </select>
           <Input name="date" type="date" defaultValue={today} required />
-          <Button type="submit" disabled={pending}>
+          <Input name="notes" placeholder={t("notes")} />
+          <Button type="submit" disabled={pending} className="sm:col-span-2">
             {t("save")}
           </Button>
         </form>
       )}
 
-      {debts.length === 0 ? (
+      {loans.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <>
-          <ul className="flex flex-col gap-3">{active.map(renderDebt)}</ul>
-          {active.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("noOutstanding")}
-            </p>
-          )}
+        <div className="flex flex-col gap-5">
+          {DIRECTIONS.map(renderGroup)}
           {settled.length > 0 && (
-            <div className="mt-4">
-              <button
-                type="button"
-                className="text-xs text-muted-foreground underline"
-                aria-expanded={showSettled}
-                onClick={() => setShowSettled((v) => !v)}
-              >
-                {showSettled
-                  ? t("hideSettled")
-                  : t("showSettled", { count: settled.length })}
-              </button>
-              {showSettled && (
-                <ul className="mt-3 flex flex-col gap-3">
-                  {settled.map(renderDebt)}
-                </ul>
-              )}
-            </div>
+            <button
+              type="button"
+              className="self-start text-xs text-muted-foreground underline"
+              aria-expanded={showSettled}
+              onClick={() => setShowSettled((v) => !v)}
+            >
+              {showSettled
+                ? t("hideSettled")
+                : t("showSettled", { count: settled.length })}
+            </button>
           )}
-        </>
+        </div>
       )}
     </section>
   );

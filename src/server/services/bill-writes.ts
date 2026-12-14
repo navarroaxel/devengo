@@ -340,6 +340,6 @@ export async function updateOccurrenceRow(
   if (moved)
     await db
       .delete(notificationLog)
-      .where(eq(notificationLog.occurrenceId, v.occurrenceId));
+      .where(eq(notificationLog.billOccurrenceId, v.occurrenceId));
   return { ok: true };
 }

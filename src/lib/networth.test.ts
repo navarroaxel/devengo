@@ -57,6 +57,33 @@ describe("netWorthAt", () => {
     expect(nw.byType.debt.ars.toString()).toBe("-50000");
   });
 
+  it("counts money lent to people as a positive receivable", async () => {
+    const nw = await netWorthAt(
+      base({
+        accounts: [
+          { id: "loan:1", name: "Juan", type: "receivable", currency: "USD" },
+        ],
+        cash: [
+          {
+            accountId: "loan:1",
+            date: "2026-01-01",
+            amount: "300",
+            currency: "USD",
+          },
+          {
+            accountId: "loan:1",
+            date: "2026-01-20",
+            amount: "-100",
+            currency: "USD",
+          },
+        ],
+      }),
+      "2026-02-01",
+    );
+    expect(nw.byType.receivable.usd.toString()).toBe("200");
+    expect(nw.total.usd.toString()).toBe("200");
+  });
+
   it("ignores movements after the date (point in time)", async () => {
     const nw = await netWorthAt(
       base({

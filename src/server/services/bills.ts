@@ -192,7 +192,7 @@ export async function sendReminders(
         .from(notificationLog)
         .where(
           inArray(
-            notificationLog.occurrenceId,
+            notificationLog.billOccurrenceId,
             rows.map((r) => r.id),
           ),
         )
@@ -213,7 +213,7 @@ export async function sendReminders(
     };
     for (const ch of channels) {
       const done = logs
-        .filter((l) => l.occurrenceId === r.id && l.channel === ch.name)
+        .filter((l) => l.billOccurrenceId === r.id && l.channel === ch.name)
         .map((l) => l.daysBefore);
       const due = pendingThresholds(days, r.remind, done);
       if (!due.length) continue;
@@ -223,7 +223,7 @@ export async function sendReminders(
           .insert(notificationLog)
           .values(
             due.map((d) => ({
-              occurrenceId: r.id,
+              billOccurrenceId: r.id,
               channel: ch.name,
               daysBefore: d,
             })),
