@@ -27,9 +27,16 @@ export function TransferNoteForm({
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await saveTransferNote({ id, description: value });
-          toast(r.ok ? t("saved") : t("saveFailed"));
-          if (r.ok) onDone();
+          // A dropped connection rejects instead of returning { ok: false }; an
+          // uncaught rejection would reach the error boundary and lose the draft.
+          let ok = false;
+          try {
+            ok = (await saveTransferNote({ id, description: value })).ok;
+          } catch {
+            ok = false;
+          }
+          toast(ok ? t("saved") : t("saveFailed"));
+          if (ok) onDone();
         });
       }}
     >
