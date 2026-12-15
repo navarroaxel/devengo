@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,32 +9,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import type { LoanDirection } from "@/lib/loans";
 import { saveLoan } from "@/server/actions/loans";
+import { DIRECTIONS, DIRECTION_STYLE } from "./loan-direction";
 import { useLoanRun } from "./use-loan-run";
 import { AmountInput } from "@/components/amount-input";
-
-const DIRECTIONS: LoanDirection[] = ["borrowed", "lent"];
-
-// Money leaving (I owe) or coming back to me (owed to me): red and green, like
-// the negative and positive figures elsewhere, so the choice is easy to see.
-// The label keeps the normal text colour: red or green text on the tint does
-// not reach 4.5:1 contrast, so the colour lives in the icon, border and fill.
-const DIRECTION_STYLE: Record<
-  LoanDirection,
-  { Icon: LucideIcon; icon: string; selected: string }
-> = {
-  borrowed: {
-    Icon: ArrowUpRight,
-    icon: "text-destructive",
-    selected: "peer-checked:border-destructive peer-checked:bg-destructive/15",
-  },
-  lent: {
-    Icon: ArrowDownLeft,
-    icon: "text-emerald-600",
-    selected: "peer-checked:border-emerald-600 peer-checked:bg-emerald-600/15",
-  },
-};
 
 /**
  * Two buttons instead of a dropdown: both options are in view and one click
