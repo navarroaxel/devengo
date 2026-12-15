@@ -14,8 +14,7 @@ import {
 import { formatMoney } from "@/lib/money";
 import { LoanAddDialog } from "./loan-add-dialog";
 import { LoanDetailDialog } from "./loan-detail-dialog";
-
-const DIRECTIONS: LoanDirection[] = ["borrowed", "lent"];
+import { DIRECTIONS, DIRECTION_STYLE } from "./loan-direction";
 
 // Settled loans stay in the data (they shape the net worth history) but are
 // tucked away so the lists only show what is still open.
@@ -94,6 +93,7 @@ export function LoansSection({
   };
 
   const renderGroup = (direction: LoanDirection) => {
+    const { Icon, icon } = DIRECTION_STYLE[direction];
     const all = loans.filter((l) => l.direction === direction);
     const active = all.filter((l) => !isSettled(l));
     const totals = Object.entries(outstandingByCurrency(active))
@@ -102,7 +102,8 @@ export function LoansSection({
     return (
       <div key={direction}>
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h3 className="text-sm font-medium text-muted-foreground">
+          <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+            <Icon className={`size-4 ${icon}`} aria-hidden />
             {t(direction)}
           </h3>
           {totals && <span className="text-sm tabular-nums">{totals}</span>}
