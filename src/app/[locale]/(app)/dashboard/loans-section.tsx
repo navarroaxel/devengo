@@ -24,10 +24,13 @@ export function LoansSection({
   loans,
   locale,
   today,
+  className = "",
 }: {
   loans: LoanView[];
   locale: string;
   today: string;
+  /** Layout of the card in its row, decided by the page. */
+  className?: string;
 }) {
   const t = useTranslations("Loans");
   const [adding, setAdding] = useState(false);
@@ -101,7 +104,7 @@ export function LoansSection({
       .join(" · ");
     return (
       <div key={direction}>
-        <div className="mb-2 flex items-baseline justify-between gap-3">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
             <Icon className={`size-4 ${icon}`} aria-hidden />
             {t(direction)}
@@ -125,7 +128,9 @@ export function LoansSection({
   };
 
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section
+      className={`@container min-w-0 rounded-xl border bg-card p-5 ${className}`}
+    >
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-semibold">{t("title")}</h2>
         <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
@@ -136,12 +141,14 @@ export function LoansSection({
       {loans.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <div className="flex flex-col gap-5">
+        // I owe on the left, owed to me on the right once the card is wide
+        // enough for two columns; stacked otherwise.
+        <div className="grid gap-5 @2xl:grid-cols-2">
           {DIRECTIONS.map(renderGroup)}
           {settled.length > 0 && (
             <button
               type="button"
-              className="self-start text-xs text-muted-foreground underline"
+              className="justify-self-start text-xs text-muted-foreground underline @2xl:col-span-2"
               aria-expanded={showSettled}
               onClick={() => setShowSettled((v) => !v)}
             >
