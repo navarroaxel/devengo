@@ -176,3 +176,46 @@ test("amount field reads pasted amounts without changing their value", async ({
   await paste(",5");
   await expect(amount).toHaveValue("152,34");
 });
+
+test("a transfer can only have its description edited, on both legs", async ({
+  page,
+}) => {
+  const [savings] = await query<{ id: string }>(
+    `insert into finance_account(id,user_id,name,type,currency) values(gen_random_uuid(),$1,'E2E Savings','bank','ARS') returning id`,
+    [u.id],
+  );
+  const [out] = await query<{ id: string }>(
+    `insert into transaction(user_id,date,account_id,amount,currency,description) values($1,current_date,$2,-500,'ARS','e2e move') returning id`,
+    [u.id, u.accountId],
+  );
+  const [inn] = await query<{ id: string }>(
+    `insert into transaction(user_id,date,account_id,amount,currency,description) values($1,current_date,$2,500,'ARS','e2e move') returning id`,
+    [u.id, savings.id],
+  );
+  await query(
+    `insert into transfer(user_id,from_transaction_id,to_transaction_id) values($1,$2,$3)`,
+    [u.id, out.id, inn.id],
+  );
+
+  await page.goto("/en/transactions");
+  await page
+    .getByRole("row", { name: /e2e move/ })
+    .first()
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Edit transfer" }),
+  ).toBeVisible();
+  await page.getByLabel("Description").fill("e2e renamed");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("e2e renamed").first()).toBeVisible();
+
+  const legs = await query<{ description: string; amount: string }>(
+    `select description, amount::text from transaction where user_id=$1 order by amount`,
+    [u.id],
+  );
+  expect(legs).toEqual([
+    { description: "e2e renamed", amount: "-500.00000000" },
+    { description: "e2e renamed", amount: "500.00000000" },
+  ]);
+});

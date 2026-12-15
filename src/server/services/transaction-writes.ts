@@ -180,3 +180,40 @@ export async function createTransferRows(
   }
   return true;
 }
+
+/**
+ * Renames both legs of a transfer. The description moves no money, so the pair
+ * stays consistent; amounts, dates and accounts are not editable on purpose.
+ * One UPDATE, so both legs change together or not at all. False when the row is
+ * not the user's or is not part of a transfer.
+ */
+export async function updateTransferDescription(
+  userId: string,
+  id: string,
+  description: string,
+): Promise<boolean> {
+  const db = getDb();
+  const [link] = await db
+    .select()
+    .from(transfer)
+    .where(
+      and(
+        eq(transfer.userId, userId),
+        or(
+          eq(transfer.fromTransactionId, id),
+          eq(transfer.toTransactionId, id),
+        ),
+      ),
+    );
+  if (!link) return false;
+  await db
+    .update(transaction)
+    .set({ description, updatedAt: new Date() })
+    .where(
+      and(
+        eq(transaction.userId, userId),
+        inArray(transaction.id, [link.fromTransactionId, link.toTransactionId]),
+      ),
+    );
+  return true;
+}

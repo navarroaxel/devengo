@@ -21,6 +21,7 @@ import {
 import { formatMoney } from "@/lib/money";
 import { deleteTransaction } from "@/server/actions/transactions";
 import { TransactionForm } from "./transaction-form";
+import { TransferNoteForm } from "./transfer-note-form";
 import { TransferForm } from "./transfer-form";
 
 export interface AccountOpt {
@@ -47,7 +48,10 @@ export interface TxRow {
 }
 
 type Mode =
-  { kind: "add" } | { kind: "transfer" } | { kind: "edit"; row: TxRow };
+  | { kind: "add" }
+  | { kind: "transfer" }
+  | { kind: "edit"; row: TxRow }
+  | { kind: "transferNote"; row: TxRow };
 
 export function TransactionsClient({
   rows,
@@ -120,15 +124,19 @@ export function TransactionsClient({
                     {formatMoney(r.amount, r.currency, locale)}
                   </TableCell>
                   <TableCell className="space-x-2 text-right whitespace-nowrap">
-                    {!r.isTransfer && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setMode({ kind: "edit", row: r })}
-                      >
-                        {t("edit")}
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setMode(
+                          r.isTransfer
+                            ? { kind: "transferNote", row: r }
+                            : { kind: "edit", row: r },
+                        )
+                      }
+                    >
+                      {t("edit")}
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"
@@ -164,14 +172,23 @@ export function TransactionsClient({
             <DialogTitle>
               {mode?.kind === "transfer"
                 ? t("transfer")
-                : mode?.kind === "edit"
-                  ? t("edit")
-                  : t("add")}
+                : mode?.kind === "transferNote"
+                  ? t("editTransfer")
+                  : mode?.kind === "edit"
+                    ? t("edit")
+                    : t("add")}
             </DialogTitle>
           </DialogHeader>
           {mode?.kind === "transfer" ? (
             <TransferForm
               accounts={accounts.filter((a) => a.isActive)}
+              onDone={() => setMode(null)}
+            />
+          ) : mode?.kind === "transferNote" ? (
+            <TransferNoteForm
+              key={mode.row.id}
+              id={mode.row.id}
+              description={mode.row.description}
               onDone={() => setMode(null)}
             />
           ) : mode ? (

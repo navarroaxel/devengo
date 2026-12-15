@@ -3,6 +3,7 @@ import {
   filtersSchema,
   transactionSchema,
   transferSchema,
+  transferNoteSchema,
 } from "./transaction";
 
 const id1 = "7b0c1f0e-5b1e-4f6e-9d58-0c6f1d3a2b11";
@@ -115,5 +116,38 @@ describe("filtersSchema", () => {
         q: "coffee",
       }),
     ).toMatchObject({ from: "2025-01-01", to: "2025-01-31", q: "coffee" });
+  });
+});
+
+describe("transferNoteSchema", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  it("takes an id and a trimmed description", () => {
+    expect(transferNoteSchema.parse({ id, description: "  rent  " })).toEqual({
+      id,
+      description: "rent",
+    });
+  });
+  it("allows an empty description to clear the note", () => {
+    expect(transferNoteSchema.safeParse({ id, description: "" }).success).toBe(
+      true,
+    );
+  });
+  it("rejects a bad id and a description over 200 characters", () => {
+    expect(
+      transferNoteSchema.safeParse({ id: "x", description: "a" }).success,
+    ).toBe(false);
+    expect(
+      transferNoteSchema.safeParse({ id, description: "a".repeat(201) })
+        .success,
+    ).toBe(false);
+  });
+  it("ignores amounts and accounts: only the note can change", () => {
+    const r = transferNoteSchema.parse({
+      id,
+      description: "x",
+      amountOut: "999",
+      fromAccountId: id,
+    });
+    expect(Object.keys(r).sort()).toEqual(["description", "id"]);
   });
 });
