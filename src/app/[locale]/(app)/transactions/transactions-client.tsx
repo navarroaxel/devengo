@@ -189,7 +189,9 @@ export function TransactionsClient({
               key={mode.row.id}
               id={mode.row.id}
               description={mode.row.description}
-              onDone={() => setMode(null)}
+              // A slow save must not close an editor opened after this one:
+              // each opening is its own mode object.
+              onDone={() => setMode((m) => (m === mode ? null : m))}
             />
           ) : mode ? (
             <TransactionForm

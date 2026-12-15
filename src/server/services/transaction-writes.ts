@@ -206,7 +206,7 @@ export async function updateTransferDescription(
       ),
     );
   if (!link) return false;
-  await db
+  const updated = await db
     .update(transaction)
     .set({ description, updatedAt: new Date() })
     .where(
@@ -214,6 +214,8 @@ export async function updateTransferDescription(
         eq(transaction.userId, userId),
         inArray(transaction.id, [link.fromTransactionId, link.toTransactionId]),
       ),
-    );
-  return true;
+    )
+    .returning({ id: transaction.id });
+  // Another tab may have deleted the transfer after the lookup: say so.
+  return updated.length > 0;
 }

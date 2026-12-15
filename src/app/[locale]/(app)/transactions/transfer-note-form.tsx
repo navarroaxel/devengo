@@ -46,6 +46,7 @@ export function TransferNoteForm({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           maxLength={200}
+          disabled={pending}
           autoFocus
         />
       </label>
