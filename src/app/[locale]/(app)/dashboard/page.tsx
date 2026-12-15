@@ -213,7 +213,8 @@ export default async function DashboardPage({
         </Suspense>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* items-start: the loans card keeps its own height instead of stretching to the chart */}
+      <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* min-w-0 lets the chart shrink inside the grid column */}
         <section className="min-w-0 rounded-xl border bg-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
