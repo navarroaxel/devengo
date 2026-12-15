@@ -3,12 +3,17 @@
 import Decimal from "decimal.js";
 import { revalidatePath } from "next/cache";
 import { businessToday } from "@/lib/dates";
-import { transactionSchema, transferSchema } from "@/lib/schemas/transaction";
+import {
+  transactionSchema,
+  transferNoteSchema,
+  transferSchema,
+} from "@/lib/schemas/transaction";
 import { requireSession } from "@/server/auth";
 import {
   createTransferRows,
   deleteTransactionRows,
   saveTransactionRow,
+  updateTransferDescription,
 } from "@/server/services/transaction-writes";
 
 const toDecimal = (v: string) => new Decimal(v.replace(",", "."));
@@ -61,6 +66,25 @@ export async function createTransfer(input: unknown) {
     description: v.description,
   });
   if (!created) return { ok: false as const };
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+/** Only the description of a transfer can change; see updateTransferDescription. */
+export async function saveTransferNote(input: unknown) {
+  const session = await requireSession();
+  const parsed = transferNoteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const };
+  try {
+    const saved = await updateTransferDescription(
+      session.user.id,
+      parsed.data.id,
+      parsed.data.description,
+    );
+    if (!saved) return { ok: false as const };
+  } catch {
+    return { ok: false as const };
+  }
   revalidatePath("/", "layout");
   return { ok: true as const };
 }

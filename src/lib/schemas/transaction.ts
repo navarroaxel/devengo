@@ -31,6 +31,11 @@ export const transferSchema = z
   });
 export type TransferInput = z.infer<typeof transferSchema>;
 
+export const transferNoteSchema = z.object({
+  id: z.string().uuid(),
+  description: z.string().trim().max(200),
+});
+
 export const filtersSchema = z.object({
   from: isoDate.optional().catch(undefined),
   to: isoDate.optional().catch(undefined),

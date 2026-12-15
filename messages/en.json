@@ -150,6 +150,8 @@
     "amountSent": "Amount sent",
     "amountReceived": "Amount received",
     "impliedRate": "Implied rate: {rate} ARS per USD",
+    "editTransfer": "Edit transfer",
+    "transferEditHelp": "Only the description can be changed. To change amounts, dates or accounts, delete the transfer and enter it again.",
     "sameAccount": "Choose two different accounts",
     "savedOffline": "Saved on this device. It will sync when you're back online."
   },

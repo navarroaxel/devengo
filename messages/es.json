@@ -150,6 +150,8 @@
     "amountSent": "Monto enviado",
     "amountReceived": "Monto recibido",
     "impliedRate": "Cotización implícita: {rate} ARS por USD",
+    "editTransfer": "Editar transferencia",
+    "transferEditHelp": "Solo se puede cambiar la descripción. Para cambiar montos, fechas o cuentas, eliminá la transferencia y cargala de nuevo.",
     "sameAccount": "Elegí dos cuentas distintas",
     "savedOffline": "Guardado en el dispositivo. Se sincroniza al recuperar la conexión."
   },
