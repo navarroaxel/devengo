@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { CommandPalette } from "@/components/command-palette";
 import { QuickAddMenu } from "@/components/quick-add-menu";
+import { useShortcutLabel } from "@/lib/use-shortcut-label";
 import { cn } from "@/lib/utils";
 
 const MAIN_ITEMS = [
@@ -44,6 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname === href || pathname.startsWith(href + "/");
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const shortcut = useShortcutLabel();
   const moreRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreActive = MORE_ITEMS.some((i) => isActive(i.href));
@@ -122,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Search className="size-5 md:size-4" />
               <span className="hidden md:inline">{t("search")}</span>
               <kbd className="hidden rounded border px-1.5 text-xs md:inline">
-                ⌘K
+                {shortcut}
               </kbd>
             </button>
             <Link

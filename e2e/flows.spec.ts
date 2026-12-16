@@ -277,6 +277,10 @@ async function openPalette(page: Page) {
 
 test("global search finds a bill and jumps to a page", async ({ page }) => {
   await page.goto("/en/dashboard");
+  // Chromium on Linux: the hint says Ctrl, not the Apple key.
+  await expect(page.getByRole("button", { name: "Search" })).toContainText(
+    "Ctrl K",
+  );
   const box = await openPalette(page);
   await box.fill("electri");
   await expect(

@@ -15,7 +15,12 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useRouter } from "@/i18n/navigation";
 import { underlying } from "@/lib/investments/exposure";
 import { formatMoney } from "@/lib/money";
-import { matchesQuery, MIN_SEARCH_LENGTH } from "@/lib/search";
+import {
+  groupRuns,
+  matchesQuery,
+  MIN_SEARCH_LENGTH,
+  transactionHref,
+} from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { search } from "@/server/actions/search";
 import type { SearchResults } from "@/server/services/search";
@@ -27,6 +32,8 @@ interface Item {
   hint?: string;
   href: string;
   icon: typeof Receipt;
+  /** Result of an earlier query, kept on screen until the new one arrives. */
+  stale?: boolean;
 }
 
 // Label keys live under the "Search" messages namespace.
@@ -83,7 +90,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   const locale = useLocale();
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // The highlight follows the item, not its position, so results arriving
+  // (and shifting the list) do not move it to a different row.
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [found, setFound] = useState<{ q: string; data: SearchResults } | null>(
     null,
   );
@@ -111,7 +120,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   }, [q, searching]);
 
   const loading = searching && found?.q !== q;
-  const data = searching && found?.q === q ? found.data : null;
+  // Keep the previous results (dimmed) while the next ones load: clearing them
+  // on every keystroke made the list flash.
+  const data = searching ? (found?.data ?? null) : null;
 
   const items = useMemo<Item[]>(() => {
     const commands: Item[] = COMMANDS.filter((c) =>
@@ -124,47 +135,60 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       icon: ("icon" in c ? c.icon : FileText) as Item["icon"],
     }));
     if (!data) return commands;
+    // While the next results load, keep only the old ones that still match
+    // what is typed now: Enter must never land on a row the text excludes.
+    const keep = (...text: string[]) =>
+      !loading || matchesQuery(text.join(" "), q);
     const results: Item[] = [
-      ...data.transactions.map((r) => ({
-        id: `tx-${r.id}`,
-        group: t("transactionsGroup"),
-        label: r.description || "—",
-        hint: `${r.date} · ${formatMoney(r.amount, r.currency, locale)}`,
-        // Empty from/to = all time; the typed text keeps the list on the match.
-        href: `/transactions?q=${encodeURIComponent(q)}&from=&to=`,
-        icon: Receipt,
-      })),
-      ...data.bills.map((r) => ({
-        id: `bill-${r.id}`,
-        group: t("billsGroup"),
-        label: r.name,
-        href: "/bills/manage",
-        icon: CalendarClock,
-      })),
-      ...data.instruments.map((r) => ({
-        id: `ins-${r.id}`,
-        group: t("instrumentsGroup"),
-        label: r.symbol,
-        hint: r.name,
-        // The asset page 404s without a position (and keys CEDEARs by their
-        // underlying), so sold-out instruments go to their settings instead.
-        href: r.held
-          ? `/investments/asset?s=${encodeURIComponent(underlying(r.symbol))}`
-          : "/settings/instruments",
-        icon: LineChart,
-      })),
+      ...data.transactions
+        .filter((r) => keep(r.description))
+        .map((r) => ({
+          id: `tx-${r.id}`,
+          group: t("transactionsGroup"),
+          label: r.description || "—",
+          hint: `${r.date} · ${formatMoney(r.amount, r.currency, locale)}`,
+          href: transactionHref(r.date, r.description),
+          icon: Receipt,
+          stale: loading,
+        })),
+      ...data.bills
+        .filter((r) => keep(r.name))
+        .map((r) => ({
+          id: `bill-${r.id}`,
+          group: t("billsGroup"),
+          label: r.name,
+          href: "/bills/manage",
+          icon: CalendarClock,
+          stale: loading,
+        })),
+      ...data.instruments
+        .filter((r) => keep(r.symbol, r.name))
+        .map((r) => ({
+          id: `ins-${r.id}`,
+          group: t("instrumentsGroup"),
+          label: r.symbol,
+          hint: r.name,
+          // The asset page 404s without a position (and keys CEDEARs by their
+          // underlying), so sold-out instruments go to their settings instead.
+          href: r.held
+            ? `/investments/asset?s=${encodeURIComponent(underlying(r.symbol))}`
+            : "/settings/instruments",
+          icon: LineChart,
+          stale: loading,
+        })),
     ];
     return [...results, ...commands];
-  }, [data, q, t, locale]);
+  }, [data, q, loading, t, locale]);
 
-  const current = Math.min(active, Math.max(items.length - 1, 0));
-  const activeId = items[current]?.id;
+  const foundAt = items.findIndex((i) => i.id === activeId);
+  const current = foundAt >= 0 ? foundAt : 0;
+  const currentId = items[current]?.id;
   // aria-activedescendant does not scroll: keep the highlight in view.
   useEffect(() => {
-    if (activeId) {
-      document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+    if (currentId) {
+      document.getElementById(currentId)?.scrollIntoView({ block: "nearest" });
     }
-  }, [activeId]);
+  }, [currentId]);
   const go = (item: Item | undefined) => {
     if (!item) return;
     onDone();
@@ -175,7 +199,8 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
-      setActive((current + step + items.length) % Math.max(items.length, 1));
+      const next = (current + step + items.length) % Math.max(items.length, 1);
+      setActiveId(items[next]?.id ?? null);
     } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
       e.preventDefault();
       go(items[current]);
@@ -192,11 +217,11 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
           role="combobox"
           aria-expanded
           aria-controls="palette-list"
-          aria-activedescendant={items[current]?.id}
+          aria-activedescendant={currentId}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setActive(0);
+            setActiveId(null);
           }}
           placeholder={t("placeholder")}
           className="h-12 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -208,34 +233,43 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         aria-label={t("title")}
         className="max-h-80 overflow-y-auto p-1"
       >
-        {items.map((item, i) => (
-          <li key={item.id} role="presentation">
-            {(i === 0 || items[i - 1].group !== item.group) && (
-              <p className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                {item.group}
-              </p>
-            )}
-            <button
-              type="button"
-              id={item.id}
-              role="option"
-              aria-selected={i === current}
-              tabIndex={-1}
-              onMouseMove={() => setActive(i)}
-              onClick={() => go(item)}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm",
-                i === current && "bg-accent",
-              )}
+        {groupRuns(items).map((run, g) => (
+          <li
+            key={`${g}-${run.group}`}
+            role="group"
+            aria-labelledby={`palette-group-${g}`}
+          >
+            <p
+              id={`palette-group-${g}`}
+              className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground"
             >
-              <item.icon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.hint && (
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                  {item.hint}
-                </span>
-              )}
-            </button>
+              {run.group}
+            </p>
+            {run.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                id={item.id}
+                role="option"
+                aria-selected={item.id === currentId}
+                tabIndex={-1}
+                onMouseMove={() => setActiveId(item.id)}
+                onClick={() => go(item)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm",
+                  item.id === currentId && "bg-accent",
+                  item.stale && "opacity-60",
+                )}
+              >
+                <item.icon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.hint && (
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {item.hint}
+                  </span>
+                )}
+              </button>
+            ))}
           </li>
         ))}
         {items.length === 0 && !loading && (
