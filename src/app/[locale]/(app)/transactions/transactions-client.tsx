@@ -71,7 +71,7 @@ export function TransactionsClient({
   const t = useTranslations("Transactions");
   const [mode, setMode] = useState<Mode | null>(null);
   const [pending, start] = useTransition();
-  useOpenOnNewFlag(autoOpenAdd, "/transactions", () => {
+  useOpenOnNewFlag(autoOpenAdd ? "1" : undefined, () => {
     if (accounts.length > 0) setMode({ kind: "add" });
   });
 

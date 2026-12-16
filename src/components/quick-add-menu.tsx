@@ -1,24 +1,51 @@
 "use client";
 
-import { LineChart, Plus, Receipt } from "lucide-react";
+import { Coins, LineChart, Plus, Receipt, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-// Phone-only floating button. It opens a two-option menu instead of going
-// straight to one form: both kinds of entry are used a lot on a phone.
-const OPTIONS = [
-  { key: "quickAddTransaction", href: "/transactions?new=1", icon: Receipt },
-  {
-    key: "quickAddInvestment",
-    href: "/investments/transactions?new=1",
-    icon: LineChart,
-  },
-] as const;
+interface Target {
+  key: "quickAddTransaction" | "quickAddInvestment" | "quickAddDeposit";
+  href: string;
+  icon: LucideIcon;
+}
+
+const TRANSACTION: Target = {
+  key: "quickAddTransaction",
+  href: "/transactions?new=1",
+  icon: Receipt,
+};
+const INVESTMENT: Target = {
+  key: "quickAddInvestment",
+  href: "/investments/transactions?new=1",
+  icon: LineChart,
+};
+const DEPOSIT: Target = {
+  key: "quickAddDeposit",
+  href: "/crypto?new=deposit",
+  icon: Coins,
+};
+
+// Where the intent is obvious the button goes straight to that form and says
+// so in its label; everywhere else it is a round "+" that opens a menu.
+function directTarget(pathname: string): Target | null {
+  const inside = (p: string) => pathname === p || pathname.startsWith(p + "/");
+  if (inside("/transactions")) return TRANSACTION;
+  if (inside("/investments")) return INVESTMENT;
+  // /crypto/earn has its own deposits, so it keeps the menu.
+  if (pathname === "/crypto") return DEPOSIT;
+  return null;
+}
+
+const BUTTON =
+  "flex h-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95";
 
 export function QuickAddMenu() {
   const t = useTranslations("Nav");
+  const pathname = usePathname();
+  const direct = directTarget(pathname);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -47,22 +74,33 @@ export function QuickAddMenu() {
       ref={rootRef}
       className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex flex-col-reverse items-end gap-2 md:hidden"
     >
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-expanded={open}
-        aria-label={t("quickAdd")}
-        title={t("quickAdd")}
-        onClick={() => setOpen((o) => !o)}
-        className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95"
-      >
-        <Plus
-          className={cn("size-6 transition-transform", open && "rotate-45")}
-        />
-      </button>
-      {open && (
+      {direct ? (
+        <Link
+          href={direct.href}
+          aria-label={t(direct.key)}
+          className={cn(BUTTON, "gap-2 pr-5 pl-4 text-sm font-medium")}
+        >
+          <Plus className="size-5" />
+          {t(direct.key)}
+        </Link>
+      ) : (
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={open}
+          aria-label={t("quickAdd")}
+          title={t("quickAdd")}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(BUTTON, "w-14")}
+        >
+          <Plus
+            className={cn("size-6 transition-transform", open && "rotate-45")}
+          />
+        </button>
+      )}
+      {!direct && open && (
         <div className="w-56 rounded-xl border bg-background p-1 shadow-lg dark:bg-neutral-950">
-          {OPTIONS.map((o) => (
+          {[TRANSACTION, INVESTMENT, DEPOSIT].map((o) => (
             <Link
               key={o.key}
               href={o.href}

@@ -243,3 +243,23 @@ test("phone quick-add menu opens the investment form", async ({ page }) => {
   ).toBeVisible();
   await expect(page).not.toHaveURL(/new=1/);
 });
+
+test("phone quick-add goes straight to the form where the intent is clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto("/en/transactions");
+  await page.getByRole("link", { name: "Transaction", exact: true }).click();
+  await expect(page.getByLabel(/^Amount/)).toBeVisible();
+
+  // Crypto: a deposit, so the type starts as deposit and not buy.
+  await page.goto("/en/crypto");
+  await page.getByRole("link", { name: "Crypto deposit" }).click();
+  await expect(page.getByLabel("Type")).toHaveValue("deposit");
+  await expect(page).not.toHaveURL(/new=/);
+
+  // Crypto earn has its own deposits: it keeps the menu.
+  await page.goto("/en/crypto/earn");
+  await expect(page.getByRole("button", { name: "Quick add" })).toBeVisible();
+});

@@ -83,6 +83,7 @@ export default async function CryptoPage({
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">{t("movements")}</h2>
         <InvestmentTxnsClient
+          newFlag={one(sp.new)}
           locale={locale}
           rows={rows}
           accounts={accounts

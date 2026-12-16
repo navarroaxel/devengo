@@ -88,7 +88,7 @@ export default async function InvestmentTxnsPage({
       </form>
 
       <InvestmentTxnsClient
-        autoOpenAdd={one(sp.new) === "1"}
+        newFlag={one(sp.new)}
         locale={locale}
         rows={rows}
         accounts={accounts
