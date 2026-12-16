@@ -158,7 +158,15 @@ export async function saveInvestmentTxnRow(
       const removed = await db
         .delete(investmentTxn)
         .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)))
-        .returning({ id: investmentTxn.id });
+        .returning({ id: investmentTxn.id })
+        .catch(async (e) => {
+          // Otherwise a retry from the still-open form would store the sale a
+          // second time next to this replacement.
+          await discardSale(userId, row.id).catch(() =>
+            discardSale(userId, row.id),
+          );
+          throw e;
+        });
       if (!removed.length) {
         // Another move already took this sale: keep only that one.
         await discardSale(userId, row.id);
@@ -173,9 +181,10 @@ export async function saveInvestmentTxnRow(
       }
       return "saved";
     }
+    const stamp = new Date();
     await db
       .update(investmentTxn)
-      .set({ ...values, updatedAt: new Date() })
+      .set({ ...values, updatedAt: stamp })
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
     if (old && v.type === "sell" && v.instrumentId) {
       // Same position (more units, another date): put the old row back if it
@@ -197,7 +206,13 @@ export async function saveInvestmentTxnRow(
             updatedAt: old.updatedAt,
           })
           .where(
-            and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)),
+            and(
+              eq(investmentTxn.id, id),
+              eq(investmentTxn.userId, userId),
+              // Only if nobody edited it since: a later edit that already
+              // succeeded must not be overwritten by this undo.
+              eq(investmentTxn.updatedAt, stamp),
+            ),
           );
       };
       if (
