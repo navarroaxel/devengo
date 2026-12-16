@@ -312,3 +312,87 @@ test("global search actions open the investment and crypto deposit forms", async
     "deposit",
   );
 });
+
+test("holdings: close a position at the last price, warned when it is old", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const seed = async (symbol: string, daysOld: number) => {
+      const [ins] = await query<{ id: string }>(
+        `insert into instrument(user_id,symbol,name,type,currency,market) values($1,$2,'E2E','stock','ARS','BYMA') returning id`,
+        [user.id, symbol],
+      );
+      await query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,'2026-01-05','buy',10,100,0,-1000,'ARS')`,
+        [user.id, user.accountId, ins.id],
+      );
+      await query(
+        `insert into price(instrument_id,date,close,currency,source) values($1,(now() at time zone 'America/Argentina/Buenos_Aires')::date - $2::int,150,'ARS','e2e')`,
+        [ins.id, daysOld],
+      );
+    };
+    await seed("E2EFRESH", 0);
+    await seed("E2EOLD", 30);
+
+    await page.goto("/en/investments");
+    const dialog = page.getByRole("dialog");
+
+    // Fresh price: the shortcut fills it, no warning, and the sale closes the row.
+    const fresh = page.getByRole("row", { name: /E2EFRESH/ });
+    // Each cross names its own position, and both icon buttons show the hand.
+    const cross = fresh.getByRole("button", {
+      name: "Close E2EFRESH position",
+    });
+    await expect(cross).toHaveCSS("cursor", "pointer");
+    await expect(
+      fresh.getByRole("button", { name: "More actions for E2EFRESH" }),
+    ).toHaveCSS("cursor", "pointer");
+    await cross.click();
+    await expect(dialog.getByText(/may not match the market/)).toHaveCount(0);
+
+    // Selling more than held is announced and tied to the field.
+    await dialog.getByLabel("Quantity").fill("99");
+    await dialog.getByRole("button", { name: /Use last price/ }).click();
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toContainText("up to 10");
+    await expect(dialog.getByLabel("Quantity")).toHaveAccessibleDescription(
+      /up to 10/,
+    );
+    // Padded quantity previews instead of crashing; "150." is flagged, not sent.
+    await dialog.getByLabel("Quantity").fill(" 3 ");
+    await dialog.getByLabel(/^Price/).fill("150");
+    await expect(dialog.getByText(/Cash effect/)).toContainText("450");
+    await dialog.getByLabel(/^Price/).fill("150.");
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(dialog.getByLabel(/^Price/)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await dialog.getByRole("button", { name: /Whole position/ }).click();
+    await dialog.getByRole("button", { name: /Use last price/ }).click();
+    // No padding zeros from the 8-decimal stored price.
+    await expect(dialog.getByLabel(/^Price/)).toHaveValue("150");
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("row", { name: /E2EFRESH/ })).toHaveCount(0);
+    const [sale] = await query<{ q: string; a: string }>(
+      `select quantity::text q, amount::text a from investment_txn where user_id=$1 and type='sell'`,
+      [user.id],
+    );
+    expect(sale).toEqual({ q: "10.00000000", a: "1500.00000000" });
+
+    // Old price: still offered, with the warning.
+    await page
+      .getByRole("row", { name: /E2EOLD/ })
+      .getByRole("button", { name: "Close E2EOLD position" })
+      .click();
+    await expect(dialog.getByText(/may not match the market/)).toBeVisible();
+    await expect(dialog.getByLabel(/^Price/)).toHaveAccessibleDescription(
+      /may not match the market/,
+    );
+  } finally {
+    await user.cleanup();
+  }
+});

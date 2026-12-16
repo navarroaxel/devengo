@@ -75,7 +75,7 @@ export function HoldingRow({
   return (
     <>
       <tr
-        className="cursor-pointer border-b transition-colors even:bg-muted/40 hover:bg-muted/60 [&>td]:px-2"
+        className="group cursor-pointer border-b transition-colors even:bg-muted/40 hover:bg-muted/60 [&>td]:px-2"
         onClick={() => setOpen((o) => !o)}
       >
         <td className="w-6 py-1">
