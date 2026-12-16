@@ -84,7 +84,8 @@ export function TransactionsClient({
     // Drop the flag so a refresh or a later tap on the button reopens cleanly.
     const q = new URLSearchParams(window.location.search);
     q.delete("new");
-    router.replace(`/transactions${q.size ? `?${q}` : ""}`);
+    const rest = q.toString();
+    router.replace(`/transactions${rest ? `?${rest}` : ""}`);
   }, [autoOpenAdd, router]);
 
   const catById = new Map(categories.map((c) => [c.id, c.name]));

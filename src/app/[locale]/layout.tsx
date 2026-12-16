@@ -11,11 +11,10 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export const viewport: Viewport = {
-  themeColor: "#2563eb",
-  // Lets the installed app draw under the notch; the bottom nav pads for it.
-  viewportFit: "cover",
-};
+// No viewportFit: "cover". It would draw under the side and top cutouts too,
+// and only the bottom edge handles the safe area. Without it the browser keeps
+// the page inside the safe area on its own.
+export const viewport: Viewport = { themeColor: "#2563eb" };
 
 export async function generateMetadata({
   params,
