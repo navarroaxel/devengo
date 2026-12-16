@@ -135,7 +135,14 @@ export async function saveInvestmentTxnRow(
       // that held. The id changes; creation time is kept.
       const [row] = await db
         .insert(investmentTxn)
-        .values({ ...values, userId, createdAt: old.createdAt })
+        // The external reference is unique per user, so it is handed over only
+        // after the old row is gone (below); the import batch moves right away.
+        .values({
+          ...values,
+          userId,
+          createdAt: old.createdAt,
+          importBatchId: old.importBatchId,
+        })
         .returning({ id: investmentTxn.id });
       if (
         await guardSale(
@@ -148,7 +155,22 @@ export async function saveInvestmentTxnRow(
         )
       )
         return "oversold";
-      await discardSale(userId, id);
+      const removed = await db
+        .delete(investmentTxn)
+        .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)))
+        .returning({ id: investmentTxn.id });
+      if (!removed.length) {
+        // Another move already took this sale: keep only that one.
+        await discardSale(userId, row.id);
+        return "failed";
+      }
+      if (old.externalRef) {
+        // Keeps a re-import of the same statement from duplicating the sale.
+        await db
+          .update(investmentTxn)
+          .set({ externalRef: old.externalRef })
+          .where(eq(investmentTxn.id, row.id));
+      }
       return "saved";
     }
     await db

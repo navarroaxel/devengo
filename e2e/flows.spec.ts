@@ -539,6 +539,15 @@ test("moving a sale to another instrument keeps the original until it fits", asy
       if (sold) await add("sell", sold);
     };
     await seed("E2EFROM", 10, 7);
+    // The sale came from an import: its dedupe key and batch must survive a move.
+    const [batch] = await query<{ id: string }>(
+      `insert into import_batch(user_id,source,filename,rows_total) values($1,'xtb','e2e.csv',1) returning id`,
+      [user.id],
+    );
+    await query(
+      `update investment_txn set external_ref='e2e-ref-1', import_batch_id=$2 where user_id=$1 and type='sell'`,
+      [user.id, batch.id],
+    );
     await seed("E2EFULL", 1, 0);
     await seed("E2EROOM", 10, 0);
     const sells = async () =>
@@ -568,6 +577,11 @@ test("moving a sale to another instrument keeps the original until it fits", asy
     await move("E2EROOM");
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     expect(await sells()).toEqual([{ s: "E2EROOM", q: "7.00000000" }]);
+    const meta = await query<{ ref: string; batch: string }>(
+      `select external_ref ref, import_batch_id::text batch from investment_txn where user_id=$1 and type='sell'`,
+      [user.id],
+    );
+    expect(meta).toEqual([{ ref: "e2e-ref-1", batch: batch.id }]);
   } finally {
     await user.cleanup();
   }
