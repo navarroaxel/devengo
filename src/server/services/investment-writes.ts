@@ -66,16 +66,27 @@ async function findOrInsert(
   values: Omit<InstrumentValues, "symbol">,
 ) {
   const db = getDb();
-  const [found] = await db
-    .select(optionColumns)
-    .from(instrument)
-    .where(and(eq(instrument.userId, userId), eq(instrument.symbol, symbol)));
+  const find = async () =>
+    (
+      await db
+        .select(optionColumns)
+        .from(instrument)
+        .where(
+          and(eq(instrument.userId, userId), eq(instrument.symbol, symbol)),
+        )
+    )[0];
+  const found = await find();
   if (found) return { ...found, created: false };
+  // Two requests for the same ticker can both miss the lookup; the loser's
+  // insert is a no-op and it takes the winner's row.
   const [created] = await db
     .insert(instrument)
     .values({ ...values, symbol, userId })
+    .onConflictDoNothing()
     .returning(optionColumns);
-  return { ...created, created: true };
+  return created
+    ? { ...created, created: true }
+    : { ...(await find()), created: false };
 }
 
 /**

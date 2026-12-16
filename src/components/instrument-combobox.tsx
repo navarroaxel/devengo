@@ -48,6 +48,15 @@ export function InstrumentCombobox({
   const [typed, setTyped] = useState("");
   const [creating, setCreating] = useState(false);
   const selected = instruments.find((i) => i.id === value) ?? null;
+  const create = async () => {
+    if (!onCreate || creating) return;
+    setCreating(true);
+    try {
+      await onCreate.run(typed.trim());
+    } finally {
+      setCreating(false);
+    }
+  };
   return (
     <Combobox.Root
       items={instruments}
@@ -74,8 +83,16 @@ export function InstrumentCombobox({
           if (
             e.key === "Enter" &&
             e.currentTarget.value !== (selected?.symbol ?? "")
-          )
+          ) {
             e.preventDefault();
+            // With nothing to pick, Enter is the keyboard way to create.
+            if (
+              onCreate &&
+              typed.trim() &&
+              !instruments.some((i) => matchesInstrument(i, typed))
+            )
+              void create();
+          }
         }}
         // Typing replaces the current pick instead of appending to it.
         onFocus={(e) => e.currentTarget.select()}
@@ -90,16 +107,11 @@ export function InstrumentCombobox({
                   type="button"
                   disabled={creating}
                   className="mt-1 block w-full cursor-pointer rounded-md px-1.5 py-1.5 text-left text-sm font-medium text-foreground hover:bg-accent disabled:cursor-default disabled:opacity-50"
-                  // Mouse down, not click: the popup closes on blur before a click lands.
-                  onMouseDown={async (e) => {
-                    e.preventDefault();
-                    setCreating(true);
-                    try {
-                      await onCreate.run(typed.trim());
-                    } finally {
-                      setCreating(false);
-                    }
-                  }}
+                  // Keep the input focused so the popup doesn't close on blur
+                  // before the click lands; the action itself is the click, so
+                  // keyboard and assistive-technology activation work too.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => void create()}
                 >
                   {onCreate.label(typed.trim())}
                 </button>
