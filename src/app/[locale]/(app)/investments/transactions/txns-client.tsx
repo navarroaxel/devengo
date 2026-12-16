@@ -283,7 +283,13 @@ function TxnForm({
       ...values,
       instrumentId: instrumentFor(values.type, values.instrumentId),
     });
-    toast(r.ok ? t("saved") : t("saveFailed"));
+    toast(
+      r.ok
+        ? t("saved")
+        : "reason" in r
+          ? t("saleExceedsHeld")
+          : t("saveFailed"),
+    );
     if (r.ok) onDone();
   });
   const errs = form.formState.errors;

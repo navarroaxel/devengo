@@ -396,3 +396,59 @@ test("holdings: close a position at the last price, warned when it is old", asyn
     await user.cleanup();
   }
 });
+
+test("a sale the position can't cover is not kept", async ({ page }) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const [ins] = await query<{ id: string }>(
+      `insert into instrument(user_id,symbol,name,type,currency,market) values($1,'E2ESELL','E2E','stock','ARS','BYMA') returning id`,
+      [user.id],
+    );
+    const add = (type: string, qty: number) =>
+      query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,'2026-01-05',$4,$5,100,0,$6,'ARS')`,
+        [
+          user.id,
+          user.accountId,
+          ins.id,
+          type,
+          qty,
+          qty * 100 * (type === "buy" ? -1 : 1),
+        ],
+      );
+    await add("buy", 10);
+    // The sale another tab stored first: 7 of the 10.
+    await add("sell", 7);
+    const sells = async () =>
+      (
+        await query<{ q: string }>(
+          `select quantity::text q from investment_txn where user_id=$1 and type='sell' order by quantity`,
+          [user.id],
+        )
+      ).map((r) => r.q);
+
+    const sell = async (qty: string) => {
+      await page.goto("/en/investments/transactions?new=1");
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Type").selectOption("sell");
+      await dialog.getByPlaceholder(/^Search/).fill("E2ESELL");
+      // The list is portalled out of the dialog.
+      await page.getByRole("option", { name: /E2ESELL/ }).click();
+      await dialog.getByLabel("Quantity").fill(qty);
+      await dialog.getByLabel(/^Price/).fill("100");
+      await dialog.getByRole("button", { name: "Save" }).click();
+    };
+
+    // 7 more would sell 14 of 10: refused, and nothing is left behind.
+    await sell("7");
+    await expect(page.getByText(/you hold less than that now/)).toBeVisible();
+    expect(await sells()).toEqual(["7.00000000"]);
+
+    // What is really left (3) still sells.
+    await sell("3");
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    expect(await sells()).toEqual(["3.00000000", "7.00000000"]);
+  } finally {
+    await user.cleanup();
+  }
+});

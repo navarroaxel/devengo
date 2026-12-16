@@ -80,7 +80,9 @@ export async function saveInvestmentTxn(id: string | null, input: unknown) {
   if (!parsed.success) return { ok: false as const };
   try {
     const saved = await saveInvestmentTxnRow(session.user.id, id, parsed.data);
-    if (!saved) return { ok: false as const };
+    if (saved === "oversold")
+      return { ok: false as const, reason: "oversold" as const };
+    if (saved === "failed") return { ok: false as const };
   } catch {
     return { ok: false as const };
   }
