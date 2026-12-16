@@ -847,7 +847,7 @@
     "goalLabel": "Objetivo",
     "save": "Guardar",
     "goalSaved": "Objetivo guardado",
-    "goalCurrent": "Hoy {value} de renta variable frente a renta fija",
+    "goalCurrent": "Hoy {value} en renta variable",
     "goalTarget": "objetivo {value}",
     "goalMissing": "faltan {amount} para llegar",
     "goalReached": "{amount} por encima del objetivo",
