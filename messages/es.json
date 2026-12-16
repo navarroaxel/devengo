@@ -357,7 +357,7 @@
     "searchInstrument": "Buscar por ticker o nombre",
     "sell": "Vender",
     "buy": "Comprar",
-    "closePosition": "Cerrar posición",
+    "closePosition": "Cerrar posición de {symbol}",
     "actions": "Acciones",
     "moreActions": "Más acciones de {symbol}",
     "buyMore": "Comprar más",

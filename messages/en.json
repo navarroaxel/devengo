@@ -357,7 +357,7 @@
     "searchInstrument": "Search by symbol or name",
     "sell": "Sell",
     "buy": "Buy",
-    "closePosition": "Close position",
+    "closePosition": "Close {symbol} position",
     "actions": "Actions",
     "moreActions": "More actions for {symbol}",
     "buyMore": "Buy more",

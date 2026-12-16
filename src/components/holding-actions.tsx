@@ -4,7 +4,7 @@ import { Menu } from "@base-ui/react/menu";
 import Decimal from "decimal.js";
 import { EllipsisVerticalIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AmountInput } from "@/components/amount-input";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import { saveInvestmentTxn } from "@/server/actions/investments";
 type Mode = "close" | "sell" | "buy";
 
 const itemClass =
-  "flex cursor-default items-center rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground";
+  "flex cursor-pointer items-center rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground";
 
 /**
  * Actions of a holdings row, like a broker's positions table: a red cross to
@@ -73,6 +73,8 @@ export function HoldingActions({
   const [fund, setFund] = useState(true);
   const [tried, setTried] = useState(false);
   const [pending, start] = useTransition();
+  const quantityErrorId = useId();
+  const staleId = useId();
 
   const show = (m: Mode) => {
     setDate(businessToday());
@@ -93,6 +95,8 @@ export function HoldingActions({
   }).format(held as `${number}`);
   const quantityOk = buying ? validQuantity(quantity) : canSell(quantity, held);
   const priceOk = Number(price) > 0;
+  const quantityError = tried && !quantityOk && !buying;
+  const staleNote = Boolean(lastPrice && priceStale && priceDate);
   const cash =
     quantityOk && priceOk
       ? cashAmount({ type: buying ? "buy" : "sell", quantity, price }, divisor)
@@ -132,8 +136,8 @@ export function HoldingActions({
           size="icon-xs"
           variant="ghost"
           className="text-red-600 hover:text-red-600 max-md:size-9 dark:text-red-400 dark:hover:text-red-400"
-          aria-label={t("closePosition")}
-          title={t("closePosition")}
+          aria-label={t("closePosition", { symbol })}
+          title={t("closePosition", { symbol })}
           onClick={() => show("close")}
         >
           <XIcon />
@@ -147,6 +151,7 @@ export function HoldingActions({
               variant="ghost"
               className="max-md:size-9"
               aria-label={t("moreActions", { symbol })}
+              title={t("moreActions", { symbol })}
             />
           }
         >
@@ -215,6 +220,7 @@ export function HoldingActions({
                   inputMode="decimal"
                   autoComplete="off"
                   aria-invalid={tried && !quantityOk}
+                  aria-describedby={quantityError ? quantityErrorId : undefined}
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
@@ -230,6 +236,7 @@ export function HoldingActions({
                   value={price}
                   onValueChange={setPrice}
                   aria-invalid={tried && !priceOk}
+                  aria-describedby={staleNote ? staleId : undefined}
                 />
               </label>
             </div>
@@ -259,8 +266,11 @@ export function HoldingActions({
                 </button>
               )}
             </div>
-            {lastPrice && priceStale && priceDate && (
-              <p className="text-xs text-amber-600 dark:text-amber-500">
+            {staleNote && priceDate && (
+              <p
+                id={staleId}
+                className="text-xs text-amber-600 dark:text-amber-500"
+              >
                 ⚠{" "}
                 {t("stalePrice", {
                   date: new Intl.DateTimeFormat(locale, {
@@ -270,8 +280,12 @@ export function HoldingActions({
                 })}
               </p>
             )}
-            {tried && !quantityOk && !buying && (
-              <p className="text-sm text-destructive">
+            {quantityError && (
+              <p
+                id={quantityErrorId}
+                role="alert"
+                className="text-sm text-destructive"
+              >
                 {t("sellTooMuch", { quantity: heldLabel })}
               </p>
             )}

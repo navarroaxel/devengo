@@ -340,8 +340,26 @@ test("holdings: close a position at the last price, warned when it is old", asyn
 
     // Fresh price: the shortcut fills it, no warning, and the sale closes the row.
     const fresh = page.getByRole("row", { name: /E2EFRESH/ });
-    await fresh.getByRole("button", { name: "Close position" }).click();
+    // Each cross names its own position, and both icon buttons show the hand.
+    const cross = fresh.getByRole("button", {
+      name: "Close E2EFRESH position",
+    });
+    await expect(cross).toHaveCSS("cursor", "pointer");
+    await expect(
+      fresh.getByRole("button", { name: "More actions for E2EFRESH" }),
+    ).toHaveCSS("cursor", "pointer");
+    await cross.click();
     await expect(dialog.getByText(/may not match the market/)).toHaveCount(0);
+
+    // Selling more than held is announced and tied to the field.
+    await dialog.getByLabel("Quantity").fill("99");
+    await dialog.getByRole("button", { name: /Use last price/ }).click();
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toContainText("up to 10");
+    await expect(dialog.getByLabel("Quantity")).toHaveAccessibleDescription(
+      /up to 10/,
+    );
+    await dialog.getByRole("button", { name: /Whole position/ }).click();
     await dialog.getByRole("button", { name: /Use last price/ }).click();
     // No padding zeros from the 8-decimal stored price.
     await expect(dialog.getByLabel(/^Price/)).toHaveValue("150");
@@ -358,9 +376,12 @@ test("holdings: close a position at the last price, warned when it is old", asyn
     // Old price: still offered, with the warning.
     await page
       .getByRole("row", { name: /E2EOLD/ })
-      .getByRole("button", { name: "Close position" })
+      .getByRole("button", { name: "Close E2EOLD position" })
       .click();
     await expect(dialog.getByText(/may not match the market/)).toBeVisible();
+    await expect(dialog.getByLabel(/^Price/)).toHaveAccessibleDescription(
+      /may not match the market/,
+    );
   } finally {
     await user.cleanup();
   }
