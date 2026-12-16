@@ -27,14 +27,12 @@ import {
   type AccountInput,
 } from "@/lib/schemas/account";
 import { deleteAccount, saveAccount } from "@/server/actions/accounts";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row extends Omit<AccountInput, "institution"> {
   id: string;
   institution: string | null;
 }
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function AccountsManager({
   accounts,
@@ -164,21 +162,21 @@ function AccountForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("type")}
-        <select className={selectClass} {...form.register("type")}>
+        <NativeSelect size="sm" {...form.register("type")}>
           {ACCOUNT_TYPES.map((x) => (
             <option key={x} value={x}>
               {t(`types.${x}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("currency")}
-        <select className={selectClass} {...form.register("currency")}>
+        <NativeSelect size="sm" {...form.register("currency")}>
           {currencies.map((c) => (
             <option key={c}>{c}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("institution")}

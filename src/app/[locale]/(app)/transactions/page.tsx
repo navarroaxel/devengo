@@ -12,9 +12,7 @@ import {
   totalsByCurrency,
 } from "@/server/services/transactions";
 import { TransactionsClient } from "./transactions-client";
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export default async function TransactionsPage({
   params,
@@ -83,10 +81,10 @@ export default async function TransactionsPage({
           defaultValue={filters.to ?? ""}
           aria-label={t("to")}
         />
-        <select
+        <NativeSelect
+          size="sm"
           name="accountId"
           defaultValue={filters.accountId ?? ""}
-          className={selectClass}
           aria-label={t("account")}
         >
           <option value="">{t("allAccounts")}</option>
@@ -95,11 +93,11 @@ export default async function TransactionsPage({
               {a.name}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          size="sm"
           name="categoryId"
           defaultValue={filters.categoryId ?? ""}
-          className={selectClass}
           aria-label={t("category")}
         >
           <option value="">{t("allCategories")}</option>
@@ -108,18 +106,18 @@ export default async function TransactionsPage({
               {catName(c)}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          size="sm"
           name="currency"
           defaultValue={filters.currency ?? ""}
-          className={selectClass}
           aria-label={t("currency")}
         >
           <option value="">{t("allCurrencies")}</option>
           {currencies.map((c) => (
             <option key={c}>{c}</option>
           ))}
-        </select>
+        </NativeSelect>
         <Input
           type="search"
           name="q"

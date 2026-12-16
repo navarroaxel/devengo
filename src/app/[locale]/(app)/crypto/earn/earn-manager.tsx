@@ -23,6 +23,7 @@ import {
   saveEarnDeposit,
   setEarnActive,
 } from "@/server/actions/earn";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row {
   id: string;
@@ -41,8 +42,6 @@ interface Row {
   isActive: boolean;
 }
 
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 const trim = (v: string) =>
   v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v;
 
@@ -267,23 +266,23 @@ function EarnForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           {t("account")}
-          <select className={selectClass} {...form.register("accountId")}>
+          <NativeSelect size="sm" {...form.register("accountId")}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("asset")}
-          <select className={selectClass} {...form.register("instrumentId")}>
+          <NativeSelect size="sm" {...form.register("instrumentId")}>
             {instruments.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.symbol}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <div className="grid grid-cols-2 gap-2">

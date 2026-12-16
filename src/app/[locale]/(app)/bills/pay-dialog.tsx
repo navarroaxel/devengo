@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { businessToday } from "@/lib/dates";
 import { payOccurrence } from "@/server/actions/bills";
 import { AmountInput } from "@/components/amount-input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export interface PayTarget {
   id: string;
@@ -115,8 +116,7 @@ function PayForm({
           </label>
           <label className="flex flex-col gap-1 text-sm">
             {t("payFrom")}
-            <select
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-base"
+            <NativeSelect
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
@@ -125,7 +125,7 @@ function PayForm({
                   {a.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="flex flex-col gap-1 text-sm">
             {t("paidOn")}

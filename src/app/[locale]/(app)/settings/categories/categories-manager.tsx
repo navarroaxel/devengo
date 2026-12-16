@@ -27,13 +27,11 @@ import {
   loadDefaultCategories,
   saveCategory,
 } from "@/server/actions/categories";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row extends CategoryInput {
   id: string;
 }
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function CategoriesManager({
   categories,
@@ -189,15 +187,15 @@ function CategoryForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("kind")}
-        <select className={selectClass} {...form.register("kind")}>
+        <NativeSelect size="sm" {...form.register("kind")}>
           <option value="expense">{t("kinds.expense")}</option>
           <option value="income">{t("kinds.income")}</option>
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("parent")}
-        <select
-          className={selectClass}
+        <NativeSelect
+          size="sm"
           {...form.register("parentId", {
             setValueAs: (v) => (v === "" ? null : v),
           })}
@@ -210,7 +208,7 @@ function CategoryForm({
                 {locale === "es" ? p.nameEs : p.nameEn}
               </option>
             ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("color")}
