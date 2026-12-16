@@ -27,6 +27,8 @@ export interface Position {
 
 const ZERO = new Decimal(0);
 
+const dayRank = (t: PositionTxn) => (t.type === "sell" ? 1 : 0);
+
 /**
  * Weighted-average-cost position from an instrument's transactions in one
  * account. Buy fees add to cost; sell fees reduce proceeds. `divisor` is the
@@ -36,7 +38,12 @@ export function computePosition(
   txns: PositionTxn[],
   divisor: number,
 ): Position {
-  const sorted = [...txns].sort((a, b) => a.date.localeCompare(b.date));
+  // Same-day rows have no stored order, so fix one: a day's buys come before
+  // its sales. Otherwise the result would depend on the order the database
+  // happens to return them in.
+  const sorted = [...txns].sort(
+    (a, b) => a.date.localeCompare(b.date) || dayRank(a) - dayRank(b),
+  );
   let qty = ZERO;
   let cost = ZERO;
   let realized = ZERO;

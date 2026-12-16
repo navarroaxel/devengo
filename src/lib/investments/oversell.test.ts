@@ -36,6 +36,14 @@ describe("sellOversells", () => {
     expect(sellOversells(stored, sell("7"), 1)).toBe(true);
   });
 
+  it("does not depend on the order same-day rows come back in", () => {
+    const day = "2026-02-01";
+    const stored = [sell("7", day), buy("10", day)];
+    // Sale first or buy first, the second sale of 7 against 10 is refused.
+    expect(sellOversells(stored, sell("7", day), 1)).toBe(true);
+    expect(sellOversells([...stored].reverse(), sell("7", day), 1)).toBe(true);
+  });
+
   it("does not let more uncovered units through a position already short", () => {
     // 5 sold with nothing bought: another sale with nothing to cover it.
     expect(sellOversells([sell("5")], sell("1", "2026-03-01"), 1)).toBe(true);
