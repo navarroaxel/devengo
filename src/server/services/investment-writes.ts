@@ -1,6 +1,7 @@
 import "server-only";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
+import { sellOversells } from "@/lib/investments/oversell";
 import { cashAmount } from "@/lib/investments/amount";
 import type { InvestmentTxnInput } from "@/lib/schemas/investment";
 import { getDb } from "@/server/db";
@@ -66,7 +67,7 @@ export async function saveInvestmentTxnRow(
   userId: string,
   id: string | null,
   v: InvestmentTxnInput,
-): Promise<boolean> {
+): Promise<SaveResult> {
   const db = getDb();
   const [account] = await db
     .select({ currency: financeAccount.currency })
@@ -77,7 +78,7 @@ export async function saveInvestmentTxnRow(
         eq(financeAccount.userId, userId),
       ),
     );
-  if (!account) return false;
+  if (!account) return "failed";
 
   let currency = account.currency;
   let divisor = 1;
@@ -88,7 +89,7 @@ export async function saveInvestmentTxnRow(
       .where(
         and(eq(instrument.id, v.instrumentId), eq(instrument.userId, userId)),
       );
-    if (!inst) return false;
+    if (!inst) return "failed";
     currency = inst.currency;
     divisor = inst.priceDivisor;
   }
@@ -122,7 +123,31 @@ export async function saveInvestmentTxnRow(
       .set({ ...values, updatedAt: new Date() })
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
   } else {
-    await db.insert(investmentTxn).values({ ...values, userId });
+    const [row] = await db
+      .insert(investmentTxn)
+      .values({ ...values, userId })
+      .returning({ id: investmentTxn.id });
+    if (v.type === "sell" && v.instrumentId) {
+      try {
+        if (
+          await backOutIfOversold(
+            userId,
+            row.id,
+            v.accountId,
+            v.instrumentId,
+            divisor,
+          )
+        )
+          return "oversold";
+      } catch (e) {
+        // The sale is already stored. If it can't be validated it can't be
+        // trusted either, so take it back (twice) before reporting failure.
+        await discardSale(userId, row.id).catch(() =>
+          discardSale(userId, row.id),
+        );
+        throw e;
+      }
+    }
     if (v.type === "buy" && v.fundWithDeposit) {
       // Money came from outside the tracked accounts: deposit what the buy cost.
       await db.insert(investmentTxn).values({
@@ -137,8 +162,59 @@ export async function saveInvestmentTxnRow(
       });
     }
   }
+  return "saved";
+}
+
+export type SaveResult = "saved" | "failed" | "oversold";
+
+/**
+ * Checks a sale after inserting it and deletes it if it sold more than was
+ * held. The Neon HTTP driver has no interactive transactions, so checking
+ * first and inserting second would let two tabs both pass. Checking after
+ * the insert means that of two racing sales the later reader sees both and
+ * backs out; if both see both, both back out and the user retries. A sale
+ * can never stay stored that the position cannot cover. Not a transaction:
+ * if the check or the delete itself fails the sale is discarded on a retry,
+ * and only a database outage at that exact moment can leave it behind.
+ */
+async function backOutIfOversold(
+  userId: string,
+  id: string,
+  accountId: string,
+  instrumentId: string,
+  divisor: number,
+): Promise<boolean> {
+  const db = getDb();
+  const rows = await db
+    .select({
+      id: investmentTxn.id,
+      date: investmentTxn.date,
+      type: investmentTxn.type,
+      quantity: investmentTxn.quantity,
+      price: investmentTxn.price,
+      fees: investmentTxn.fees,
+      amount: investmentTxn.amount,
+    })
+    .from(investmentTxn)
+    .where(
+      and(
+        eq(investmentTxn.userId, userId),
+        eq(investmentTxn.accountId, accountId),
+        eq(investmentTxn.instrumentId, instrumentId),
+      ),
+    );
+  const sale = rows.find((r) => r.id === id);
+  if (!sale) return false;
+  const others = rows.filter((r) => r.id !== id);
+  if (!sellOversells(others, sale, divisor)) return false;
+  await discardSale(userId, id);
   return true;
 }
+
+const discardSale = (userId: string, id: string) =>
+  getDb()
+    .delete(investmentTxn)
+    .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
 
 export const deleteInvestmentTxnRow = (userId: string, id: string) =>
   getDb()

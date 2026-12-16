@@ -313,6 +313,7 @@
     "value": "Value",
     "unrealized": "Unrealized P&L",
     "oversold": "Sold more than bought: some purchases are missing.",
+    "saleExceedsHeld": "Not saved: you hold less than that now. Reload and check the quantity.",
     "noPrice": "No price",
     "pricesNote": "Prices are the latest close available. ⚠ marks prices older than 7 days.",
     "type": {

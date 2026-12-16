@@ -312,6 +312,7 @@
     "price": "Precio",
     "value": "Valor",
     "unrealized": "Resultado no realizado",
+    "saleExceedsHeld": "No se guardó: ahora tenés menos que eso. Recargá y revisá la cantidad.",
     "oversold": "Vendiste más de lo que compraste: faltan compras.",
     "noPrice": "Sin precio",
     "pricesNote": "Los precios son el último cierre disponible. ⚠ marca precios con más de 7 días.",
