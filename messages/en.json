@@ -848,9 +848,8 @@
     "save": "Save",
     "goalSaved": "Goal saved",
     "goalCurrent": "Now {value} in variable income",
-    "goalTarget": "goal {value}",
-    "goalMissing": "{amount} left to reach it",
-    "goalReached": "{amount} above the goal",
+    "goalMissing": "{amount} left to reach the {target} goal",
+    "goalReached": "{amount} above the {target} goal",
     "cryptoShare": "Crypto: {value} of crypto plus traditional assets"
   },
   "Performance": {

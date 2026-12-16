@@ -197,11 +197,10 @@ export async function Distribution({
         <p className="mt-2 text-sm text-muted-foreground">
           {tg("goalCurrent", { value: pctFmt(current) })}
           {target !== null &&
-            ` · ${tg("goalTarget", { value: pctFmt(new Decimal(target)) })} · ${
-              gap.gt(0)
-                ? tg("goalMissing", { amount: fmt(gap) })
-                : tg("goalReached", { amount: fmt(gap.abs()) })
-            }`}
+            ` · ${tg(gap.gt(0) ? "goalMissing" : "goalReached", {
+              amount: fmt(gap.abs()),
+              target: pctFmt(new Decimal(target)),
+            })}`}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           {tg("cryptoShare", { value: pctFmt(crypto) })}
