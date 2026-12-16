@@ -1,6 +1,7 @@
 import "server-only";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { underlying } from "@/lib/investments/exposure";
+import { heldAssetKeys } from "@/lib/investments/held-assets";
 import { escapeLike } from "@/lib/search";
 import { getDb } from "@/server/db";
 import {
@@ -70,7 +71,12 @@ export async function searchAll(
       )
       .limit(LIMIT),
   ]);
-  const held = instruments.length ? await heldAssets(userId) : new Set();
+  const held = instruments.length
+    ? await heldAssets(
+        userId,
+        instruments.map((i) => i.symbol),
+      )
+    : new Set<string>();
   return {
     transactions,
     bills,
@@ -81,19 +87,37 @@ export async function searchAll(
   };
 }
 
-/**
- * Asset-page keys (SPY covers SPY.AR) with a position left. Same arithmetic as
- * the lots: buys and in-kind interest in, sells out; the page 404s without one.
- */
-async function heldAssets(userId: string): Promise<Set<string>> {
+/** Positions of the listings behind these symbols, computed like the holdings. */
+async function heldAssets(userId: string, symbols: string[]) {
+  // SPY and SPY.AR are one asset page, so load both listings of each key.
+  const candidates = [
+    ...new Set(
+      symbols.flatMap((s) => {
+        const key = underlying(s).toUpperCase();
+        return [key, `${key}.AR`];
+      }),
+    ),
+  ];
   const rows = await getDb()
-    .select({ symbol: instrument.symbol })
+    .select({
+      accountId: investmentTxn.accountId,
+      instrumentId: instrument.id,
+      symbol: instrument.symbol,
+      divisor: instrument.priceDivisor,
+      type: investmentTxn.type,
+      date: investmentTxn.date,
+      quantity: investmentTxn.quantity,
+      price: investmentTxn.price,
+      fees: investmentTxn.fees,
+      amount: investmentTxn.amount,
+    })
     .from(investmentTxn)
     .innerJoin(instrument, eq(instrument.id, investmentTxn.instrumentId))
-    .where(eq(investmentTxn.userId, userId))
-    .groupBy(instrument.id, instrument.symbol)
-    .having(
-      sql`sum(case when ${investmentTxn.type} in ('buy', 'interest') then coalesce(${investmentTxn.quantity}, 0) when ${investmentTxn.type} = 'sell' then -coalesce(${investmentTxn.quantity}, 0) else 0 end) > 0`,
+    .where(
+      and(
+        eq(investmentTxn.userId, userId),
+        inArray(sql`upper(${instrument.symbol})`, candidates),
+      ),
     );
-  return new Set(rows.map((r) => underlying(r.symbol).toUpperCase()));
+  return heldAssetKeys(rows);
 }

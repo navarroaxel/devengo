@@ -188,7 +188,9 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
     if (currentId) {
       document.getElementById(currentId)?.scrollIntoView({ block: "nearest" });
     }
-  }, [currentId]);
+    // Also when the list changes: arriving results can push the highlighted
+    // row out of view without its id changing.
+  }, [currentId, items]);
   const go = (item: Item | undefined) => {
     if (!item) return;
     onDone();
