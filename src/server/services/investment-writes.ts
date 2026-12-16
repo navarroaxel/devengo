@@ -52,6 +52,81 @@ export async function saveInstrumentRow(
   return "ok";
 }
 
+const optionColumns = {
+  id: instrument.id,
+  symbol: instrument.symbol,
+  name: instrument.name,
+  currency: instrument.currency,
+  priceDivisor: instrument.priceDivisor,
+};
+
+async function findOrInsert(
+  userId: string,
+  symbol: string,
+  values: Omit<InstrumentValues, "symbol">,
+) {
+  const db = getDb();
+  const find = async () =>
+    (
+      await db
+        .select(optionColumns)
+        .from(instrument)
+        .where(
+          and(eq(instrument.userId, userId), eq(instrument.symbol, symbol)),
+        )
+    )[0];
+  const found = await find();
+  if (found) return { ...found, created: false };
+  // Two requests for the same ticker can both miss the lookup; the loser's
+  // insert is a no-op and it takes the winner's row.
+  const [created] = await db
+    .insert(instrument)
+    .values({ ...values, symbol, userId })
+    .onConflictDoNothing()
+    .returning(optionColumns);
+  return created
+    ? { ...created, created: true }
+    : { ...(await find()), created: false };
+}
+
+/**
+ * A CEDEAR as the app names them: "RSP.AR", priced from data912 under the bare
+ * ticker. Returns the existing one when the user already has it.
+ */
+export const findOrCreateCedear = (
+  userId: string,
+  base: string,
+  name: string | undefined,
+) =>
+  findOrInsert(userId, `${base}.AR`, {
+    name: `${name ?? base} (CEDEAR)`,
+    type: "cedear",
+    currency: "ARS",
+    market: "BCBA",
+    priceDivisor: 1,
+    providerSymbols: { data912: { kind: "cedears", symbol: base } },
+  });
+
+/** The foreign security a CEDEAR tracks, priced in its own currency by Yahoo. */
+export const findOrCreateUnderlying = (
+  userId: string,
+  base: string,
+  profile: {
+    name: string;
+    type: "stock" | "etf";
+    market: string;
+    currency: string;
+  },
+) =>
+  findOrInsert(userId, base, {
+    name: profile.name,
+    type: profile.type,
+    currency: profile.currency,
+    market: profile.market,
+    priceDivisor: 1,
+    providerSymbols: { yahoo: base },
+  });
+
 /** Throws while transactions still reference the instrument. */
 export const deleteInstrumentRow = (userId: string, id: string) =>
   getDb()

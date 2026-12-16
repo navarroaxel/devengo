@@ -28,6 +28,12 @@ export function parseHistory(json: unknown): { date: string; close: string }[] {
     .map((r) => ({ date: r.date, close: String(r.c) }));
 }
 
+/** Every symbol data912 lists for a kind, priced today or not. */
+export async function liveSymbols(kind: Data912Kind): Promise<Set<string>> {
+  const list = liveSchema.parse(await get(`/live/arg_${kind}`));
+  return new Set(list.map((r) => r.symbol));
+}
+
 async function get(path: string) {
   const res = await fetch(`https://data912.com${path}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`data912 ${path} responded ${res.status}`);

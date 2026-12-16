@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   brokerImportSchema,
+  cedearTickerSchema,
   instrumentSchema,
   investmentTxnSchema,
 } from "./investment";
@@ -163,5 +164,17 @@ describe("brokerImportSchema", () => {
     expect(
       brokerImportSchema.safeParse({ ...valid, source: "ibkr" }).success,
     ).toBe(false);
+  });
+});
+
+describe("cedearTickerSchema", () => {
+  it("takes the ticker with or without .AR, any case", () => {
+    expect(cedearTickerSchema.parse("rsp")).toBe("RSP");
+    expect(cedearTickerSchema.parse(" iemg.ar ")).toBe("IEMG");
+  });
+
+  it("rejects anything that isn't a plain ticker", () => {
+    for (const bad of ["", "RSP AR", "../x", "A".repeat(13), "RSP;--"])
+      expect(cedearTickerSchema.safeParse(bad).success).toBe(false);
   });
 });

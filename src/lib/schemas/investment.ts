@@ -32,6 +32,14 @@ export const instrumentSchema = z.object({
 });
 export type InstrumentInput = z.infer<typeof instrumentSchema>;
 
+/** A CEDEAR ticker typed with or without the ".AR" the app appends. */
+export const cedearTickerSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .transform((s) => s.replace(/\.AR$/, ""))
+  .pipe(z.string().regex(/^[A-Z0-9]{1,12}$/));
+
 const NEEDS_INSTRUMENT: TxnType[] = [
   "buy",
   "sell",
