@@ -632,3 +632,40 @@ test("fixing the price of a sale in an already short position is allowed", async
     await user.cleanup();
   }
 });
+
+test("saving an edit of a sale that no longer exists says so", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const [ins] = await query<{ id: string }>(
+      `insert into instrument(user_id,symbol,name,type,currency,market) values($1,'E2EGONE','E2E','stock','ARS','BYMA') returning id`,
+      [user.id],
+    );
+    for (const [type, qty, amount] of [
+      ["buy", 10, -1000],
+      ["sell", 3, 300],
+    ] as const) {
+      await query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,'2026-01-05',$4,$5,100,0,$6,'ARS')`,
+        [user.id, user.accountId, ins.id, type, qty, amount],
+      );
+    }
+    await page.goto("/en/investments/transactions");
+    await page
+      .getByRole("row", { name: /Sell.*E2EGONE/ })
+      .getByRole("button", { name: "Edit" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    // Another tab moved or deleted it while this editor stayed open.
+    await query(`delete from investment_txn where user_id=$1 and type='sell'`, [
+      user.id,
+    ]);
+    await dialog.getByLabel(/^Price/).fill("120");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Could not save")).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
+  } finally {
+    await user.cleanup();
+  }
+});

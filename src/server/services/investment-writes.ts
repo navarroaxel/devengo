@@ -123,6 +123,9 @@ export async function saveInvestmentTxnRow(
       .select()
       .from(investmentTxn)
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+    // An editor left open across a move (the sale got a new id) or a delete
+    // would otherwise "save" onto nothing and lose the change silently.
+    if (!old) return "failed";
     const moved =
       old &&
       v.type === "sell" &&
