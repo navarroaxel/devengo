@@ -128,16 +128,25 @@ export async function saveInvestmentTxnRow(
       .values({ ...values, userId })
       .returning({ id: investmentTxn.id });
     if (v.type === "sell" && v.instrumentId) {
-      if (
-        await backOutIfOversold(
-          userId,
-          row.id,
-          v.accountId,
-          v.instrumentId,
-          divisor,
+      try {
+        if (
+          await backOutIfOversold(
+            userId,
+            row.id,
+            v.accountId,
+            v.instrumentId,
+            divisor,
+          )
         )
-      )
-        return "oversold";
+          return "oversold";
+      } catch (e) {
+        // The sale is already stored. If it can't be validated it can't be
+        // trusted either, so take it back (twice) before reporting failure.
+        await discardSale(userId, row.id).catch(() =>
+          discardSale(userId, row.id),
+        );
+        throw e;
+      }
     }
     if (v.type === "buy" && v.fundWithDeposit) {
       // Money came from outside the tracked accounts: deposit what the buy cost.
@@ -164,7 +173,9 @@ export type SaveResult = "saved" | "failed" | "oversold";
  * first and inserting second would let two tabs both pass. Checking after
  * the insert means that of two racing sales the later reader sees both and
  * backs out; if both see both, both back out and the user retries. A sale
- * can never stay stored that the position cannot cover.
+ * can never stay stored that the position cannot cover. Not a transaction:
+ * if the check or the delete itself fails the sale is discarded on a retry,
+ * and only a database outage at that exact moment can leave it behind.
  */
 async function backOutIfOversold(
   userId: string,
@@ -196,11 +207,14 @@ async function backOutIfOversold(
   if (!sale) return false;
   const others = rows.filter((r) => r.id !== id);
   if (!sellOversells(others, sale, divisor)) return false;
-  await db
-    .delete(investmentTxn)
-    .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+  await discardSale(userId, id);
   return true;
 }
+
+const discardSale = (userId: string, id: string) =>
+  getDb()
+    .delete(investmentTxn)
+    .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
 
 export const deleteInvestmentTxnRow = (userId: string, id: string) =>
   getDb()

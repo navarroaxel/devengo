@@ -1,17 +1,19 @@
 import { computePosition, type PositionTxn } from "./positions";
 
 /**
- * Whether `sale` takes the position past zero: it is oversold with the sale
- * and was not without it. A position that was already short (a partial
- * import with missing buys) does not block selling what is really there.
+ * Whether `sale` sells units nothing held: the position's shortfall grows with
+ * it. Comparing the shortfall (not just an oversold flag) keeps two things
+ * right: with several racing sales stored, each one still sees the others'
+ * excess and backs out, and a position already short from a partial import
+ * does not block selling what is really there, nor let more uncovered units
+ * through.
  */
 export function sellOversells(
   others: PositionTxn[],
   sale: PositionTxn,
   divisor: number,
 ): boolean {
-  return (
-    !computePosition(others, divisor).oversold &&
-    computePosition([...others, sale], divisor).oversold
+  return computePosition([...others, sale], divisor).shortfall.gt(
+    computePosition(others, divisor).shortfall,
   );
 }

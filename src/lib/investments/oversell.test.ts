@@ -30,6 +30,17 @@ describe("sellOversells", () => {
     expect(sellOversells([buy("10"), sell("7")], sell("7"), 1)).toBe(true);
   });
 
+  it("catches every one of several concurrent sales", () => {
+    // Three tabs sold 7 of 10; each one reading all three must back out.
+    const stored = [buy("10"), sell("7"), sell("7")];
+    expect(sellOversells(stored, sell("7"), 1)).toBe(true);
+  });
+
+  it("does not let more uncovered units through a position already short", () => {
+    // 5 sold with nothing bought: another sale with nothing to cover it.
+    expect(sellOversells([sell("5")], sell("1", "2026-03-01"), 1)).toBe(true);
+  });
+
   it("does not block a position that was already short", () => {
     // A sale of 5 with no buys before it (partial import): selling 1 more
     // is not what made it short.

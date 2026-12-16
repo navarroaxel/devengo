@@ -21,6 +21,8 @@ export interface Position {
   income: Decimal;
   /** True if sells exceeded holdings (missing buys, e.g. partial import). */
   oversold: boolean;
+  /** Units sold that no earlier holding covered; 0 unless `oversold`. */
+  shortfall: Decimal;
 }
 
 const ZERO = new Decimal(0);
@@ -40,6 +42,7 @@ export function computePosition(
   let realized = ZERO;
   let income = ZERO;
   let oversold = false;
+  let shortfall = ZERO;
   const div = new Decimal(divisor);
 
   for (const t of sorted) {
@@ -54,7 +57,10 @@ export function computePosition(
     } else if (t.type === "sell" && t.quantity && t.price) {
       const sold = new Decimal(t.quantity);
       const proceeds = sold.mul(t.price).div(div).minus(t.fees);
-      if (sold.gt(qty)) oversold = true;
+      if (sold.gt(qty)) {
+        oversold = true;
+        shortfall = shortfall.plus(sold.minus(qty));
+      }
       const matched = Decimal.min(sold, qty);
       const avg = qty.gt(0) ? cost.div(qty) : ZERO;
       const costRemoved = avg.mul(matched);
@@ -77,6 +83,7 @@ export function computePosition(
     realizedPnl: realized,
     income,
     oversold,
+    shortfall,
   };
 }
 
