@@ -2,6 +2,7 @@ import "server-only";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { sellOversells } from "@/lib/investments/oversell";
+import type { PositionTxn } from "@/lib/investments/positions";
 import { cashAmount } from "@/lib/investments/amount";
 import type { InvestmentTxnInput } from "@/lib/schemas/investment";
 import { getDb } from "@/server/db";
@@ -193,36 +194,143 @@ export async function saveInvestmentTxnRow(
     currency,
   };
   if (id) {
+    const [old] = await db
+      .select()
+      .from(investmentTxn)
+      .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+    // An editor left open across a move (the sale got a new id) or a delete
+    // would otherwise "save" onto nothing and lose the change silently.
+    if (!old) return "failed";
+    const moved =
+      old &&
+      v.type === "sell" &&
+      v.instrumentId &&
+      (old.accountId !== v.accountId || old.instrumentId !== v.instrumentId);
+    if (moved && v.instrumentId) {
+      // Moving a sale to another position must not free its units in the old
+      // one while it is checked: another request could sell them, and putting
+      // the sale back would then oversell. So store the sale in the new
+      // position first (guarded like a new sale) and drop the old row only if
+      // that held. The id changes; creation time is kept.
+      const [row] = await db
+        .insert(investmentTxn)
+        // The external reference is unique per user, so it is handed over only
+        // after the old row is gone (below); the import batch moves right away.
+        .values({
+          ...values,
+          userId,
+          createdAt: old.createdAt,
+          importBatchId: old.importBatchId,
+        })
+        .returning({ id: investmentTxn.id });
+      if (
+        await guardSale(
+          userId,
+          row.id,
+          v.accountId,
+          v.instrumentId,
+          divisor,
+          () => discardSale(userId, row.id),
+        )
+      )
+        return "oversold";
+      const removed = await db
+        .delete(investmentTxn)
+        .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)))
+        .returning({ id: investmentTxn.id })
+        .catch(async (e) => {
+          // Otherwise a retry from the still-open form would store the sale a
+          // second time next to this replacement.
+          await discardSale(userId, row.id).catch(() =>
+            discardSale(userId, row.id),
+          );
+          throw e;
+        });
+      if (!removed.length) {
+        // Another move already took this sale: keep only that one.
+        await discardSale(userId, row.id);
+        return "failed";
+      }
+      if (old.externalRef) {
+        // Keeps a re-import of the same statement from duplicating the sale.
+        await db
+          .update(investmentTxn)
+          .set({ externalRef: old.externalRef })
+          .where(eq(investmentTxn.id, row.id));
+      }
+      return "saved";
+    }
+    const stamp = new Date();
     await db
       .update(investmentTxn)
-      .set({ ...values, updatedAt: new Date() })
+      .set({ ...values, updatedAt: stamp })
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+    if (old && v.type === "sell" && v.instrumentId) {
+      // Same position (more units, another date): put the old row back if it
+      // oversells. Nothing is freed for others in the meantime, since the sale
+      // only grows or shifts within the position.
+      const restore = async () => {
+        await db
+          .update(investmentTxn)
+          .set({
+            accountId: old.accountId,
+            instrumentId: old.instrumentId,
+            date: old.date,
+            type: old.type,
+            quantity: old.quantity,
+            price: old.price,
+            fees: old.fees,
+            amount: old.amount,
+            currency: old.currency,
+            updatedAt: old.updatedAt,
+          })
+          .where(
+            and(
+              eq(investmentTxn.id, id),
+              eq(investmentTxn.userId, userId),
+              // Only if nobody edited it since: a later edit that already
+              // succeeded must not be overwritten by this undo.
+              eq(investmentTxn.updatedAt, stamp),
+            ),
+          );
+      };
+      if (
+        await guardSale(
+          userId,
+          id,
+          v.accountId,
+          v.instrumentId,
+          divisor,
+          restore,
+          // Only an existing sale of this position counts as the baseline; an
+          // edit that turns another kind of row into a sale is judged as new.
+          old.type === "sell" &&
+            old.accountId === v.accountId &&
+            old.instrumentId === v.instrumentId
+            ? old
+            : undefined,
+        )
+      )
+        return "oversold";
+    }
   } else {
     const [row] = await db
       .insert(investmentTxn)
       .values({ ...values, userId })
       .returning({ id: investmentTxn.id });
-    if (v.type === "sell" && v.instrumentId) {
-      try {
-        if (
-          await backOutIfOversold(
-            userId,
-            row.id,
-            v.accountId,
-            v.instrumentId,
-            divisor,
-          )
-        )
-          return "oversold";
-      } catch (e) {
-        // The sale is already stored. If it can't be validated it can't be
-        // trusted either, so take it back (twice) before reporting failure.
-        await discardSale(userId, row.id).catch(() =>
-          discardSale(userId, row.id),
-        );
-        throw e;
-      }
-    }
+    if (
+      v.type === "sell" &&
+      v.instrumentId &&
+      (await guardSale(
+        userId,
+        row.id,
+        v.accountId,
+        v.instrumentId,
+        divisor,
+        () => discardSale(userId, row.id),
+      ))
+    )
+      return "oversold";
     if (v.type === "buy" && v.fundWithDeposit) {
       // Money came from outside the tracked accounts: deposit what the buy cost.
       await db.insert(investmentTxn).values({
@@ -243,8 +351,8 @@ export async function saveInvestmentTxnRow(
 export type SaveResult = "saved" | "failed" | "oversold";
 
 /**
- * Checks a sale after inserting it and deletes it if it sold more than was
- * held. The Neon HTTP driver has no interactive transactions, so checking
+ * Checks a sale after storing it (new or edited) and undoes it if it sold more
+ * than was held. The Neon HTTP driver has no interactive transactions, so checking
  * first and inserting second would let two tabs both pass. Checking after
  * the insert means that of two racing sales the later reader sees both and
  * backs out; if both see both, both back out and the user retries. A sale
@@ -252,12 +360,41 @@ export type SaveResult = "saved" | "failed" | "oversold";
  * if the check or the delete itself fails the sale is discarded on a retry,
  * and only a database outage at that exact moment can leave it behind.
  */
-async function backOutIfOversold(
+async function guardSale(
   userId: string,
   id: string,
   accountId: string,
   instrumentId: string,
   divisor: number,
+  undo: () => Promise<void>,
+  previous?: PositionTxn,
+): Promise<boolean> {
+  try {
+    return await checkSale(
+      userId,
+      id,
+      accountId,
+      instrumentId,
+      divisor,
+      undo,
+      previous,
+    );
+  } catch (e) {
+    // The sale is already stored. If it can't be validated it can't be
+    // trusted either, so undo it (twice) before reporting failure.
+    await undo().catch(() => undo());
+    throw e;
+  }
+}
+
+async function checkSale(
+  userId: string,
+  id: string,
+  accountId: string,
+  instrumentId: string,
+  divisor: number,
+  undo: () => Promise<void>,
+  previous?: PositionTxn,
 ): Promise<boolean> {
   const db = getDb();
   const rows = await db
@@ -281,15 +418,16 @@ async function backOutIfOversold(
   const sale = rows.find((r) => r.id === id);
   if (!sale) return false;
   const others = rows.filter((r) => r.id !== id);
-  if (!sellOversells(others, sale, divisor)) return false;
-  await discardSale(userId, id);
+  if (!sellOversells(others, sale, divisor, previous)) return false;
+  await undo();
   return true;
 }
 
-const discardSale = (userId: string, id: string) =>
-  getDb()
+const discardSale = async (userId: string, id: string) => {
+  await getDb()
     .delete(investmentTxn)
     .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+};
 
 export const deleteInvestmentTxnRow = (userId: string, id: string) =>
   getDb()
