@@ -1,8 +1,14 @@
 import "server-only";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { underlying } from "@/lib/investments/exposure";
 import { escapeLike } from "@/lib/search";
 import { getDb } from "@/server/db";
-import { bill, instrument, transaction } from "@/server/db/schema";
+import {
+  bill,
+  instrument,
+  investmentTxn,
+  transaction,
+} from "@/server/db/schema";
 
 const LIMIT = 5;
 
@@ -15,7 +21,8 @@ export interface SearchResults {
     currency: string;
   }[];
   bills: { id: string; name: string }[];
-  instruments: { id: string; symbol: string; name: string }[];
+  /** `held`: the asset page exists only while there is a position. */
+  instruments: { id: string; symbol: string; name: string; held: boolean }[];
 }
 
 /** Small per-type result sets for the command palette; always scoped to the user. */
@@ -63,5 +70,30 @@ export async function searchAll(
       )
       .limit(LIMIT),
   ]);
-  return { transactions, bills, instruments };
+  const held = instruments.length ? await heldAssets(userId) : new Set();
+  return {
+    transactions,
+    bills,
+    instruments: instruments.map((i) => ({
+      ...i,
+      held: held.has(underlying(i.symbol).toUpperCase()),
+    })),
+  };
+}
+
+/**
+ * Asset-page keys (SPY covers SPY.AR) with a position left. Same arithmetic as
+ * the lots: buys and in-kind interest in, sells out; the page 404s without one.
+ */
+async function heldAssets(userId: string): Promise<Set<string>> {
+  const rows = await getDb()
+    .select({ symbol: instrument.symbol })
+    .from(investmentTxn)
+    .innerJoin(instrument, eq(instrument.id, investmentTxn.instrumentId))
+    .where(eq(investmentTxn.userId, userId))
+    .groupBy(instrument.id, instrument.symbol)
+    .having(
+      sql`sum(case when ${investmentTxn.type} in ('buy', 'interest') then coalesce(${investmentTxn.quantity}, 0) when ${investmentTxn.type} = 'sell' then -coalesce(${investmentTxn.quantity}, 0) else 0 end) > 0`,
+    );
+  return new Set(rows.map((r) => underlying(r.symbol).toUpperCase()));
 }

@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useRouter } from "@/i18n/navigation";
+import { underlying } from "@/lib/investments/exposure";
 import { formatMoney } from "@/lib/money";
 import { matchesQuery, MIN_SEARCH_LENGTH } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -145,7 +146,11 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
         group: t("instrumentsGroup"),
         label: r.symbol,
         hint: r.name,
-        href: `/investments/asset?s=${encodeURIComponent(r.symbol)}`,
+        // The asset page 404s without a position (and keys CEDEARs by their
+        // underlying), so sold-out instruments go to their settings instead.
+        href: r.held
+          ? `/investments/asset?s=${encodeURIComponent(underlying(r.symbol))}`
+          : "/settings/instruments",
         icon: LineChart,
       })),
     ];
@@ -153,6 +158,13 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
   }, [data, q, t, locale]);
 
   const current = Math.min(active, Math.max(items.length - 1, 0));
+  const activeId = items[current]?.id;
+  // aria-activedescendant does not scroll: keep the highlight in view.
+  useEffect(() => {
+    if (activeId) {
+      document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeId]);
   const go = (item: Item | undefined) => {
     if (!item) return;
     onDone();
