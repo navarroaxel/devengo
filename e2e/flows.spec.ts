@@ -238,9 +238,8 @@ test("phone quick-add menu opens the investment form", async ({ page }) => {
   await page.getByRole("button", { name: "Quick add" }).click();
   await page.getByRole("link", { name: "Investment", exact: true }).click();
   await expect(page).toHaveURL(/\/investments\/transactions/);
-  await expect(
-    page.getByLabel("Quantity").or(page.getByLabel("Instrument")).first(),
-  ).toBeVisible();
+  // The page has an always-visible "Instrument" filter, so look inside the dialog.
+  await expect(page.getByRole("dialog").getByLabel("Quantity")).toBeVisible();
   await expect(page).not.toHaveURL(/new=1/);
 });
 

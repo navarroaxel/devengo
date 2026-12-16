@@ -35,6 +35,7 @@ import {
   saveInvestmentTxn,
 } from "@/server/actions/investments";
 import { AmountInput } from "@/components/amount-input";
+import { instrumentFor } from "@/lib/investments/txn-instrument";
 import { useOpenOnNewFlag } from "@/lib/use-open-on-new-flag";
 import { NativeSelect } from "@/components/ui/native-select";
 
@@ -280,8 +281,7 @@ function TxnForm({
   const submit = form.handleSubmit(async (values) => {
     const r = await saveInvestmentTxn(row?.id ?? null, {
       ...values,
-      instrumentId:
-        needsInstrument || values.instrumentId ? values.instrumentId : null,
+      instrumentId: instrumentFor(values.type, values.instrumentId),
     });
     toast(r.ok ? t("saved") : t("saveFailed"));
     if (r.ok) onDone();
