@@ -71,3 +71,44 @@ export function foldSlices(
   if (other.gt(0)) keep.push({ key: otherKey, value: other });
   return keep.map((s) => ({ ...s, share: s.value.div(total).toNumber() }));
 }
+
+const GOAL_FIXED: RentType[] = ["usd_fixed", "ars_fixed"];
+const CRYPTO: RentType[] = ["btc", "nexo", "crypto_other"];
+
+const sumOf = (m: ReadonlyMap<string, Decimal>, keys: string[]) =>
+  keys.reduce((s, k) => s.plus(m.get(k) ?? 0), new Decimal(0));
+
+/**
+ * Where the portfolio stands against its variable-income goal. The goal splits
+ * variable from fixed income only: cash, stablecoins and crypto are outside
+ * both sides, so holding more of them doesn't move the share.
+ * `gap` is what to move into variable income to hit `target` (negative when
+ * above it), buying with money taken from fixed income.
+ */
+export function variableIncomeGoal(
+  byRent: ReadonlyMap<string, Decimal>,
+  target: number | null,
+): { current: Decimal; gap: Decimal } {
+  const variable = byRent.get("usd_var") ?? new Decimal(0);
+  const base = variable.plus(sumOf(byRent, GOAL_FIXED));
+  return {
+    current: base.isZero() ? new Decimal(0) : variable.div(base).mul(100),
+    gap: base
+      .mul(target ?? 0)
+      .div(100)
+      .minus(variable),
+  };
+}
+
+/**
+ * Crypto as a share (0..100) of crypto plus traditional financial assets
+ * (variable and fixed income). The usual advice caps it at 5-10% for risk.
+ * Stablecoins and cash are left out: they carry no such price risk.
+ */
+export function cryptoShare(byRent: ReadonlyMap<string, Decimal>): Decimal {
+  const crypto = sumOf(byRent, CRYPTO);
+  const total = crypto
+    .plus(byRent.get("usd_var") ?? 0)
+    .plus(sumOf(byRent, GOAL_FIXED));
+  return total.isZero() ? new Decimal(0) : crypto.div(total).mul(100);
+}
