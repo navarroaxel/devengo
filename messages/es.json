@@ -847,7 +847,7 @@
     "goalLabel": "Objetivo",
     "save": "Guardar",
     "goalSaved": "Objetivo guardado",
-    "goalCurrent": "Hoy {value} en renta variable",
+    "goalCurrent": "Hoy {value} en renta variable vs renta fija",
     "goalMissing": "faltan {amount} para llegar al objetivo de {target}",
     "goalReached": "{amount} por encima del objetivo de {target}",
     "cryptoShare": "Cripto: {value} sobre cripto más activos tradicionales"

@@ -847,7 +847,7 @@
     "goalLabel": "Goal",
     "save": "Save",
     "goalSaved": "Goal saved",
-    "goalCurrent": "Now {value} in variable income",
+    "goalCurrent": "Now {value} in variable income vs fixed income",
     "goalMissing": "{amount} left to reach the {target} goal",
     "goalReached": "{amount} above the {target} goal",
     "cryptoShare": "Crypto: {value} of crypto plus traditional assets"
