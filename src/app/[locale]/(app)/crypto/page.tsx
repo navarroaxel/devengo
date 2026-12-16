@@ -92,6 +92,7 @@ export default async function CryptoPage({
           instruments={coins.map((i) => ({
             id: i.id,
             symbol: i.symbol,
+            name: i.name,
             currency: i.currency,
             priceDivisor: i.priceDivisor,
           }))}

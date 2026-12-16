@@ -354,6 +354,8 @@
     "allAccounts": "Todas las cuentas",
     "instrument": "Instrumento",
     "allInstruments": "Todos los instrumentos",
+    "searchInstrument": "Buscar por ticker o nombre",
+    "noInstrumentMatch": "Ningún instrumento coincide.",
     "allTypes": "Todos los tipos",
     "filter": "Filtrar",
     "txn": {

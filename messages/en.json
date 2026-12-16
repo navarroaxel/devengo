@@ -354,6 +354,8 @@
     "allAccounts": "All accounts",
     "instrument": "Instrument",
     "allInstruments": "All instruments",
+    "searchInstrument": "Search by symbol or name",
+    "noInstrumentMatch": "No instrument matches.",
     "allTypes": "All types",
     "filter": "Filter",
     "txn": {

@@ -35,6 +35,8 @@ import {
   saveInvestmentTxn,
 } from "@/server/actions/investments";
 import { AmountInput } from "@/components/amount-input";
+import { InstrumentCombobox } from "@/components/instrument-combobox";
+import type { InstrumentOption } from "@/lib/investments/instrument-search";
 import { instrumentFor } from "@/lib/investments/txn-instrument";
 import { useOpenOnNewFlag } from "@/lib/use-open-on-new-flag";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -58,10 +60,7 @@ interface Account {
   name: string;
   currency: string;
 }
-interface Inst {
-  id: string;
-  symbol: string;
-  currency: string;
+interface Inst extends InstrumentOption {
   priceDivisor: number;
 }
 
@@ -242,7 +241,8 @@ function TxnForm({
           date: businessToday(),
           type: newType,
           accountId: accounts[0]?.id ?? "",
-          instrumentId: instruments[0]?.id ?? null,
+          // Empty on purpose: the picker is a search box, not a list to scroll.
+          instrumentId: null,
           quantity: "",
           price: "",
           fees: "",
@@ -287,7 +287,6 @@ function TxnForm({
     if (r.ok) onDone();
   });
   const errs = form.formState.errors;
-  const nullable = { setValueAs: (v: string) => (v === "" ? null : v) };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
@@ -320,17 +319,23 @@ function TxnForm({
       {(needsInstrument || type === "fee") && (
         <label className="flex flex-col gap-1 text-sm">
           {t("instrument")}
-          <NativeSelect
-            aria-invalid={!!errs.instrumentId}
-            {...form.register("instrumentId", nullable)}
-          >
-            {!needsInstrument && <option value="">—</option>}
-            {instruments.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.symbol} ({i.currency})
-              </option>
-            ))}
-          </NativeSelect>
+          <Controller
+            control={form.control}
+            name="instrumentId"
+            render={({ field }) => (
+              <InstrumentCombobox
+                instruments={instruments}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputRef={field.ref}
+                required={needsInstrument}
+                invalid={!!errs.instrumentId}
+                placeholder={t("searchInstrument")}
+                emptyLabel={t("noInstrumentMatch")}
+              />
+            )}
+          />
         </label>
       )}
       {isInterest ? (
