@@ -558,6 +558,8 @@
     "empty": "Sin resultados.",
     "searching": "Buscando…",
     "addTransaction": "Agregar movimiento",
+    "addInvestment": "Agregar movimiento de inversión",
+    "addCryptoDeposit": "Agregar depósito cripto",
     "dashboard": "Panel",
     "transactions": "Movimientos",
     "summary": "Resumen mensual",

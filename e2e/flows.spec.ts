@@ -276,3 +276,25 @@ test("global search finds a bill and jumps to a page", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByLabel(/^Amount/)).toBeVisible();
 });
+
+test("global search actions open the investment and crypto deposit forms", async ({
+  page,
+}) => {
+  await page.goto("/en/dashboard");
+  await page.keyboard.press("Control+k");
+  const box = page.getByRole("combobox");
+
+  await box.fill("add invest");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/investments\/transactions/);
+  await expect(page.getByRole("dialog").getByLabel("Quantity")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+k");
+  await box.fill("add crypto");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/crypto/);
+  await expect(page.getByRole("dialog").getByLabel("Type")).toHaveValue(
+    "deposit",
+  );
+});

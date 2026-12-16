@@ -558,6 +558,8 @@
     "empty": "No results.",
     "searching": "Searching…",
     "addTransaction": "Add transaction",
+    "addInvestment": "Add investment transaction",
+    "addCryptoDeposit": "Add crypto deposit",
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "summary": "Monthly summary",

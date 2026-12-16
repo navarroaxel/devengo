@@ -4,6 +4,7 @@ import {
   CalendarClock,
   FileText,
   LineChart,
+  Coins,
   Plus,
   Receipt,
   Search as SearchIcon,
@@ -30,6 +31,12 @@ interface Item {
 // Label keys live under the "Search" messages namespace.
 const COMMANDS = [
   { key: "addTransaction", href: "/transactions?new=1", icon: Plus },
+  {
+    key: "addInvestment",
+    href: "/investments/transactions?new=1",
+    icon: LineChart,
+  },
+  { key: "addCryptoDeposit", href: "/crypto?new=deposit", icon: Coins },
   { key: "dashboard", href: "/dashboard" },
   { key: "transactions", href: "/transactions" },
   { key: "summary", href: "/transactions/summary" },
@@ -110,7 +117,7 @@ function PaletteBody({ onDone }: { onDone: () => void }) {
       matchesQuery(t(c.key), q),
     ).map((c) => ({
       id: `cmd-${c.key}`,
-      group: c.key === "addTransaction" ? t("actions") : t("pages"),
+      group: c.key.startsWith("add") ? t("actions") : t("pages"),
       label: t(c.key),
       href: c.href,
       icon: ("icon" in c ? c.icon : FileText) as Item["icon"],
