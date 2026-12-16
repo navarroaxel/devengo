@@ -32,6 +32,7 @@ import {
 } from "@/lib/schemas/investment";
 import {
   deleteInvestmentTxn,
+  createCedear,
   saveInvestmentTxn,
 } from "@/server/actions/investments";
 import { AmountInput } from "@/components/amount-input";
@@ -264,7 +265,13 @@ function TxnForm({
     "amortization",
     "interest",
   ].includes(type);
-  const inst = instruments.find((i) => i.id === instrumentId);
+  // Instruments created from the search below, until the page data catches up.
+  const [added, setAdded] = useState<Inst[]>([]);
+  const all = [
+    ...instruments,
+    ...added.filter((a) => !instruments.some((i) => i.id === a.id)),
+  ];
+  const inst = all.find((i) => i.id === instrumentId);
 
   // Live preview of the cash effect that will be stored.
   const preview = useMemo(() => {
@@ -330,7 +337,7 @@ function TxnForm({
             name="instrumentId"
             render={({ field }) => (
               <InstrumentCombobox
-                instruments={instruments}
+                instruments={all}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
@@ -339,6 +346,45 @@ function TxnForm({
                 invalid={!!errs.instrumentId}
                 placeholder={t("searchInstrument")}
                 emptyLabel={t("noInstrumentMatch")}
+                onCreate={
+                  type === "buy" || type === "sell"
+                    ? {
+                        label: (typed) =>
+                          t("createCedear", {
+                            symbol: typed.toUpperCase().replace(/\.AR$/, ""),
+                          }),
+                        run: async (typed) => {
+                          const r = await createCedear(typed);
+                          if (!r.ok) {
+                            toast(
+                              r.error === "unavailable"
+                                ? t("createCedearUnavailable")
+                                : t("createCedearUnknown", {
+                                    symbol: typed.toUpperCase(),
+                                  }),
+                            );
+                            return;
+                          }
+                          setAdded((a) => [
+                            ...a,
+                            r.instrument,
+                            ...(r.underlying ? [r.underlying] : []),
+                          ]);
+                          field.onChange(r.instrument.id);
+                          toast(
+                            r.underlying
+                              ? t("cedearCreatedWithUnderlying", {
+                                  symbol: r.instrument.symbol,
+                                  underlying: r.underlying.symbol,
+                                })
+                              : t("cedearCreated", {
+                                  symbol: r.instrument.symbol,
+                                }),
+                          );
+                        },
+                      }
+                    : undefined
+                }
               />
             )}
           />

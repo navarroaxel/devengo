@@ -42,6 +42,62 @@ export function parseYahooChart(
   return [...new Map(out.map((q) => [q.date, q])).values()];
 }
 
+const profileSchema = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          meta: z.object({
+            instrumentType: z.string().optional(),
+            fullExchangeName: z.string().optional(),
+            longName: z.string().optional(),
+            shortName: z.string().optional(),
+            currency: z.string().optional(),
+          }),
+        }),
+      )
+      .nullable(),
+  }),
+});
+
+export interface YahooProfile {
+  name: string;
+  type: "stock" | "etf";
+  market: string;
+  currency: string;
+}
+
+/** Pure: Yahoo chart JSON -> what an instrument needs, or null if it isn't a stock or ETF. */
+export function parseYahooProfile(json: unknown): YahooProfile | null {
+  const meta = profileSchema.parse(json).chart.result?.[0]?.meta;
+  if (!meta?.currency) return null;
+  const type =
+    meta.instrumentType === "ETF"
+      ? "etf"
+      : meta.instrumentType === "EQUITY"
+        ? "stock"
+        : null;
+  const name = meta.longName ?? meta.shortName;
+  if (!type || !name) return null;
+  // "NYSEArca" -> "NYSEARCA", like the instruments already stored.
+  const market = (meta.fullExchangeName ?? "")
+    .replace(/\s+/g, "")
+    .toUpperCase();
+  return { name, type, market: market || "NYSE", currency: meta.currency };
+}
+
+/** Name, type and exchange Yahoo has for a ticker; null when unknown. */
+export async function yahooProfile(
+  symbol: string,
+): Promise<YahooProfile | null> {
+  const res = await fetch(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`,
+    { headers: { "User-Agent": "Mozilla/5.0" }, cache: "no-store" },
+  );
+  if (!res.ok) return null;
+  return parseYahooProfile(await res.json());
+}
+
 async function fetchChart(symbol: string, range: string) {
   const res = await fetch(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d`,

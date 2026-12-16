@@ -376,6 +376,11 @@
       "buy": "Buy {symbol}"
     },
     "noInstrumentMatch": "No instrument matches.",
+    "createCedear": "Create {symbol}.AR as a CEDEAR",
+    "createCedearUnknown": "{symbol} is not a CEDEAR listed on BYMA",
+    "createCedearUnavailable": "Could not check the CEDEAR list. Try again.",
+    "cedearCreated": "Created {symbol}",
+    "cedearCreatedWithUnderlying": "Created {symbol} and its underlying {underlying}",
     "allTypes": "All types",
     "filter": "Filter",
     "txn": {

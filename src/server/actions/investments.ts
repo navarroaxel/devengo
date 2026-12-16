@@ -3,14 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { businessToday } from "@/lib/dates";
 import {
+  cedearTickerSchema,
   instrumentSchema,
   investmentTxnSchema,
 } from "@/lib/schemas/investment";
 import { requireSession } from "@/server/auth";
+import { liveSymbols } from "@/server/providers/data912";
+import { yahooProfile } from "@/server/providers/yahoo";
 import { backfillPrices, refreshPrices } from "@/server/services/investments";
 import {
   deleteInstrumentRow,
   deleteInvestmentTxnRow,
+  findOrCreateCedear,
+  findOrCreateUnderlying,
   saveInstrumentRow,
   saveInvestmentTxnRow,
 } from "@/server/services/investment-writes";
@@ -54,6 +59,62 @@ export async function saveInstrument(id: string | null, input: unknown) {
   }
   refresh();
   return { ok: true as const };
+}
+
+/**
+ * Adds a CEDEAR from the transaction form's search. The ticker has to be one
+ * data912 lists, so a typo can't create a junk instrument that never gets a
+ * price.
+ */
+/** What the client needs of a stored instrument (not the "was it new" flag). */
+const option = (i: {
+  id: string;
+  symbol: string;
+  name: string;
+  currency: string;
+  priceDivisor: number;
+}) => ({
+  id: i.id,
+  symbol: i.symbol,
+  name: i.name,
+  currency: i.currency,
+  priceDivisor: i.priceDivisor,
+});
+
+export async function createCedear(ticker: unknown) {
+  const session = await requireSession();
+  const parsed = cedearTickerSchema.safeParse(ticker);
+  if (!parsed.success) return { ok: false as const, error: "unknown" as const };
+  let listed: boolean;
+  try {
+    listed = (await liveSymbols("cedears")).has(parsed.data);
+  } catch {
+    return { ok: false as const, error: "unavailable" as const };
+  }
+  if (!listed) return { ok: false as const, error: "unknown" as const };
+  const base = parsed.data;
+  const userId = session.user.id;
+  // Name, type and exchange come from Yahoo; without them the CEDEAR is still
+  // created (under its ticker) and the underlying is left for the user.
+  const profile = await yahooProfile(base).catch(() => null);
+  const cedear = await findOrCreateCedear(userId, base, profile?.name);
+  const underlying = profile
+    ? await findOrCreateUnderlying(userId, base, profile)
+    : null;
+  for (const i of [cedear, underlying]) {
+    if (!i?.created) continue;
+    try {
+      await backfillPrices(i.symbol);
+    } catch {
+      /* the daily cron will fill it */
+    }
+  }
+  refresh();
+  return {
+    ok: true as const,
+    instrument: option(cedear),
+    underlying: underlying ? option(underlying) : null,
+  };
 }
 
 export async function deleteInstrument(id: string) {
