@@ -42,7 +42,9 @@ export const filtersSchema = z.object({
   accountId: z.string().uuid().optional().catch(undefined),
   categoryId: z.string().uuid().optional().catch(undefined),
   currency: z.string().max(10).optional().catch(undefined),
-  q: z.string().max(100).optional().catch(undefined),
+  // As long as a description (200): the palette links to a transaction by it,
+  // and a longer limit here would silently drop the filter.
+  q: z.string().max(200).optional().catch(undefined),
   page: z.coerce.number().int().min(1).optional().catch(undefined),
 });
 export type Filters = z.infer<typeof filtersSchema>;

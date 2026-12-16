@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { loginAsTestUser, query, type TestUser } from "./helpers";
 
 let u: TestUser;
@@ -261,4 +261,54 @@ test("phone quick-add goes straight to the form where the intent is clear", asyn
   // Crypto earn has its own deposits: it keeps the menu.
   await page.goto("/en/crypto/earn");
   await expect(page.getByRole("button", { name: "Quick add" })).toBeVisible();
+});
+
+// Ctrl+K pressed right after load can land before React has attached the
+// shortcut, so retry until the palette is really open. By placeholder: the
+// combobox role also matches the native selects of the investment pages.
+async function openPalette(page: Page) {
+  const box = page.getByPlaceholder(/^Search transactions/);
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(box).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  return box;
+}
+
+test("global search finds a bill and jumps to a page", async ({ page }) => {
+  await page.goto("/en/dashboard");
+  // Chromium on Linux: the hint says Ctrl, not the Apple key.
+  await expect(page.getByRole("button", { name: "Search" })).toContainText(
+    "Ctrl K",
+  );
+  const box = await openPalette(page);
+  await box.fill("electri");
+  await expect(
+    page.getByRole("option", { name: /E2E Electricity/ }),
+  ).toBeVisible();
+
+  await box.fill("add trans");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel(/^Amount/)).toBeVisible();
+});
+
+test("global search actions open the investment and crypto deposit forms", async ({
+  page,
+}) => {
+  const run = async (text: string) => {
+    await page.goto("/en/dashboard");
+    const box = await openPalette(page);
+    await box.fill(text);
+    await page.keyboard.press("Enter");
+  };
+
+  await run("add invest");
+  await expect(page).toHaveURL(/\/investments\/transactions/);
+  await expect(page.getByRole("dialog").getByLabel("Quantity")).toBeVisible();
+
+  await run("add crypto");
+  await expect(page).toHaveURL(/\/crypto/);
+  await expect(page.getByRole("dialog").getByLabel("Type")).toHaveValue(
+    "deposit",
+  );
 });

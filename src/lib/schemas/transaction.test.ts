@@ -86,6 +86,12 @@ describe("transferSchema", () => {
 });
 
 describe("filtersSchema", () => {
+  it("keeps a search as long as the longest description", () => {
+    // The command palette links to a transaction by its description.
+    const q = "x".repeat(200);
+    expect(filtersSchema.parse({ q }).q).toBe(q);
+    expect(filtersSchema.parse({ q: q + "x" }).q).toBeUndefined();
+  });
   it("accepts an empty query", () => {
     expect(filtersSchema.parse({})).toEqual({});
   });
@@ -99,7 +105,7 @@ describe("filtersSchema", () => {
       from: "yesterday",
       accountId: "nope",
       page: "0",
-      q: "x".repeat(101),
+      q: "x".repeat(201),
     });
     expect(r.from).toBeUndefined();
     expect(r.accountId).toBeUndefined();
