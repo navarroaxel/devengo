@@ -35,6 +35,7 @@ import {
   saveInvestmentTxn,
 } from "@/server/actions/investments";
 import { AmountInput } from "@/components/amount-input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row {
   id: string;
@@ -62,8 +63,6 @@ interface Inst {
   priceDivisor: number;
 }
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-background px-3 text-base";
 const trim = (v: string | null) =>
   v ? (v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v) : "";
 
@@ -278,13 +277,13 @@ function TxnForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           {t("typeLabel")}
-          <select className={selectClass} {...form.register("type")}>
+          <NativeSelect {...form.register("type")}>
             {TXN_TYPES.map((x) => (
               <option key={x} value={x}>
                 {t(`txn.${x}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("date")}
@@ -293,19 +292,18 @@ function TxnForm({
       </div>
       <label className="flex flex-col gap-1 text-sm">
         {t("account")}
-        <select className={selectClass} {...form.register("accountId")}>
+        <NativeSelect {...form.register("accountId")}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} ({a.currency})
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {(needsInstrument || type === "fee") && (
         <label className="flex flex-col gap-1 text-sm">
           {t("instrument")}
-          <select
-            className={selectClass}
+          <NativeSelect
             aria-invalid={!!errs.instrumentId}
             {...form.register("instrumentId", nullable)}
           >
@@ -315,7 +313,7 @@ function TxnForm({
                 {i.symbol} ({i.currency})
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
       {isInterest ? (

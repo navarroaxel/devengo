@@ -15,9 +15,8 @@ import type { DateFormat } from "@/lib/importers/sheet";
 import { INSTRUMENT_TYPES, type InstrumentType } from "@/lib/investments/types";
 import type { NumberFormat } from "@/lib/money";
 import { commitBrokerImport } from "@/server/actions/broker-import";
+import { NativeSelect } from "@/components/ui/native-select";
 
-const selectClass =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm";
 const FIELDS = [
   ["date", true],
   ["type", true],
@@ -138,8 +137,8 @@ export function BrokerImportWizard({
             {FIELDS.map(([f, required]) => (
               <label key={f} className="flex flex-col gap-1 text-sm">
                 {t(`field.${f}`)} {required && "*"}
-                <select
-                  className={selectClass}
+                <NativeSelect
+                  size="sm"
                   value={cols[f] ?? ""}
                   onChange={(e) => setCols({ ...cols, [f]: e.target.value })}
                 >
@@ -147,25 +146,25 @@ export function BrokerImportWizard({
                   {headers.map((h) => (
                     <option key={h}>{h}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             ))}
             <label className="flex flex-col gap-1 text-sm">
               {t("dateFormat")}
-              <select
-                className={selectClass}
+              <NativeSelect
+                size="sm"
                 value={dateFormat}
                 onChange={(e) => setDateFormat(e.target.value as DateFormat)}
               >
                 <option value="dmy">31/12/2025 (d/m/y)</option>
                 <option value="mdy">12/31/2025 (m/d/y)</option>
                 <option value="ymd">2025-12-31 (y-m-d)</option>
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("numberFormat")}
-              <select
-                className={selectClass}
+              <NativeSelect
+                size="sm"
                 value={numberFormat}
                 onChange={(e) =>
                   setNumberFormat(e.target.value as NumberFormat)
@@ -173,24 +172,24 @@ export function BrokerImportWizard({
               >
                 <option value="es">1.234,56</option>
                 <option value="en">1,234.56</option>
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("importSource")}
-              <select
-                className={selectClass}
+              <NativeSelect
+                size="sm"
                 value={source}
                 onChange={(e) => setSource(e.target.value as typeof source)}
               >
                 <option value="bullmarket">Bull Market</option>
                 <option value="xtb">XTB</option>
                 <option value="other">{t("otherBroker")}</option>
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("account")} *
-              <select
-                className={selectClass}
+              <NativeSelect
+                size="sm"
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
               >
@@ -199,7 +198,7 @@ export function BrokerImportWizard({
                     {a.name} ({a.currency})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </section>
 
@@ -217,8 +216,8 @@ export function BrokerImportWizard({
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("typeLabel")}
-              <select
-                className={selectClass}
+              <NativeSelect
+                size="sm"
                 value={defaultType}
                 onChange={(e) =>
                   setDefaultType(e.target.value as InstrumentType)
@@ -229,19 +228,19 @@ export function BrokerImportWizard({
                     {t(`type.${x}`)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("currency")}
-              <select
-                className={selectClass}
+              <NativeSelect
+                size="sm"
                 value={defaultCurrency}
                 onChange={(e) => setDefaultCurrency(e.target.value)}
               >
                 {currencies.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("market")}

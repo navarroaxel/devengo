@@ -16,9 +16,8 @@ import { enqueue } from "@/lib/offline-queue";
 import { saveTransaction } from "@/server/actions/transactions";
 import type { AccountOpt, CategoryOpt, TxRow } from "./transactions-client";
 import { AmountInput } from "@/components/amount-input";
+import { NativeSelect } from "@/components/ui/native-select";
 
-const selectClass =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-base";
 const LAST_ACCOUNT = "devengo.lastAccount";
 const LAST_CATEGORY = "devengo.lastCategory";
 
@@ -139,8 +138,7 @@ export function TransactionForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("category")}
-        <select
-          className={selectClass}
+        <NativeSelect
           {...form.register("categoryId", {
             setValueAs: (v) => (v === "" ? null : v),
           })}
@@ -153,17 +151,17 @@ export function TransactionForm({
                 {c.name}
               </option>
             ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("account")}
-        <select className={selectClass} {...form.register("accountId")}>
+        <NativeSelect {...form.register("accountId")}>
           {usable.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} ({a.currency})
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">

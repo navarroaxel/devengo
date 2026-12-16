@@ -17,6 +17,7 @@ import { businessToday } from "@/lib/dates";
 import { RECURRENCES, billSchema, type BillInput } from "@/lib/schemas/bill";
 import { deleteBill, saveBill } from "@/server/actions/bills";
 import { AmountInput } from "@/components/amount-input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface BillRow {
   id: string;
@@ -34,8 +35,6 @@ interface BillRow {
   notes: string | null;
 }
 
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 const trimZeros = (v: string) =>
   v.includes(".") ? v.replace(/0+$/, "").replace(/\.$/, "") : v;
 
@@ -204,11 +203,11 @@ function BillForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           {t("currency")}
-          <select className={selectClass} {...form.register("currency")}>
+          <NativeSelect size="sm" {...form.register("currency")}>
             {currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("expectedAmount")}
@@ -230,13 +229,13 @@ function BillForm({
       </div>
       <label className="flex flex-col gap-1 text-sm">
         {t("recurrenceLabel")}
-        <select className={selectClass} {...form.register("recurrence")}>
+        <NativeSelect size="sm" {...form.register("recurrence")}>
           {RECURRENCES.map((r) => (
             <option key={r} value={r}>
               {t(`recurrence.${r}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -266,10 +265,7 @@ function BillForm({
       )}
       <label className="flex flex-col gap-1 text-sm">
         {t("defaultAccount")}
-        <select
-          className={selectClass}
-          {...form.register("accountId", nullable)}
-        >
+        <NativeSelect size="sm" {...form.register("accountId", nullable)}>
           <option value="">—</option>
           {accounts
             .filter((a) => a.currency === currency)
@@ -278,21 +274,18 @@ function BillForm({
                 {a.name}
               </option>
             ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("category")}
-        <select
-          className={selectClass}
-          {...form.register("categoryId", nullable)}
-        >
+        <NativeSelect size="sm" {...form.register("categoryId", nullable)}>
           <option value="">—</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {t("remindDays")}

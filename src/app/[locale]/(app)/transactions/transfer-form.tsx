@@ -14,9 +14,7 @@ import { transferSchema, type TransferInput } from "@/lib/schemas/transaction";
 import { createTransfer } from "@/server/actions/transactions";
 import type { AccountOpt } from "./transactions-client";
 import { AmountInput } from "@/components/amount-input";
-
-const selectClass =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-base";
+import { NativeSelect } from "@/components/ui/native-select";
 
 // Covers account-to-account moves and currency buys (e.g. ARS -> USD MEP).
 export function TransferForm({
@@ -77,13 +75,13 @@ export function TransferForm({
   });
 
   const accountSelect = (name: "fromAccountId" | "toAccountId") => (
-    <select className={selectClass} {...form.register(name)}>
+    <NativeSelect {...form.register(name)}>
       {accounts.map((a) => (
         <option key={a.id} value={a.id}>
           {a.name} ({a.currency})
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 
   return (

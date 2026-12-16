@@ -13,6 +13,7 @@ import { saveLoan } from "@/server/actions/loans";
 import { DIRECTIONS, DIRECTION_STYLE } from "./loan-direction";
 import { useLoanRun } from "./use-loan-run";
 import { AmountInput } from "@/components/amount-input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 /**
  * Two buttons instead of a dropdown: both options are in view and one click
@@ -98,14 +99,10 @@ export function LoanAddDialog({
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t("currency")}
-              <select
-                name="currency"
-                defaultValue="USD"
-                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-              >
+              <NativeSelect size="sm" name="currency" defaultValue="USD">
                 <option value="USD">USD</option>
                 <option value="ARS">ARS</option>
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <label className="flex flex-col gap-1 text-sm">

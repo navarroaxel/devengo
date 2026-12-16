@@ -9,9 +9,7 @@ import {
 } from "@/server/services/investments";
 import { listAccounts } from "@/server/services/reference";
 import { InvestmentTxnsClient } from "./txns-client";
-
-const selectClass =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export default async function InvestmentTxnsPage({
   params,
@@ -47,10 +45,10 @@ export default async function InvestmentTxnsPage({
       <InvestmentsNav active="transactions" />
 
       <form method="get" className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <select
+        <NativeSelect
+          size="sm"
           name="accountId"
           defaultValue={accountId ?? ""}
-          className={selectClass}
           aria-label={t("account")}
         >
           <option value="">{t("allAccounts")}</option>
@@ -59,11 +57,11 @@ export default async function InvestmentTxnsPage({
               {a.name}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          size="sm"
           name="instrumentId"
           defaultValue={instrumentId ?? ""}
-          className={selectClass}
           aria-label={t("instrument")}
         >
           <option value="">{t("allInstruments")}</option>
@@ -72,11 +70,11 @@ export default async function InvestmentTxnsPage({
               {i.symbol}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
+          size="sm"
           name="type"
           defaultValue={type ?? ""}
-          className={selectClass}
           aria-label={t("typeLabel")}
         >
           <option value="">{t("allTypes")}</option>
@@ -85,7 +83,7 @@ export default async function InvestmentTxnsPage({
               {t(`txn.${x}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <Button type="submit">{t("filter")}</Button>
       </form>
 

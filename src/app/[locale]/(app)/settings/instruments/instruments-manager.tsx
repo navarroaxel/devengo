@@ -27,6 +27,7 @@ import {
   type InstrumentInput,
 } from "@/lib/schemas/investment";
 import { deleteInstrument, saveInstrument } from "@/server/actions/investments";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row {
   id: string;
@@ -39,9 +40,6 @@ interface Row {
   providerSymbols: ProviderSymbols;
   lastPrice: { close: string; date: string } | null;
 }
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function InstrumentsManager({
   instruments,
@@ -206,8 +204,8 @@ function InstrumentForm({
       {!row && (
         <label className="flex flex-col gap-1 text-sm">
           {t("cryptoPreset")}
-          <select
-            className={selectClass}
+          <NativeSelect
+            size="sm"
             defaultValue=""
             onChange={(e) => applyPreset(e.target.value)}
           >
@@ -217,7 +215,7 @@ function InstrumentForm({
                 {p.symbol} · {p.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -239,8 +237,8 @@ function InstrumentForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           {t("typeLabel")}
-          <select
-            className={selectClass}
+          <NativeSelect
+            size="sm"
             {...form.register("type", {
               // Bonds, LECAPs and ONs are quoted per 100 nominal.
               onChange: (e) =>
@@ -255,15 +253,15 @@ function InstrumentForm({
                 {t(`type.${x}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("currency")}
-          <select className={selectClass} {...form.register("currency")}>
+          <NativeSelect size="sm" {...form.register("currency")}>
             {currencies.map((c) => (
               <option key={c}>{c}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -299,12 +297,12 @@ function InstrumentForm({
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1 text-sm">
             data912
-            <select className={selectClass} {...form.register("data912Kind")}>
+            <NativeSelect size="sm" {...form.register("data912Kind")}>
               <option value="">—</option>
               {DATA912_KINDS.map((k) => (
                 <option key={k}>{k}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="flex flex-col gap-1 text-sm">
             {t("symbol")} (data912)
