@@ -31,4 +31,10 @@ describe("validQuantity", () => {
     expect(validQuantity(" ")).toBe(false);
     expect(validQuantity("1.123456789")).toBe(false);
   });
+
+  it("rejects a trailing separator, which the server schema refuses", () => {
+    expect(validQuantity("12.")).toBe(false);
+    expect(validQuantity("12,")).toBe(false);
+    expect(validQuantity(".5")).toBe(false);
+  });
 });

@@ -94,12 +94,22 @@ export function HoldingActions({
     maximumFractionDigits: 8,
   }).format(held as `${number}`);
   const quantityOk = buying ? validQuantity(quantity) : canSell(quantity, held);
-  const priceOk = Number(price) > 0;
+  // Same syntax check as the server schema, so "12." is flagged here instead of
+  // failing on save with a generic toast.
+  const priceOk = validQuantity(price);
   const quantityError = tried && !quantityOk && !buying;
   const staleNote = Boolean(lastPrice && priceStale && priceDate);
   const cash =
     quantityOk && priceOk
-      ? cashAmount({ type: buying ? "buy" : "sell", quantity, price }, divisor)
+      ? cashAmount(
+          {
+            type: buying ? "buy" : "sell",
+            // Decimal rejects the padding the validators tolerate.
+            quantity: quantity.trim(),
+            price: price.trim(),
+          },
+          divisor,
+        )
       : null;
 
   const submit = (e: React.FormEvent) => {

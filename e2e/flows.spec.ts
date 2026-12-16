@@ -359,6 +359,16 @@ test("holdings: close a position at the last price, warned when it is old", asyn
     await expect(dialog.getByLabel("Quantity")).toHaveAccessibleDescription(
       /up to 10/,
     );
+    // Padded quantity previews instead of crashing; "150." is flagged, not sent.
+    await dialog.getByLabel("Quantity").fill(" 3 ");
+    await dialog.getByLabel(/^Price/).fill("150");
+    await expect(dialog.getByText(/Cash effect/)).toContainText("450");
+    await dialog.getByLabel(/^Price/).fill("150.");
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(dialog.getByLabel(/^Price/)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     await dialog.getByRole("button", { name: /Whole position/ }).click();
     await dialog.getByRole("button", { name: /Use last price/ }).click();
     // No padding zeros from the 8-decimal stored price.

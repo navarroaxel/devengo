@@ -1,6 +1,9 @@
 import Decimal from "decimal.js";
 
-/** A typed positive quantity. Accepts a decimal comma like the amount schemas. */
+/**
+ * A typed positive amount (a quantity or a price), in the syntax the server
+ * schema accepts: a decimal comma, at most 8 decimals, no trailing separator.
+ */
 export function validQuantity(quantity: string): boolean {
   const q = quantity.trim().replace(",", ".");
   return /^\d+(\.\d{1,8})?$/.test(q) && new Decimal(q).gt(0);
