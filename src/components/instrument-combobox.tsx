@@ -18,7 +18,9 @@ export function InstrumentCombobox({
   value,
   onChange,
   onBlur,
+  inputRef,
   invalid,
+  required,
   placeholder,
   emptyLabel,
 }: {
@@ -26,14 +28,18 @@ export function InstrumentCombobox({
   value: string | null;
   onChange: (id: string | null) => void;
   onBlur?: () => void;
+  /** Lets the form focus the field when validation fails. */
+  inputRef?: React.Ref<HTMLInputElement>;
   invalid?: boolean;
+  required?: boolean;
   placeholder: string;
   emptyLabel: string;
 }) {
+  const selected = instruments.find((i) => i.id === value) ?? null;
   return (
     <Combobox.Root
       items={instruments}
-      value={instruments.find((i) => i.id === value) ?? null}
+      value={selected}
       onValueChange={(i) => onChange(i?.id ?? null)}
       itemToStringLabel={(i) => i.symbol}
       isItemEqualToValue={(a, b) => a.id === b.id}
@@ -42,10 +48,22 @@ export function InstrumentCombobox({
     >
       <Combobox.Input
         render={<Input />}
+        ref={inputRef}
+        aria-required={required}
         placeholder={placeholder}
         aria-invalid={invalid}
         autoComplete="off"
         onBlur={onBlur}
+        // Typed text that isn't the picked instrument is a search in progress.
+        // With no match highlighted, Enter would otherwise submit the form
+        // with the previous pick. Picking a highlighted match still works.
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            e.currentTarget.value !== (selected?.symbol ?? "")
+          )
+            e.preventDefault();
+        }}
         // Typing replaces the current pick instead of appending to it.
         onFocus={(e) => e.currentTarget.select()}
       />

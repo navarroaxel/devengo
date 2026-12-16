@@ -328,6 +328,8 @@ function TxnForm({
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
+                inputRef={field.ref}
+                required={needsInstrument}
                 invalid={!!errs.instrumentId}
                 placeholder={t("searchInstrument")}
                 emptyLabel={t("noInstrumentMatch")}
