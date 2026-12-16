@@ -847,10 +847,11 @@
     "goalLabel": "Objetivo",
     "save": "Guardar",
     "goalSaved": "Objetivo guardado",
-    "goalCurrent": "Hoy {value} en renta variable",
-    "goalTarget": "objetivo {value}",
-    "goalMissing": "faltan {amount} para llegar",
-    "goalReached": "{amount} por encima del objetivo"
+    "goalCurrent": "Hoy {value} en renta variable vs renta fija",
+    "goalMissing": "faltan {amount} para llegar al objetivo de {target}",
+    "goalReached": "{amount} por encima del objetivo de {target}",
+    "cryptoTitle": "Exposición a cripto",
+    "cryptoShare": "Cripto: {value} sobre cripto más activos tradicionales"
   },
   "Performance": {
     "note": "En dólares (MEP). Invertido es lo que pagaste por lo que todavía tenés, convertido al tipo de cambio de cada compra; el rendimiento suma dividendos, cupones y amortizaciones cobrados.",

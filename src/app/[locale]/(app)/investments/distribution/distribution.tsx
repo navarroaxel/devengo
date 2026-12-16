@@ -4,7 +4,13 @@ import { formatMoney } from "@/lib/money";
 import { GoalForm } from "./goal-form";
 import Decimal from "decimal.js";
 import { getTranslations } from "next-intl/server";
-import { foldSlices, rentType, type RentType } from "@/lib/distribution";
+import {
+  foldSlices,
+  rentType,
+  cryptoShare,
+  variableIncomeGoal,
+  type RentType,
+} from "@/lib/distribution";
 import type { NetWorth } from "@/lib/networth";
 import { getHoldings } from "@/server/services/investments";
 import { DonutChart, type DonutSlice } from "./distribution-donut";
@@ -160,22 +166,9 @@ export async function Distribution({
     (k) => RENT_COLORS[k] ?? slotIn([...RENT_SLOTS, "cash"])(k),
   );
 
-  // Variable income = the "usd_var" rent bucket; the share is over everything
-  // the rent donut shows (cash and crypto included).
-  const rentTotal = [...rent.values()].reduce(
-    (s, v) => s.plus(v),
-    new Decimal(0),
-  );
-  const variable = rent.get("usd_var") ?? new Decimal(0);
-  const current = rentTotal.isZero()
-    ? new Decimal(0)
-    : variable.div(rentTotal).mul(100);
-  // Buying keeps the total constant only if funded from other assets, so the
-  // gap is the amount to move into variable income.
-  const gap = rentTotal
-    .mul(target ?? 0)
-    .div(100)
-    .minus(variable);
+  // Variable vs fixed income only; cash, stablecoins and crypto stay out.
+  const { current, gap } = variableIncomeGoal(rent, target);
+  const crypto = cryptoShare(rent);
   const fmt = (v: Decimal.Value) => formatMoney(v.toString(), cur, locale);
   const pctFmt = (v: Decimal) =>
     `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(v.toNumber())} %`;
@@ -183,34 +176,57 @@ export async function Distribution({
   const common = { currency: cur, locale, tableLabel: t("viewTable") };
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-xl border bg-card p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold">{tg("goalTitle")}</h2>
-          <GoalForm current={target} />
-        </div>
-        <div className="relative h-3 rounded-full bg-muted">
-          <div
-            className="h-3 rounded-full bg-primary"
-            style={{ width: `${Math.min(100, current.toNumber())}%` }}
-          />
-          {target !== null && (
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-xl border bg-card p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">{tg("goalTitle")}</h2>
+            <GoalForm current={target} />
+          </div>
+          <div className="relative h-3 rounded-full bg-muted">
             <div
-              className="absolute -top-1 h-5 w-0.5 bg-foreground"
-              style={{ left: `${Math.min(100, target)}%` }}
-              title={pctFmt(new Decimal(target))}
+              className="h-3 rounded-full bg-primary"
+              style={{ width: `${Math.min(100, current.toNumber())}%` }}
             />
-          )}
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {tg("goalCurrent", { value: pctFmt(current) })}
-          {target !== null &&
-            ` · ${tg("goalTarget", { value: pctFmt(new Decimal(target)) })} · ${
-              gap.gt(0)
-                ? tg("goalMissing", { amount: fmt(gap) })
-                : tg("goalReached", { amount: fmt(gap.abs()) })
-            }`}
-        </p>
-      </section>
+            {target !== null && (
+              <div
+                className="absolute -top-1 h-5 w-0.5 bg-foreground"
+                style={{ left: `${Math.min(100, target)}%` }}
+                title={pctFmt(new Decimal(target))}
+              />
+            )}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tg("goalCurrent", { value: pctFmt(current) })}
+            {target !== null &&
+              ` · ${tg(gap.gt(0) ? "goalMissing" : "goalReached", {
+                amount: fmt(gap.abs()),
+                target: pctFmt(new Decimal(target)),
+              })}`}
+          </p>
+        </section>
+        <section className="rounded-xl border bg-card p-5">
+          {/* Same height as the goal card's header (it holds the form) so the bars line up. */}
+          <div className="mb-3 flex min-h-8 items-center">
+            <h2 className="font-semibold">{tg("cryptoTitle")}</h2>
+          </div>
+          <div
+            role="progressbar"
+            aria-label={tg("cryptoTitle")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(crypto.toNumber())}
+            className="h-3 rounded-full bg-muted"
+          >
+            <div
+              className="h-3 rounded-full bg-primary"
+              style={{ width: `${Math.min(100, crypto.toNumber())}%` }}
+            />
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tg("cryptoShare", { value: pctFmt(crypto) })}
+          </p>
+        </section>
+      </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <DonutChart title={t("byType")} slices={byType} {...common} />
         <DonutChart title={t("byRent")} slices={byRent} {...common} />
