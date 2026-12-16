@@ -35,6 +35,7 @@ import {
   saveInvestmentTxn,
 } from "@/server/actions/investments";
 import { AmountInput } from "@/components/amount-input";
+import { useOpenOnNewFlag } from "@/lib/use-open-on-new-flag";
 import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row {
@@ -71,15 +72,21 @@ export function InvestmentTxnsClient({
   accounts,
   instruments,
   locale,
+  autoOpenAdd = false,
 }: {
   rows: Row[];
   accounts: Account[];
   instruments: Inst[];
   locale: string;
+  /** `?new=1`: the phone's quick-add button lands here from investment pages. */
+  autoOpenAdd?: boolean;
 }) {
   const t = useTranslations("Investments");
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [pending, start] = useTransition();
+  useOpenOnNewFlag(autoOpenAdd, "/investments/transactions", () => {
+    if (accounts.length > 0) setEditing("new");
+  });
 
   return (
     <>

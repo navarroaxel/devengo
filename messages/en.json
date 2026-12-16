@@ -22,7 +22,9 @@
     "settings": "Settings",
     "income": "Income",
     "more": "More",
-    "quickAdd": "Add transaction"
+    "quickAdd": "Quick add",
+    "quickAddTransaction": "Transaction",
+    "quickAddInvestment": "Investment"
   },
   "Login": {
     "title": "Sign in",

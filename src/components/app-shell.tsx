@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   LineChart,
   MoreHorizontal,
-  Plus,
   Receipt,
   Settings,
   TrendingUp,
@@ -14,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
+import { QuickAddMenu } from "@/components/quick-add-menu";
 import { cn } from "@/lib/utils";
 
 const MAIN_ITEMS = [
@@ -117,14 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <Link
-        href="/transactions?new=1"
-        aria-label={t("quickAdd")}
-        title={t("quickAdd")}
-        className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95 md:hidden"
-      >
-        <Plus className="size-6" />
-      </Link>
+      <QuickAddMenu />
 
       <nav
         aria-label={t("main")}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useRouter } from "@/i18n/navigation";
 import { formatMoney } from "@/lib/money";
+import { useOpenOnNewFlag } from "@/lib/use-open-on-new-flag";
 import { deleteTransaction } from "@/server/actions/transactions";
 import { TransactionForm } from "./transaction-form";
 import { TransferNoteForm } from "./transfer-note-form";
@@ -69,24 +69,11 @@ export function TransactionsClient({
   autoOpenAdd: boolean;
 }) {
   const t = useTranslations("Transactions");
-  const router = useRouter();
   const [mode, setMode] = useState<Mode | null>(null);
   const [pending, start] = useTransition();
-
-  // Open the dialog when the flag turns on (state adjusted during render).
-  const [seenAutoOpen, setSeenAutoOpen] = useState(false);
-  if (autoOpenAdd !== seenAutoOpen) {
-    setSeenAutoOpen(autoOpenAdd);
-    if (autoOpenAdd && accounts.length > 0) setMode({ kind: "add" });
-  }
-  useEffect(() => {
-    if (!autoOpenAdd) return;
-    // Drop the flag so a refresh or a later tap on the button reopens cleanly.
-    const q = new URLSearchParams(window.location.search);
-    q.delete("new");
-    const rest = q.toString();
-    router.replace(`/transactions${rest ? `?${rest}` : ""}`);
-  }, [autoOpenAdd, router]);
+  useOpenOnNewFlag(autoOpenAdd, "/transactions", () => {
+    if (accounts.length > 0) setMode({ kind: "add" });
+  });
 
   const catById = new Map(categories.map((c) => [c.id, c.name]));
 

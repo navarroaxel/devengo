@@ -22,7 +22,9 @@
     "settings": "Ajustes",
     "income": "Ingresos",
     "more": "Más",
-    "quickAdd": "Agregar movimiento"
+    "quickAdd": "Alta rápida",
+    "quickAddTransaction": "Movimiento",
+    "quickAddInvestment": "Inversión"
   },
   "Login": {
     "title": "Iniciar sesión",

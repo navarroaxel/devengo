@@ -220,13 +220,26 @@ test("a transfer can only have its description edited, on both legs", async ({
   ]);
 });
 
-test("phone quick-add button opens the add form from any page", async ({
+test("phone quick-add menu opens the expense form from any page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/bills");
-  await page.getByRole("link", { name: "Add transaction" }).click();
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByRole("link", { name: "Transaction", exact: true }).click();
   await expect(page.getByLabel(/^Amount/)).toBeVisible();
   // The flag is dropped from the URL so a refresh doesn't reopen the form.
+  await expect(page).not.toHaveURL(/new=1/);
+});
+
+test("phone quick-add menu opens the investment form", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/bills");
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByRole("link", { name: "Investment", exact: true }).click();
+  await expect(page).toHaveURL(/\/investments\/transactions/);
+  await expect(
+    page.getByLabel("Quantity").or(page.getByLabel("Instrument")).first(),
+  ).toBeVisible();
   await expect(page).not.toHaveURL(/new=1/);
 });
