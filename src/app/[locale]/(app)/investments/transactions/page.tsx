@@ -97,6 +97,7 @@ export default async function InvestmentTxnsPage({
         instruments={instruments.map((i) => ({
           id: i.id,
           symbol: i.symbol,
+          name: i.name,
           currency: i.currency,
           priceDivisor: i.priceDivisor,
         }))}
