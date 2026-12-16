@@ -60,4 +60,23 @@ describe("sellOversells", () => {
       ),
     ).toBe(false);
   });
+
+  it("judges an edit against the sale as it was", () => {
+    // 10 bought, 7 and 7 sold: the second sale is 4 short already.
+    const first = sell("7", "2026-02-01");
+    const second = sell("7", "2026-02-02");
+    const others = [buy("10"), first];
+    // Same quantity, only the price changed: not made any worse.
+    expect(sellOversells(others, { ...second, price: "120" }, 1, second)).toBe(
+      false,
+    );
+    // Fewer units: improves it.
+    expect(sellOversells(others, sell("5", "2026-02-02"), 1, second)).toBe(
+      false,
+    );
+    // More units: still refused.
+    expect(sellOversells(others, sell("9", "2026-02-02"), 1, second)).toBe(
+      true,
+    );
+  });
 });

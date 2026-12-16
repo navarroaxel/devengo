@@ -2,6 +2,7 @@ import "server-only";
 import Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import { sellOversells } from "@/lib/investments/oversell";
+import type { PositionTxn } from "@/lib/investments/positions";
 import { cashAmount } from "@/lib/investments/amount";
 import type { InvestmentTxnInput } from "@/lib/schemas/investment";
 import { getDb } from "@/server/db";
@@ -223,6 +224,13 @@ export async function saveInvestmentTxnRow(
           v.instrumentId,
           divisor,
           restore,
+          // Only an existing sale of this position counts as the baseline; an
+          // edit that turns another kind of row into a sale is judged as new.
+          old.type === "sell" &&
+            old.accountId === v.accountId &&
+            old.instrumentId === v.instrumentId
+            ? old
+            : undefined,
         )
       )
         return "oversold";
@@ -281,9 +289,18 @@ async function guardSale(
   instrumentId: string,
   divisor: number,
   undo: () => Promise<void>,
+  previous?: PositionTxn,
 ): Promise<boolean> {
   try {
-    return await checkSale(userId, id, accountId, instrumentId, divisor, undo);
+    return await checkSale(
+      userId,
+      id,
+      accountId,
+      instrumentId,
+      divisor,
+      undo,
+      previous,
+    );
   } catch (e) {
     // The sale is already stored. If it can't be validated it can't be
     // trusted either, so undo it (twice) before reporting failure.
@@ -299,6 +316,7 @@ async function checkSale(
   instrumentId: string,
   divisor: number,
   undo: () => Promise<void>,
+  previous?: PositionTxn,
 ): Promise<boolean> {
   const db = getDb();
   const rows = await db
@@ -322,7 +340,7 @@ async function checkSale(
   const sale = rows.find((r) => r.id === id);
   if (!sale) return false;
   const others = rows.filter((r) => r.id !== id);
-  if (!sellOversells(others, sale, divisor)) return false;
+  if (!sellOversells(others, sale, divisor, previous)) return false;
   await undo();
   return true;
 }

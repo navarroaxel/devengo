@@ -586,3 +586,49 @@ test("moving a sale to another instrument keeps the original until it fits", asy
     await user.cleanup();
   }
 });
+
+test("fixing the price of a sale in an already short position is allowed", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const [ins] = await query<{ id: string }>(
+      `insert into instrument(user_id,symbol,name,type,currency,market) values($1,'E2ESHORT','E2E','stock','ARS','BYMA') returning id`,
+      [user.id],
+    );
+    const add = (type: string, qty: number, date: string) =>
+      query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,$4,$5,$6,100,0,$7,'ARS')`,
+        [
+          user.id,
+          user.accountId,
+          ins.id,
+          date,
+          type,
+          qty,
+          qty * 100 * (type === "buy" ? -1 : 1),
+        ],
+      );
+    // 10 bought, 14 sold: short from a partial import.
+    await add("buy", 10, "2026-01-05");
+    await add("sell", 7, "2026-01-06");
+    await add("sell", 7, "2026-01-07");
+
+    await page.goto("/en/investments/transactions");
+    await page
+      .getByRole("row", { name: /2026-01-07.*Sell.*E2ESHORT/ })
+      .getByRole("button", { name: "Edit" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel(/^Price/).fill("120");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    const [row] = await query<{ p: string; q: string }>(
+      `select price::text p, quantity::text q from investment_txn where user_id=$1 and date='2026-01-07'`,
+      [user.id],
+    );
+    expect(row).toEqual({ p: "120.00000000", q: "7.00000000" });
+  } finally {
+    await user.cleanup();
+  }
+});
