@@ -81,9 +81,10 @@ export function HoldingActions({
   const buying = shown === "buy";
   const canHold = held !== "0";
   // Shown in the locale's format; the field itself keeps the plain value.
+  // The plain string, not Number(): it keeps every digit of a large quantity.
   const heldLabel = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 8,
-  }).format(Number(held));
+  }).format(held as `${number}`);
   const quantityOk = buying ? validQuantity(quantity) : canSell(quantity, held);
   const priceOk = Number(price) > 0;
   const cash =
@@ -124,7 +125,7 @@ export function HoldingActions({
         <Button
           size="icon-xs"
           variant="ghost"
-          className="text-red-600 hover:text-red-600 dark:text-red-400 dark:hover:text-red-400"
+          className="text-red-600 hover:text-red-600 max-md:size-9 dark:text-red-400 dark:hover:text-red-400"
           aria-label={t("closePosition")}
           title={t("closePosition")}
           onClick={() => show("close")}
@@ -138,6 +139,7 @@ export function HoldingActions({
             <Button
               size="icon-xs"
               variant="ghost"
+              className="max-md:size-9"
               aria-label={t("moreActions", { symbol })}
             />
           }

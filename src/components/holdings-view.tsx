@@ -29,6 +29,14 @@ import type { getHoldings, Holding } from "@/server/services/investments";
 const STALE_DAYS = 7;
 
 /** Holdings grouped by account and asset type; shared by Investments and Crypto. */
+// The table scrolls sideways on a phone and the actions are its last column,
+// so pin them to the right edge (opaque, with a soft edge) instead of leaving
+// them off screen. From md up everything fits and nothing is pinned. The
+// cell is opaque so the table scrolls under it; on striped rows it mixes the
+// same stripe colour (the row's own is translucent).
+const ACTIONS_STICKY =
+  "max-md:sticky max-md:right-0 max-md:bg-background max-md:group-even:bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-background))] max-md:shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.2)]";
+
 export async function HoldingsView({
   result,
   locale,
@@ -195,7 +203,9 @@ export async function HoldingsView({
                         {showBase(ty.rows) && (
                           <th className="text-right">{baseLabel}</th>
                         )}
-                        <th />
+                        <th className={ACTIONS_STICKY}>
+                          <span className="sr-only">{t("actions")}</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -319,7 +329,7 @@ export async function HoldingsView({
                                       : "—"}
                                   </td>
                                 )}
-                                <td className="text-right">
+                                <td className={`text-right ${ACTIONS_STICKY}`}>
                                   <HoldingActions
                                     accountId={h.accountId}
                                     accountName={h.accountName}

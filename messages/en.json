@@ -358,6 +358,7 @@
     "sell": "Sell",
     "buy": "Buy",
     "closePosition": "Close position",
+    "actions": "Actions",
     "moreActions": "More actions for {symbol}",
     "buyMore": "Buy more",
     "partialSale": "Partial sale",
