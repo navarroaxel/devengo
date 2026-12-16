@@ -21,7 +21,8 @@
     "crypto": "Crypto",
     "settings": "Settings",
     "income": "Income",
-    "more": "More"
+    "more": "More",
+    "quickAdd": "Add transaction"
   },
   "Login": {
     "title": "Sign in",

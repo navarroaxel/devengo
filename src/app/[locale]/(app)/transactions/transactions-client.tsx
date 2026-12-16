@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRouter } from "@/i18n/navigation";
 import { formatMoney } from "@/lib/money";
 import { deleteTransaction } from "@/server/actions/transactions";
 import { TransactionForm } from "./transaction-form";
@@ -58,15 +59,34 @@ export function TransactionsClient({
   accounts,
   categories,
   locale,
+  autoOpenAdd,
 }: {
   rows: TxRow[];
   accounts: AccountOpt[];
   categories: CategoryOpt[];
   locale: string;
+  /** `?new=1`: the PWA shortcut and the phone's quick-add button land here. */
+  autoOpenAdd: boolean;
 }) {
   const t = useTranslations("Transactions");
+  const router = useRouter();
   const [mode, setMode] = useState<Mode | null>(null);
   const [pending, start] = useTransition();
+
+  // Open the dialog when the flag turns on (state adjusted during render).
+  const [seenAutoOpen, setSeenAutoOpen] = useState(false);
+  if (autoOpenAdd !== seenAutoOpen) {
+    setSeenAutoOpen(autoOpenAdd);
+    if (autoOpenAdd && accounts.length > 0) setMode({ kind: "add" });
+  }
+  useEffect(() => {
+    if (!autoOpenAdd) return;
+    // Drop the flag so a refresh or a later tap on the button reopens cleanly.
+    const q = new URLSearchParams(window.location.search);
+    q.delete("new");
+    router.replace(`/transactions${q.size ? `?${q}` : ""}`);
+  }, [autoOpenAdd, router]);
+
   const catById = new Map(categories.map((c) => [c.id, c.name]));
 
   return (

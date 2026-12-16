@@ -219,3 +219,14 @@ test("a transfer can only have its description edited, on both legs", async ({
     { description: "e2e renamed", amount: "500.00000000" },
   ]);
 });
+
+test("phone quick-add button opens the add form from any page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/bills");
+  await page.getByRole("link", { name: "Add transaction" }).click();
+  await expect(page.getByLabel(/^Amount/)).toBeVisible();
+  // The flag is dropped from the URL so a refresh doesn't reopen the form.
+  await expect(page).not.toHaveURL(/new=1/);
+});

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LineChart,
   MoreHorizontal,
+  Plus,
   Receipt,
   Settings,
   TrendingUp,
@@ -112,13 +113,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 sm:px-6 md:pb-10">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-32 sm:px-6 md:pb-10">
         {children}
       </main>
 
+      <Link
+        href="/transactions?new=1"
+        aria-label={t("quickAdd")}
+        title={t("quickAdd")}
+        className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95 md:hidden"
+      >
+        <Plus className="size-6" />
+      </Link>
+
       <nav
         aria-label={t("main")}
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 p-1 backdrop-blur md:hidden dark:bg-neutral-950/95"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 p-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden dark:bg-neutral-950/95"
       >
         {TAB_ITEMS.map((item) => (
           <Link

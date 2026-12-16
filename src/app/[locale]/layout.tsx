@@ -11,7 +11,11 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export const viewport: Viewport = { themeColor: "#2563eb" };
+export const viewport: Viewport = {
+  themeColor: "#2563eb",
+  // Lets the installed app draw under the notch; the bottom nav pads for it.
+  viewportFit: "cover",
+};
 
 export async function generateMetadata({
   params,

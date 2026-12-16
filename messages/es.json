@@ -21,7 +21,8 @@
     "crypto": "Cripto",
     "settings": "Ajustes",
     "income": "Ingresos",
-    "more": "Más"
+    "more": "Más",
+    "quickAdd": "Agregar movimiento"
   },
   "Login": {
     "title": "Iniciar sesión",

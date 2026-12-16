@@ -141,6 +141,7 @@ export default async function TransactionsPage({
       </div>
 
       <TransactionsClient
+        autoOpenAdd={first(sp.new) === "1"}
         rows={list.rows}
         accounts={accounts.map((a) => ({
           id: a.id,
