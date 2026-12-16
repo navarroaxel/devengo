@@ -7,12 +7,14 @@ import {
   LineChart,
   MoreHorizontal,
   Receipt,
+  Search,
   Settings,
   TrendingUp,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
+import { CommandPalette } from "@/components/command-palette";
 import { QuickAddMenu } from "@/components/quick-add-menu";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreActive = MORE_ITEMS.some((i) => isActive(i.href));
@@ -63,6 +66,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       document.removeEventListener("keydown", esc);
     };
   }, [moreOpen]);
+
+  // Cmd/Ctrl+K from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -96,22 +111,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </nav>
           </div>
-          <Link
-            href={SETTINGS_ITEM.href}
-            aria-label={t(SETTINGS_ITEM.key)}
-            title={t(SETTINGS_ITEM.key)}
-            aria-current={isActive(SETTINGS_ITEM.href) ? "page" : undefined}
-            className={cn(
-              "hidden rounded-lg p-2 transition-colors md:inline-flex",
-              isActive(SETTINGS_ITEM.href)
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-accent",
-            )}
-          >
-            <Settings className="size-5" />
-          </Link>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t("search")}
+              title={t("search")}
+              className="inline-flex items-center gap-2 rounded-lg p-2 text-sm text-muted-foreground transition-colors hover:bg-accent md:border md:py-1.5 md:pr-2 md:pl-3"
+            >
+              <Search className="size-5 md:size-4" />
+              <span className="hidden md:inline">{t("search")}</span>
+              <kbd className="hidden rounded border px-1.5 text-xs md:inline">
+                ⌘K
+              </kbd>
+            </button>
+            <Link
+              href={SETTINGS_ITEM.href}
+              aria-label={t(SETTINGS_ITEM.key)}
+              title={t(SETTINGS_ITEM.key)}
+              aria-current={isActive(SETTINGS_ITEM.href) ? "page" : undefined}
+              className={cn(
+                "hidden rounded-lg p-2 transition-colors md:inline-flex",
+                isActive(SETTINGS_ITEM.href)
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-accent",
+              )}
+            >
+              <Settings className="size-5" />
+            </Link>
+          </div>
         </div>
       </header>
+
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-10">
         {children}

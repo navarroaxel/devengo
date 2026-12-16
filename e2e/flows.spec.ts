@@ -262,3 +262,17 @@ test("phone quick-add goes straight to the form where the intent is clear", asyn
   await page.goto("/en/crypto/earn");
   await expect(page.getByRole("button", { name: "Quick add" })).toBeVisible();
 });
+
+test("global search finds a bill and jumps to a page", async ({ page }) => {
+  await page.goto("/en/dashboard");
+  await page.keyboard.press("Control+k");
+  const box = page.getByRole("combobox");
+  await box.fill("electri");
+  await expect(
+    page.getByRole("option", { name: /E2E Electricity/ }),
+  ).toBeVisible();
+
+  await box.fill("add trans");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel(/^Amount/)).toBeVisible();
+});

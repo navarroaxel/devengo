@@ -13,6 +13,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Filters } from "@/lib/schemas/transaction";
+import { escapeLike } from "@/lib/search";
 import { getDb } from "@/server/db";
 import {
   financeAccount,
@@ -31,9 +32,7 @@ function conditions(userId: string, f: Filters): SQL[] {
   if (f.categoryId) c.push(eq(transaction.categoryId, f.categoryId));
   if (f.currency) c.push(eq(transaction.currency, f.currency));
   if (f.q) {
-    // Escape LIKE wildcards in user input.
-    const q = f.q.replace(/[\\%_]/g, "\\$&");
-    c.push(ilike(transaction.description, `%${q}%`));
+    c.push(ilike(transaction.description, `%${escapeLike(f.q)}%`));
   }
   return c;
 }
