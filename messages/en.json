@@ -367,6 +367,7 @@
     "holding": "Holding: {quantity}",
     "sellAll": "Whole position: {quantity}",
     "useLastPrice": "Use last price: {price}",
+    "stalePrice": "That price is from {date}; it may not match the market.",
     "sellTooMuch": "Enter a quantity up to {quantity}.",
     "tradeTitle": {
       "close": "Close {symbol}",

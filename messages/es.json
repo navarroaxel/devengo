@@ -367,6 +367,7 @@
     "holding": "Tenencia: {quantity}",
     "sellAll": "Toda la posición: {quantity}",
     "useLastPrice": "Usar último precio: {price}",
+    "stalePrice": "Ese precio es del {date}; puede no reflejar el mercado.",
     "sellTooMuch": "Ingresá una cantidad de hasta {quantity}.",
     "tradeTitle": {
       "close": "Cerrar {symbol}",

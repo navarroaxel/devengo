@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
+import Decimal from "decimal.js";
 import { EllipsisVerticalIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -43,6 +44,8 @@ export function HoldingActions({
   divisor,
   held,
   lastPrice,
+  priceDate,
+  priceStale,
   locale,
 }: {
   accountId: string;
@@ -55,6 +58,9 @@ export function HoldingActions({
   held: string;
   /** Latest known price, plain; offered as a shortcut, never assumed. */
   lastPrice: string | null;
+  /** Day of that price, and whether it is old enough for the table's warning. */
+  priceDate: string | null;
+  priceStale: boolean;
   locale: string;
 }) {
   const t = useTranslations("Investments");
@@ -244,7 +250,8 @@ export function HoldingActions({
                 <button
                   type="button"
                   className="hover:text-foreground"
-                  onClick={() => setPrice(lastPrice)}
+                  // The stored price has 8 decimals ("150.00000000"); drop the padding zeros.
+                  onClick={() => setPrice(new Decimal(lastPrice).toFixed())}
                 >
                   {t("useLastPrice", {
                     price: formatMoney(lastPrice, currency, locale),
@@ -252,6 +259,17 @@ export function HoldingActions({
                 </button>
               )}
             </div>
+            {lastPrice && priceStale && priceDate && (
+              <p className="text-xs text-amber-600 dark:text-amber-500">
+                ⚠{" "}
+                {t("stalePrice", {
+                  date: new Intl.DateTimeFormat(locale, {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  }).format(new Date(`${priceDate}T00:00:00Z`)),
+                })}
+              </p>
+            )}
             {tried && !quantityOk && !buying && (
               <p className="text-sm text-destructive">
                 {t("sellTooMuch", { quantity: heldLabel })}

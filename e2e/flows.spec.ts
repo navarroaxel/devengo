@@ -312,3 +312,56 @@ test("global search actions open the investment and crypto deposit forms", async
     "deposit",
   );
 });
+
+test("holdings: close a position at the last price, warned when it is old", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const seed = async (symbol: string, daysOld: number) => {
+      const [ins] = await query<{ id: string }>(
+        `insert into instrument(user_id,symbol,name,type,currency,market) values($1,$2,'E2E','stock','ARS','BYMA') returning id`,
+        [user.id, symbol],
+      );
+      await query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,'2026-01-05','buy',10,100,0,-1000,'ARS')`,
+        [user.id, user.accountId, ins.id],
+      );
+      await query(
+        `insert into price(instrument_id,date,close,currency,source) values($1,(now() at time zone 'America/Argentina/Buenos_Aires')::date - $2::int,150,'ARS','e2e')`,
+        [ins.id, daysOld],
+      );
+    };
+    await seed("E2EFRESH", 0);
+    await seed("E2EOLD", 30);
+
+    await page.goto("/en/investments");
+    const dialog = page.getByRole("dialog");
+
+    // Fresh price: the shortcut fills it, no warning, and the sale closes the row.
+    const fresh = page.getByRole("row", { name: /E2EFRESH/ });
+    await fresh.getByRole("button", { name: "Close position" }).click();
+    await expect(dialog.getByText(/may not match the market/)).toHaveCount(0);
+    await dialog.getByRole("button", { name: /Use last price/ }).click();
+    // No padding zeros from the 8-decimal stored price.
+    await expect(dialog.getByLabel(/^Price/)).toHaveValue("150");
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("row", { name: /E2EFRESH/ })).toHaveCount(0);
+    const [sale] = await query<{ q: string; a: string }>(
+      `select quantity::text q, amount::text a from investment_txn where user_id=$1 and type='sell'`,
+      [user.id],
+    );
+    expect(sale).toEqual({ q: "10.00000000", a: "1500.00000000" });
+
+    // Old price: still offered, with the warning.
+    await page
+      .getByRole("row", { name: /E2EOLD/ })
+      .getByRole("button", { name: "Close position" })
+      .click();
+    await expect(dialog.getByText(/may not match the market/)).toBeVisible();
+  } finally {
+    await user.cleanup();
+  }
+});

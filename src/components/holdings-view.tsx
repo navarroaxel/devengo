@@ -342,6 +342,8 @@ export async function HoldingsView({
                                       0,
                                     ).toFixed()}
                                     lastPrice={h.price}
+                                    priceDate={h.priceDate}
+                                    priceStale={stale}
                                     locale={locale}
                                   />
                                 </td>
