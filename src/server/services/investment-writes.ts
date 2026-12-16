@@ -118,36 +118,66 @@ export async function saveInvestmentTxnRow(
     currency,
   };
   if (id) {
+    const [old] = await db
+      .select()
+      .from(investmentTxn)
+      .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
     await db
       .update(investmentTxn)
       .set({ ...values, updatedAt: new Date() })
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+    if (old && v.type === "sell" && v.instrumentId) {
+      // An edited sale can oversell too (more units, an earlier date, another
+      // instrument): put the old row back if it does.
+      const restore = async () => {
+        await db
+          .update(investmentTxn)
+          .set({
+            accountId: old.accountId,
+            instrumentId: old.instrumentId,
+            date: old.date,
+            type: old.type,
+            quantity: old.quantity,
+            price: old.price,
+            fees: old.fees,
+            amount: old.amount,
+            currency: old.currency,
+            updatedAt: old.updatedAt,
+          })
+          .where(
+            and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)),
+          );
+      };
+      if (
+        await guardSale(
+          userId,
+          id,
+          v.accountId,
+          v.instrumentId,
+          divisor,
+          restore,
+        )
+      )
+        return "oversold";
+    }
   } else {
     const [row] = await db
       .insert(investmentTxn)
       .values({ ...values, userId })
       .returning({ id: investmentTxn.id });
-    if (v.type === "sell" && v.instrumentId) {
-      try {
-        if (
-          await backOutIfOversold(
-            userId,
-            row.id,
-            v.accountId,
-            v.instrumentId,
-            divisor,
-          )
-        )
-          return "oversold";
-      } catch (e) {
-        // The sale is already stored. If it can't be validated it can't be
-        // trusted either, so take it back (twice) before reporting failure.
-        await discardSale(userId, row.id).catch(() =>
-          discardSale(userId, row.id),
-        );
-        throw e;
-      }
-    }
+    if (
+      v.type === "sell" &&
+      v.instrumentId &&
+      (await guardSale(
+        userId,
+        row.id,
+        v.accountId,
+        v.instrumentId,
+        divisor,
+        () => discardSale(userId, row.id),
+      ))
+    )
+      return "oversold";
     if (v.type === "buy" && v.fundWithDeposit) {
       // Money came from outside the tracked accounts: deposit what the buy cost.
       await db.insert(investmentTxn).values({
@@ -168,8 +198,8 @@ export async function saveInvestmentTxnRow(
 export type SaveResult = "saved" | "failed" | "oversold";
 
 /**
- * Checks a sale after inserting it and deletes it if it sold more than was
- * held. The Neon HTTP driver has no interactive transactions, so checking
+ * Checks a sale after storing it (new or edited) and undoes it if it sold more
+ * than was held. The Neon HTTP driver has no interactive transactions, so checking
  * first and inserting second would let two tabs both pass. Checking after
  * the insert means that of two racing sales the later reader sees both and
  * backs out; if both see both, both back out and the user retries. A sale
@@ -177,12 +207,31 @@ export type SaveResult = "saved" | "failed" | "oversold";
  * if the check or the delete itself fails the sale is discarded on a retry,
  * and only a database outage at that exact moment can leave it behind.
  */
-async function backOutIfOversold(
+async function guardSale(
   userId: string,
   id: string,
   accountId: string,
   instrumentId: string,
   divisor: number,
+  undo: () => Promise<void>,
+): Promise<boolean> {
+  try {
+    return await checkSale(userId, id, accountId, instrumentId, divisor, undo);
+  } catch (e) {
+    // The sale is already stored. If it can't be validated it can't be
+    // trusted either, so undo it (twice) before reporting failure.
+    await undo().catch(() => undo());
+    throw e;
+  }
+}
+
+async function checkSale(
+  userId: string,
+  id: string,
+  accountId: string,
+  instrumentId: string,
+  divisor: number,
+  undo: () => Promise<void>,
 ): Promise<boolean> {
   const db = getDb();
   const rows = await db
@@ -207,14 +256,15 @@ async function backOutIfOversold(
   if (!sale) return false;
   const others = rows.filter((r) => r.id !== id);
   if (!sellOversells(others, sale, divisor)) return false;
-  await discardSale(userId, id);
+  await undo();
   return true;
 }
 
-const discardSale = (userId: string, id: string) =>
-  getDb()
+const discardSale = async (userId: string, id: string) => {
+  await getDb()
     .delete(investmentTxn)
     .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+};
 
 export const deleteInvestmentTxnRow = (userId: string, id: string) =>
   getDb()

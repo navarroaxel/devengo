@@ -128,7 +128,13 @@ export function HoldingActions({
         amount: "",
         ...(buying ? { fundWithDeposit: fund } : {}),
       });
-      toast(r.ok ? t("saved") : t("saveFailed"));
+      toast(
+        r.ok
+          ? t("saved")
+          : "reason" in r
+            ? t("saleExceedsHeld")
+            : t("saveFailed"),
+      );
       if (r.ok) setMode(null);
     });
   };

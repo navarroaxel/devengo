@@ -452,3 +452,63 @@ test("a sale the position can't cover is not kept", async ({ page }) => {
     await user.cleanup();
   }
 });
+
+test("an edited sale is held to the position too, and the holdings dialog says why", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const [ins] = await query<{ id: string }>(
+      `insert into instrument(user_id,symbol,name,type,currency,market) values($1,'E2EEDIT','E2E','stock','ARS','BYMA') returning id`,
+      [user.id],
+    );
+    const add = (type: string, qty: number) =>
+      query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,'2026-01-05',$4,$5,100,0,$6,'ARS')`,
+        [
+          user.id,
+          user.accountId,
+          ins.id,
+          type,
+          qty,
+          qty * 100 * (type === "buy" ? -1 : 1),
+        ],
+      );
+    await add("buy", 10);
+    await add("sell", 3);
+    const sells = async () =>
+      (
+        await query<{ q: string }>(
+          `select quantity::text q from investment_txn where user_id=$1 and type='sell' order by quantity`,
+          [user.id],
+        )
+      ).map((r) => r.q);
+
+    // Editing the sale of 3 up to 11 would sell more than the 10 bought.
+    await page.goto("/en/investments/transactions");
+    await page
+      .getByRole("row", { name: /Sell.*E2EEDIT/ })
+      .getByRole("button", { name: "Edit" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Quantity").fill("11");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(/you hold less than that now/)).toBeVisible();
+    expect(await sells()).toEqual(["3.00000000"]);
+
+    // The holdings dialog loaded with 7 held; a sale from another tab lands
+    // first, so the server refuses this one with the same reason.
+    await page.goto("/en/investments");
+    await page
+      .getByRole("row", { name: /E2EEDIT/ })
+      .getByRole("button", { name: "Close E2EEDIT position" })
+      .click();
+    await add("sell", 5);
+    await dialog.getByLabel(/^Price/).fill("100");
+    await dialog.getByRole("button", { name: "Sell", exact: true }).click();
+    await expect(page.getByText(/you hold less than that now/)).toBeVisible();
+    expect(await sells()).toEqual(["3.00000000", "5.00000000"]);
+  } finally {
+    await user.cleanup();
+  }
+});
