@@ -48,4 +48,13 @@ describe("heldAssetKeys", () => {
     ];
     expect(heldAssetKeys(rows).size).toBe(1);
   });
+  it("handles a long history in one account", () => {
+    // 20k trades used to cost ~200M array copies while grouping.
+    const rows = Array.from({ length: 20_000 }, (_, i) =>
+      row({ date: `2026-01-01`, quantity: "1", amount: `-${i}` }),
+    );
+    const started = performance.now();
+    expect([...heldAssetKeys(rows)]).toEqual(["SPY"]);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
 });

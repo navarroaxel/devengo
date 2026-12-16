@@ -19,7 +19,10 @@ export function heldAssetKeys(rows: HeldRow[]): Set<string> {
   const buckets = new Map<string, HeldRow[]>();
   for (const r of rows) {
     const k = `${r.accountId}|${r.instrumentId}`;
-    buckets.set(k, [...(buckets.get(k) ?? []), r]);
+    // Append in place: copying the bucket per row is quadratic on long histories.
+    const list = buckets.get(k);
+    if (list) list.push(r);
+    else buckets.set(k, [r]);
   }
   const held = new Set<string>();
   for (const list of buckets.values()) {
