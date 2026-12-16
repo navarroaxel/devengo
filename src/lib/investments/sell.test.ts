@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSell } from "./sell";
+import { canSell, validQuantity } from "./sell";
 
 describe("canSell", () => {
   it("accepts part of the position or all of it", () => {
@@ -17,5 +17,18 @@ describe("canSell", () => {
     expect(canSell("", "10")).toBe(false);
     expect(canSell("abc", "10")).toBe(false);
     expect(canSell("-1", "10")).toBe(false);
+  });
+});
+
+describe("validQuantity", () => {
+  it("accepts any positive quantity, with a dot or a comma", () => {
+    expect(validQuantity("1000000")).toBe(true);
+    expect(validQuantity("0,00000001")).toBe(true);
+  });
+
+  it("rejects zero, empty and more than eight decimals", () => {
+    expect(validQuantity("0")).toBe(false);
+    expect(validQuantity(" ")).toBe(false);
+    expect(validQuantity("1.123456789")).toBe(false);
   });
 });

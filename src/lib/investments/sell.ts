@@ -1,12 +1,15 @@
 import Decimal from "decimal.js";
 
-/**
- * Whether a typed quantity can be sold from a position: a positive number no
- * larger than what is held. Accepts a decimal comma like the amount schemas.
- */
-export function canSell(quantity: string, held: string): boolean {
+/** A typed positive quantity. Accepts a decimal comma like the amount schemas. */
+export function validQuantity(quantity: string): boolean {
   const q = quantity.trim().replace(",", ".");
-  if (!/^\d+(\.\d{1,8})?$/.test(q)) return false;
-  const d = new Decimal(q);
-  return d.gt(0) && d.lte(held);
+  return /^\d+(\.\d{1,8})?$/.test(q) && new Decimal(q).gt(0);
+}
+
+/** Whether a typed quantity can be sold: valid and no larger than what is held. */
+export function canSell(quantity: string, held: string): boolean {
+  return (
+    validQuantity(quantity) &&
+    new Decimal(quantity.trim().replace(",", ".")).lte(held)
+  );
 }

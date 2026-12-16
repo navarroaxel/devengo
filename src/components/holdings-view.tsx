@@ -8,6 +8,7 @@ import {
   type PaymentLabels,
   type PaymentView,
 } from "@/components/holding-row";
+import { HoldingActions } from "@/components/holding-actions";
 import {
   HoldingsFilters,
   type FilterOption,
@@ -15,7 +16,6 @@ import {
 import { HoldingsSearch } from "@/components/holdings-search";
 import { AssetLogo } from "@/components/asset-logo";
 import { PlatformLogo } from "@/components/platform-logo";
-import { SellHolding } from "@/components/sell-holding";
 import {
   filterHoldings,
   holdingRent,
@@ -320,19 +320,20 @@ export async function HoldingsView({
                                   </td>
                                 )}
                                 <td className="text-right">
-                                  {h.position.quantity.gt(0) && (
-                                    <SellHolding
-                                      accountId={h.accountId}
-                                      accountName={h.accountName}
-                                      instrumentId={h.instrumentId}
-                                      symbol={h.symbol}
-                                      currency={h.currency}
-                                      divisor={h.divisor}
-                                      held={h.position.quantity.toFixed()}
-                                      lastPrice={h.price}
-                                      locale={locale}
-                                    />
-                                  )}
+                                  <HoldingActions
+                                    accountId={h.accountId}
+                                    accountName={h.accountName}
+                                    instrumentId={h.instrumentId}
+                                    symbol={h.symbol}
+                                    currency={h.currency}
+                                    divisor={h.divisor}
+                                    held={Decimal.max(
+                                      h.position.quantity,
+                                      0,
+                                    ).toFixed()}
+                                    lastPrice={h.price}
+                                    locale={locale}
+                                  />
                                 </td>
                               </>
                             }
