@@ -850,6 +850,7 @@
     "goalCurrent": "Hoy {value} en renta variable vs renta fija",
     "goalMissing": "faltan {amount} para llegar al objetivo de {target}",
     "goalReached": "{amount} por encima del objetivo de {target}",
+    "cryptoTitle": "Exposición a cripto",
     "cryptoShare": "Cripto: {value} sobre cripto más activos tradicionales"
   },
   "Performance": {

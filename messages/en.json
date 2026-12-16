@@ -850,6 +850,7 @@
     "goalCurrent": "Now {value} in variable income vs fixed income",
     "goalMissing": "{amount} left to reach the {target} goal",
     "goalReached": "{amount} above the {target} goal",
+    "cryptoTitle": "Crypto exposure",
     "cryptoShare": "Crypto: {value} of crypto plus traditional assets"
   },
   "Performance": {
