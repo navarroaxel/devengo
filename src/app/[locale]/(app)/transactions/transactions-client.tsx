@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatMoney } from "@/lib/money";
+import { useOpenOnNewFlag } from "@/lib/use-open-on-new-flag";
 import { deleteTransaction } from "@/server/actions/transactions";
 import { TransactionForm } from "./transaction-form";
 import { TransferNoteForm } from "./transfer-note-form";
@@ -58,15 +59,22 @@ export function TransactionsClient({
   accounts,
   categories,
   locale,
+  autoOpenAdd,
 }: {
   rows: TxRow[];
   accounts: AccountOpt[];
   categories: CategoryOpt[];
   locale: string;
+  /** `?new=1`: the PWA shortcut and the phone's quick-add button land here. */
+  autoOpenAdd: boolean;
 }) {
   const t = useTranslations("Transactions");
   const [mode, setMode] = useState<Mode | null>(null);
   const [pending, start] = useTransition();
+  useOpenOnNewFlag(autoOpenAdd ? "1" : undefined, () => {
+    if (accounts.length > 0) setMode({ kind: "add" });
+  });
+
   const catById = new Map(categories.map((c) => [c.id, c.name]));
 
   return (

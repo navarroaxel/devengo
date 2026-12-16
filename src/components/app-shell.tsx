@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
+import { QuickAddMenu } from "@/components/quick-add-menu";
 import { cn } from "@/lib/utils";
 
 const MAIN_ITEMS = [
@@ -112,13 +113,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 sm:px-6 md:pb-10">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-10">
         {children}
       </main>
 
+      <QuickAddMenu />
+
       <nav
         aria-label={t("main")}
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 p-1 backdrop-blur md:hidden dark:bg-neutral-950/95"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/95 p-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden dark:bg-neutral-950/95"
       >
         {TAB_ITEMS.map((item) => (
           <Link

@@ -11,6 +11,9 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
+// No viewportFit: "cover". It would draw under the side and top cutouts too,
+// and only the bottom edge handles the safe area. Without it the browser keeps
+// the page inside the safe area on its own.
 export const viewport: Viewport = { themeColor: "#2563eb" };
 
 export async function generateMetadata({

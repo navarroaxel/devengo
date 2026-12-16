@@ -35,6 +35,8 @@ import {
   saveInvestmentTxn,
 } from "@/server/actions/investments";
 import { AmountInput } from "@/components/amount-input";
+import { instrumentFor } from "@/lib/investments/txn-instrument";
+import { useOpenOnNewFlag } from "@/lib/use-open-on-new-flag";
 import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row {
@@ -71,21 +73,34 @@ export function InvestmentTxnsClient({
   accounts,
   instruments,
   locale,
+  newFlag,
 }: {
   rows: Row[];
   accounts: Account[];
   instruments: Inst[];
   locale: string;
+  /** `?new=1` (or `?new=deposit`): the phone's quick-add button lands here. */
+  newFlag?: string;
 }) {
   const t = useTranslations("Investments");
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [pending, start] = useTransition();
+  // What a new row starts as; `?new=deposit` is the crypto quick-add.
+  const [newType, setNewType] = useState<InvestmentTxnInput["type"]>("buy");
+  useOpenOnNewFlag(newFlag, (value) => {
+    if (accounts.length === 0) return;
+    setNewType(TXN_TYPES.find((x) => x === value) ?? "buy");
+    setEditing("new");
+  });
 
   return (
     <>
       <div>
         <Button
-          onClick={() => setEditing("new")}
+          onClick={() => {
+            setNewType("buy");
+            setEditing("new");
+          }}
           disabled={accounts.length === 0}
         >
           {t("addTxn")}
@@ -174,6 +189,7 @@ export function InvestmentTxnsClient({
             <TxnForm
               key={editing === "new" ? "new" : editing.id}
               row={editing === "new" ? null : editing}
+              newType={newType}
               accounts={accounts}
               instruments={instruments}
               locale={locale}
@@ -188,12 +204,14 @@ export function InvestmentTxnsClient({
 
 function TxnForm({
   row,
+  newType,
   accounts,
   instruments,
   locale,
   onDone,
 }: {
   row: Row | null;
+  newType: InvestmentTxnInput["type"];
   accounts: Account[];
   instruments: Inst[];
   locale: string;
@@ -222,7 +240,7 @@ function TxnForm({
         }
       : {
           date: businessToday(),
-          type: "buy",
+          type: newType,
           accountId: accounts[0]?.id ?? "",
           instrumentId: instruments[0]?.id ?? null,
           quantity: "",
@@ -263,8 +281,7 @@ function TxnForm({
   const submit = form.handleSubmit(async (values) => {
     const r = await saveInvestmentTxn(row?.id ?? null, {
       ...values,
-      instrumentId:
-        needsInstrument || values.instrumentId ? values.instrumentId : null,
+      instrumentId: instrumentFor(values.type, values.instrumentId),
     });
     toast(r.ok ? t("saved") : t("saveFailed"));
     if (r.ok) onDone();

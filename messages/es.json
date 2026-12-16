@@ -21,7 +21,11 @@
     "crypto": "Cripto",
     "settings": "Ajustes",
     "income": "Ingresos",
-    "more": "Más"
+    "more": "Más",
+    "quickAdd": "Alta rápida",
+    "quickAddTransaction": "Movimiento",
+    "quickAddInvestment": "Inversión",
+    "quickAddDeposit": "Depósito cripto"
   },
   "Login": {
     "title": "Iniciar sesión",

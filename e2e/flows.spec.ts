@@ -219,3 +219,46 @@ test("a transfer can only have its description edited, on both legs", async ({
     { description: "e2e renamed", amount: "500.00000000" },
   ]);
 });
+
+test("phone quick-add menu opens the expense form from any page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/bills");
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByRole("link", { name: "Transaction", exact: true }).click();
+  await expect(page.getByLabel(/^Amount/)).toBeVisible();
+  // The flag is dropped from the URL so a refresh doesn't reopen the form.
+  await expect(page).not.toHaveURL(/new=1/);
+});
+
+test("phone quick-add menu opens the investment form", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/bills");
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByRole("link", { name: "Investment", exact: true }).click();
+  await expect(page).toHaveURL(/\/investments\/transactions/);
+  // The page has an always-visible "Instrument" filter, so look inside the dialog.
+  await expect(page.getByRole("dialog").getByLabel("Quantity")).toBeVisible();
+  await expect(page).not.toHaveURL(/new=1/);
+});
+
+test("phone quick-add goes straight to the form where the intent is clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto("/en/transactions");
+  await page.getByRole("link", { name: "Transaction", exact: true }).click();
+  await expect(page.getByLabel(/^Amount/)).toBeVisible();
+
+  // Crypto: a deposit, so the type starts as deposit and not buy.
+  await page.goto("/en/crypto");
+  await page.getByRole("link", { name: "Crypto deposit" }).click();
+  await expect(page.getByLabel("Type")).toHaveValue("deposit");
+  await expect(page).not.toHaveURL(/new=/);
+
+  // Crypto earn has its own deposits: it keeps the menu.
+  await page.goto("/en/crypto/earn");
+  await expect(page.getByRole("button", { name: "Quick add" })).toBeVisible();
+});

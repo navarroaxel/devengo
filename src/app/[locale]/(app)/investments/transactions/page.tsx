@@ -88,6 +88,7 @@ export default async function InvestmentTxnsPage({
       </form>
 
       <InvestmentTxnsClient
+        newFlag={one(sp.new)}
         locale={locale}
         rows={rows}
         accounts={accounts
