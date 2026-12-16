@@ -512,3 +512,63 @@ test("an edited sale is held to the position too, and the holdings dialog says w
     await user.cleanup();
   }
 });
+
+test("moving a sale to another instrument keeps the original until it fits", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const seed = async (symbol: string, bought: number, sold: number) => {
+      const [ins] = await query<{ id: string }>(
+        `insert into instrument(user_id,symbol,name,type,currency,market) values($1,$2,'E2E','stock','ARS','BYMA') returning id`,
+        [user.id, symbol],
+      );
+      const add = (type: string, qty: number) =>
+        query(
+          `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,'2026-01-05',$4,$5,100,0,$6,'ARS')`,
+          [
+            user.id,
+            user.accountId,
+            ins.id,
+            type,
+            qty,
+            qty * 100 * (type === "buy" ? -1 : 1),
+          ],
+        );
+      await add("buy", bought);
+      if (sold) await add("sell", sold);
+    };
+    await seed("E2EFROM", 10, 7);
+    await seed("E2EFULL", 1, 0);
+    await seed("E2EROOM", 10, 0);
+    const sells = async () =>
+      query<{ s: string; q: string }>(
+        `select i.symbol s, t.quantity::text q from investment_txn t join instrument i on i.id=t.instrument_id where t.user_id=$1 and t.type='sell' order by i.symbol`,
+        [user.id],
+      );
+
+    const move = async (to: string) => {
+      await page.goto("/en/investments/transactions");
+      await page
+        .getByRole("row", { name: /Sell.*E2EFROM|Sell.*E2EFULL|Sell.*E2EROOM/ })
+        .getByRole("button", { name: "Edit" })
+        .click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByPlaceholder(/^Search/).fill(to);
+      await page.getByRole("option", { name: new RegExp(to) }).click();
+      await dialog.getByRole("button", { name: "Save" }).click();
+    };
+
+    // 7 don't fit in a position that has bought 1: refused, the sale stays.
+    await move("E2EFULL");
+    await expect(page.getByText(/you hold less than that now/)).toBeVisible();
+    expect(await sells()).toEqual([{ s: "E2EFROM", q: "7.00000000" }]);
+
+    // They fit where 10 were bought: the sale moves, nothing is left behind.
+    await move("E2EROOM");
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    expect(await sells()).toEqual([{ s: "E2EROOM", q: "7.00000000" }]);
+  } finally {
+    await user.cleanup();
+  }
+});

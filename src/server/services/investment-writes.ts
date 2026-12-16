@@ -122,13 +122,43 @@ export async function saveInvestmentTxnRow(
       .select()
       .from(investmentTxn)
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
+    const moved =
+      old &&
+      v.type === "sell" &&
+      v.instrumentId &&
+      (old.accountId !== v.accountId || old.instrumentId !== v.instrumentId);
+    if (moved && v.instrumentId) {
+      // Moving a sale to another position must not free its units in the old
+      // one while it is checked: another request could sell them, and putting
+      // the sale back would then oversell. So store the sale in the new
+      // position first (guarded like a new sale) and drop the old row only if
+      // that held. The id changes; creation time is kept.
+      const [row] = await db
+        .insert(investmentTxn)
+        .values({ ...values, userId, createdAt: old.createdAt })
+        .returning({ id: investmentTxn.id });
+      if (
+        await guardSale(
+          userId,
+          row.id,
+          v.accountId,
+          v.instrumentId,
+          divisor,
+          () => discardSale(userId, row.id),
+        )
+      )
+        return "oversold";
+      await discardSale(userId, id);
+      return "saved";
+    }
     await db
       .update(investmentTxn)
       .set({ ...values, updatedAt: new Date() })
       .where(and(eq(investmentTxn.id, id), eq(investmentTxn.userId, userId)));
     if (old && v.type === "sell" && v.instrumentId) {
-      // An edited sale can oversell too (more units, an earlier date, another
-      // instrument): put the old row back if it does.
+      // Same position (more units, another date): put the old row back if it
+      // oversells. Nothing is freed for others in the meantime, since the sale
+      // only grows or shifts within the position.
       const restore = async () => {
         await db
           .update(investmentTxn)
