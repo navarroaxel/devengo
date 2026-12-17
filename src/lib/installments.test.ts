@@ -49,6 +49,63 @@ describe("installmentPlans", () => {
     expect(plans).toHaveLength(2);
   });
 
+  it("treats instalments that differ by cents as one purchase", () => {
+    // Seen on a real statement: the first instalment is 4 cents above the rest.
+    const plans = installmentPlans(
+      [
+        c("2024-01-20", "MOD*SHOP (1/6)", "-37518.57"),
+        c("2024-01-30", "MOD*SHOP (2/6)", "-37518.53"),
+        c("2024-02-27", "MOD*SHOP (3/6)", "-37518.53"),
+      ],
+      "2024-03",
+    );
+    expect(plans).toHaveLength(1);
+    expect(plans[0]).toMatchObject({ paid: 3, lastMonth: "2024-02" });
+    expect(plans[0].pending).toHaveLength(3);
+  });
+
+  it("keeps apart purchases on the same plan whose amounts really differ", () => {
+    const plans = installmentPlans(
+      [
+        c("2024-02-10", "SHOP (2/6)", "-36567.77"),
+        c("2024-02-10", "SHOP (2/6)", "-37518.53"),
+      ],
+      "2024-03",
+    );
+    expect(plans.map((p) => p.amount.toFixed(2)).sort()).toEqual([
+      "36567.77",
+      "37518.53",
+    ]);
+  });
+
+  it("projects nothing for a purchase that stopped while newer statements came in", () => {
+    const plans = installmentPlans(
+      [
+        c("2023-11-27", "GONE (11/25)"), // never continued
+        c("2024-02-26", "OTHER (3/6)"), // the card's statements go to February
+      ],
+      "2024-03",
+    );
+    expect(plans.map((p) => p.description)).toEqual(["OTHER"]);
+  });
+
+  it("still assumes a missing statement when nothing newer was imported", () => {
+    const plans = installmentPlans([c("2024-01-10", "SHOP (1/6)")], "2024-03");
+    expect(plans[0].pending[0]).toBe("2024-03");
+  });
+
+  it("judges each card by its own statements", () => {
+    const plans = installmentPlans(
+      [
+        { ...c("2023-11-27", "SHOP (11/25)"), account: "Visa" },
+        { ...c("2024-02-26", "OTHER (3/6)"), account: "Mastercard" },
+      ],
+      "2024-03",
+    );
+    // Visa has nothing newer imported, so its purchase is still projected.
+    expect(plans.map((p) => p.description).sort()).toEqual(["OTHER", "SHOP"]);
+  });
+
   it("ignores charges that are not instalments", () => {
     expect(
       installmentPlans(

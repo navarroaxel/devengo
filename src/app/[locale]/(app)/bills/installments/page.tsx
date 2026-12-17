@@ -97,7 +97,7 @@ export default async function InstallmentsPage({
                     <th className="px-3 py-2 text-left font-medium">
                       {t("purchase")}
                     </th>
-                    <th className="px-3 py-2 text-right font-medium">
+                    <th className="px-3 py-2 text-right font-medium max-sm:hidden">
                       {t("charged")}
                     </th>
                     <th className="px-3 py-2 text-right font-medium">
@@ -106,7 +106,7 @@ export default async function InstallmentsPage({
                     <th className="px-3 py-2 text-right font-medium">
                       {t("remaining")}
                     </th>
-                    <th className="px-3 py-2 text-right font-medium">
+                    <th className="px-3 py-2 text-right font-medium max-sm:hidden">
                       {t("ends")}
                     </th>
                   </tr>
@@ -118,9 +118,14 @@ export default async function InstallmentsPage({
                         {p.description}
                         <div className="text-xs text-muted-foreground">
                           {p.account}
+                          {/* The "Charged" column is hidden on a phone. */}
+                          <span className="sm:hidden">
+                            {" "}
+                            · {p.paid}/{p.total}
+                          </span>
                         </div>
                       </td>
-                      <td className={cell}>
+                      <td className={`${cell} max-sm:hidden`}>
                         {p.paid}/{p.total}
                       </td>
                       <td className={cell}>
@@ -134,9 +139,16 @@ export default async function InstallmentsPage({
                         )}
                         <div className="text-xs text-muted-foreground">
                           {t("left", { count: p.pending.length })}
+                          {/* The "Ends" column is hidden on a phone. */}
+                          <span className="sm:hidden">
+                            {" "}
+                            · {label(p.pending[p.pending.length - 1])}
+                          </span>
                         </div>
                       </td>
-                      <td className={`${cell} first-letter:uppercase`}>
+                      <td
+                        className={`${cell} first-letter:uppercase max-sm:hidden`}
+                      >
                         {label(p.pending[p.pending.length - 1])}
                       </td>
                     </tr>

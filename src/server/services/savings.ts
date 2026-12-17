@@ -28,18 +28,18 @@ export async function monthlyFlows(
     summaryRows(userId, from, to),
     loadRateTable("mep", to),
   ]);
-  const out: MonthFlows[] = [];
-  for (const month of months) {
-    const s = await summarize(
-      rows.filter((r) => r.date.startsWith(month)),
-      lookup,
-      "mep",
-    );
-    out.push({
-      month,
-      ars: { month, income: s.ars.income, expense: s.ars.expense },
-      usd: { month, income: s.usd.income, expense: s.usd.expense },
-    });
-  }
-  return out;
+  return Promise.all(
+    months.map(async (month) => {
+      const s = await summarize(
+        rows.filter((r) => r.date.startsWith(month)),
+        lookup,
+        "mep",
+      );
+      return {
+        month,
+        ars: { month, income: s.ars.income, expense: s.ars.expense },
+        usd: { month, income: s.usd.income, expense: s.usd.expense },
+      };
+    }),
+  );
 }

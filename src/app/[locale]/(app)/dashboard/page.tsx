@@ -420,6 +420,7 @@ export default async function DashboardPage({
                 byType: t("byAssetClass"),
                 byCurrency: t("byCurrency"),
               }}
+              title={t("assetsOverTime")}
               currency={cur}
               locale={locale}
             />

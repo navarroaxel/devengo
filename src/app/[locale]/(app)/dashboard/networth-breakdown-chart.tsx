@@ -32,6 +32,7 @@ export function NetWorthBreakdownChart({
   series,
   labels,
   viewLabels,
+  title,
   currency,
   locale,
 }: {
@@ -39,6 +40,8 @@ export function NetWorthBreakdownChart({
   /** Display name of each key of both views. */
   labels: Record<string, string>;
   viewLabels: Record<View, string>;
+  /** Names the chart for assistive technology. */
+  title: string;
   currency: string;
   locale: string;
 }) {
@@ -104,7 +107,11 @@ export function NetWorthBreakdownChart({
           ))}
         </div>
       </div>
-      <div className="h-64 w-full">
+      <div
+        className="h-64 w-full"
+        role="img"
+        aria-label={`${title}, ${viewLabels[view]}: ${keys.map(name).join(", ")}`}
+      >
         <ResponsiveContainer>
           <AreaChart
             data={points}
