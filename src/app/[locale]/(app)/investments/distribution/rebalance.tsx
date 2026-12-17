@@ -56,7 +56,10 @@ export async function Rebalance({
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-5">
       <h2 className="font-semibold">{t("rebalanceTitle")}</h2>
-      {plan.buy === null || sell === null ? (
+      {variable.plus(fixed).lte(0) ? (
+        // Nothing on either side: not "within the goal", there is no mix yet.
+        <p className="text-sm text-muted-foreground">{t("rebalanceEmpty")}</p>
+      ) : plan.buy === null || sell === null ? (
         <p className="text-sm text-muted-foreground">{t("onTarget")}</p>
       ) : (
         <div className="grid gap-4 text-sm md:grid-cols-2">

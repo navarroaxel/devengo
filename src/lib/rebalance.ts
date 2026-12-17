@@ -70,14 +70,21 @@ export function splitContribution(
   { variable, fixed, target }: RebalanceInput,
   amount: Decimal,
 ): { variable: Decimal; fixed: Decimal; after: Decimal } {
-  const total = variable.plus(fixed).plus(amount);
-  if (amount.lte(0) || total.lte(0))
+  // In cents, like what is shown: two halves that each round up would add
+  // more than the amount typed.
+  const budget = amount.toDecimalPlaces(2);
+  const total = variable.plus(fixed).plus(budget);
+  if (budget.lte(0) || total.lte(0))
     return { variable: ZERO, fixed: ZERO, after: ZERO };
   const wanted = total.mul(target).div(100).minus(variable);
-  const toVariable = Decimal.max(ZERO, Decimal.min(amount, wanted));
+  const toVariable = Decimal.max(
+    ZERO,
+    Decimal.min(budget, wanted),
+  ).toDecimalPlaces(2);
   return {
     variable: toVariable,
-    fixed: amount.minus(toVariable),
+    // The other half takes what is left, so the two add up to the amount.
+    fixed: budget.minus(toVariable),
     after: variable.plus(toVariable).div(total).mul(100),
   };
 }
@@ -90,7 +97,9 @@ export interface Weighted {
 /**
  * Spreads an amount over holdings in proportion to their size, which keeps
  * the mix inside that side as it is. Largest first; past `max`, the rest is
- * one line under `otherKey`.
+ * one line under `otherKey`. Lines are in cents and add up to the amount in
+ * cents exactly: what is left after rounding down goes, a cent each, to the
+ * lines that lost the most.
  */
 export function proRata(
   items: Weighted[],
@@ -102,11 +111,22 @@ export function proRata(
     .filter((i) => i.value.gt(0))
     .sort((a, b) => b.value.comparedTo(a.value));
   const total = held.reduce((s, i) => s.plus(i.value), ZERO);
-  if (total.isZero() || amount.lte(0)) return [];
-  const lines = held.map((i) => ({
-    key: i.key,
-    amount: amount.mul(i.value).div(total),
-  }));
+  const budget = amount.toDecimalPlaces(2);
+  if (total.isZero() || budget.lte(0)) return [];
+  const cent = new Decimal("0.01");
+  const exact = held.map((i) => budget.mul(i.value).div(total));
+  const down = exact.map((e) => e.toDecimalPlaces(2, Decimal.ROUND_DOWN));
+  let cents = budget
+    .minus(down.reduce((s, d) => s.plus(d), ZERO))
+    .div(cent)
+    .toNumber();
+  exact
+    .map((e, i) => ({ i, lost: e.minus(down[i]) }))
+    .sort((a, b) => b.lost.comparedTo(a.lost) || a.i - b.i)
+    .forEach(({ i }) => {
+      if (cents-- > 0) down[i] = down[i].plus(cent);
+    });
+  const lines = held.map((i, k) => ({ key: i.key, amount: down[k] }));
   if (lines.length <= max) return lines;
   const top = lines.slice(0, max);
   const rest = lines.slice(max).reduce((s, l) => s.plus(l.amount), ZERO);

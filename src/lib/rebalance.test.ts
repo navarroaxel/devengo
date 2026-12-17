@@ -118,3 +118,45 @@ describe("proRata", () => {
     expect(proRata(items, new Decimal(0), "other")).toEqual([]);
   });
 });
+
+describe("rounding to cents", () => {
+  const d = (v: string | number) => new Decimal(v);
+  const sum = (rows: { amount: Decimal }[]) =>
+    rows.reduce((t, r) => t.plus(r.amount), d(0));
+
+  it("spreads 200 over three equal holdings without exceeding it", () => {
+    const rows = proRata(
+      [
+        { key: "A", value: d(100) },
+        { key: "B", value: d(100) },
+        { key: "C", value: d(100) },
+      ],
+      d(200),
+      "other",
+    );
+    expect(sum(rows).toFixed(2)).toBe("200.00");
+    expect(rows.map((r) => r.amount.toFixed(2)).sort()).toEqual([
+      "66.66",
+      "66.67",
+      "66.67",
+    ]);
+  });
+
+  it("keeps the lines adding up to the amount when some fold into Others", () => {
+    const items = Array.from({ length: 8 }, (_, i) => ({
+      key: `K${i}`,
+      value: d(10 + i),
+    }));
+    expect(sum(proRata(items, d("1234.57"), "other")).toFixed(2)).toBe(
+      "1234.57",
+    );
+  });
+
+  it("splits a contribution into two halves that add up to the amount", () => {
+    const r = splitContribution(
+      { variable: d(100), fixed: d(100), target: 50 },
+      d("100.01"),
+    );
+    expect(r.variable.plus(r.fixed).toFixed(2)).toBe("100.01");
+  });
+});

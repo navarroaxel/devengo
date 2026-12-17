@@ -878,6 +878,7 @@
     "cryptoTitle": "Exposición a cripto",
     "cryptoShare": "Cripto: {value} sobre cripto más activos tradicionales",
     "rebalanceTitle": "Rebalanceo",
+    "rebalanceEmpty": "Todavía no hay nada en renta variable ni en renta fija, así que no hay una mezcla que reequilibrar. La calculadora de abajo igual te dice cómo repartir una primera inversión.",
     "onTarget": "A menos de un punto del objetivo: no hay nada que hacer.",
     "side": {
       "variable": "renta variable",
