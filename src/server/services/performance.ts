@@ -1,12 +1,15 @@
 import Decimal from "decimal.js";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, lte } from "drizzle-orm";
 import {
   performanceKey,
   summarizePerformance,
   type PerformanceInput,
 } from "@/lib/investments/performance";
+import { benchmarkValue, closeOnOrBefore } from "@/lib/investments/benchmark";
+import { daysBetweenDates, xirr, type Flow } from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
-import { investmentTxn } from "@/server/db/schema";
+import { financeAccount, investmentTxn } from "@/server/db/schema";
+import { yahooAdjustedHistory } from "@/server/providers/yahoo";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
 import { getHoldings } from "./investments";
@@ -90,4 +93,175 @@ export async function getPerformance(
     });
   }
   return summarizePerformance(inputs);
+}
+
+/** SPY's dividend-adjusted close: the S&P 500 as someone could actually hold it. */
+const BENCHMARK_SYMBOL = "SPY";
+
+export interface ReturnLine {
+  /** Account id, or "total". */
+  key: string;
+  name: string;
+  /** Money put in minus money taken out, in USD. */
+  netInvested: Decimal;
+  /** Market value today in USD. */
+  value: Decimal;
+  /** Value minus net invested. */
+  gain: Decimal;
+  /** Date of the first flow, and days from it until today. */
+  since: string;
+  days: number;
+  /** Money-weighted annual return; null when it cannot be solved. */
+  rate: number | null;
+  /** The same flows invested in the benchmark; null without price history. */
+  benchmarkRate: number | null;
+}
+
+/**
+ * Money-weighted return (XIRR) in USD (MEP) of everything ever invested, sold
+ * positions included, for the whole portfolio and per account, next to what
+ * the same flows would have earned in the S&P 500.
+ *
+ * A flow is a trade or a payment received, converted at its own date's rate.
+ * Deposits and withdrawals are left out: this measures the investments, not
+ * the cash that sat idle in the broker.
+ */
+export async function getPortfolioReturn(
+  userId: string,
+  today: string,
+  stablecoinPeg?: boolean,
+) {
+  const [{ groups }, txns, lookup] = await Promise.all([
+    getHoldings(userId, today, "USD_MEP", { stablecoinPeg }),
+    getDb()
+      .select({
+        accountId: investmentTxn.accountId,
+        accountName: financeAccount.name,
+        instrumentId: investmentTxn.instrumentId,
+        date: investmentTxn.date,
+        amount: investmentTxn.amount,
+        currency: investmentTxn.currency,
+      })
+      .from(investmentTxn)
+      .innerJoin(financeAccount, eq(financeAccount.id, investmentTxn.accountId))
+      .where(
+        and(
+          eq(investmentTxn.userId, userId),
+          lte(investmentTxn.date, today),
+          inArray(investmentTxn.type, [
+            "buy",
+            "sell",
+            "dividend",
+            "coupon",
+            "amortization",
+            "fee",
+          ]),
+        ),
+      ),
+    loadRateTable("mep", today),
+  ]);
+  const holdings = groups.flatMap((g) => g.types.flatMap((t) => t.rows));
+
+  // An instrument with a flow that has no rate, or a holding with no price,
+  // is left out whole: half of its history would give a made-up return.
+  const excluded = new Set<string>();
+  for (const h of holdings) if (!h.baseValue) excluded.add(h.instrumentId);
+  const converted: {
+    accountId: string;
+    accountName: string;
+    instrumentId: string | null;
+    flow: Flow;
+  }[] = [];
+  for (const t of txns) {
+    const usd = await convert(
+      t.amount,
+      t.currency,
+      "USD",
+      t.date,
+      "mep",
+      lookup,
+    ).catch(() => null);
+    if (!usd) {
+      if (t.instrumentId) excluded.add(t.instrumentId);
+      continue;
+    }
+    converted.push({
+      accountId: t.accountId,
+      accountName: t.accountName,
+      instrumentId: t.instrumentId,
+      flow: { date: t.date, amount: usd },
+    });
+  }
+
+  const byAccount = new Map<
+    string,
+    { name: string; flows: Flow[]; value: Decimal }
+  >();
+  const bucket = (id: string, name: string) => {
+    let b = byAccount.get(id);
+    if (!b) byAccount.set(id, (b = { name, flows: [], value: new Decimal(0) }));
+    return b;
+  };
+  for (const c of converted) {
+    if (c.instrumentId && excluded.has(c.instrumentId)) continue;
+    bucket(c.accountId, c.accountName).flows.push(c.flow);
+  }
+  for (const h of holdings) {
+    if (!h.baseValue || excluded.has(h.instrumentId)) continue;
+    const b = bucket(h.accountId, h.accountName);
+    b.value = b.value.plus(h.baseValue);
+  }
+
+  const allFlows = [...byAccount.values()].flatMap((b) => b.flows);
+  const first = allFlows.reduce<string | null>(
+    (m, f) => (m === null || f.date < m ? f.date : m),
+    null,
+  );
+  // Best-effort: without the benchmark the page still shows the returns.
+  let priceOn: ReturnType<typeof closeOnOrBefore> | null = null;
+  if (first) {
+    try {
+      priceOn = closeOnOrBefore(
+        await yahooAdjustedHistory(BENCHMARK_SYMBOL, first),
+      );
+    } catch (error) {
+      console.error("benchmark history failed:", (error as Error).message);
+    }
+  }
+
+  const line = (
+    key: string,
+    name: string,
+    flows: Flow[],
+    value: Decimal,
+  ): ReturnLine | null => {
+    if (flows.length === 0) return null;
+    const since = flows.reduce((m, f) => (f.date < m ? f.date : m), today);
+    const net = flows.reduce((s, f) => s.minus(f.amount), new Decimal(0));
+    const end = (v: Decimal): Flow[] => [...flows, { date: today, amount: v }];
+    const bench = priceOn ? benchmarkValue(flows, priceOn, today) : null;
+    return {
+      key,
+      name,
+      netInvested: net,
+      value,
+      gain: value.minus(net),
+      since,
+      days: daysBetweenDates(since, today),
+      rate: xirr(end(value)),
+      benchmarkRate: bench ? xirr(end(bench)) : null,
+    };
+  };
+
+  const accounts = [...byAccount.entries()]
+    .map(([id, b]) => line(id, b.name, b.flows, b.value))
+    .filter((l): l is ReturnLine => l !== null)
+    .sort((a, b) => b.value.comparedTo(a.value));
+  const total = line(
+    "total",
+    "",
+    allFlows,
+    [...byAccount.values()].reduce((s, b) => s.plus(b.value), new Decimal(0)),
+  );
+  return { total, accounts, excluded: excluded.size };
 }

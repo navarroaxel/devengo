@@ -5,7 +5,12 @@ import { businessToday } from "@/lib/dates";
 import type { PerformanceRow } from "@/lib/investments/performance";
 import { formatMoney } from "@/lib/money";
 import { requireSession } from "@/server/auth";
-import { getPerformance } from "@/server/services/performance";
+import { shownReturn } from "@/lib/investments/xirr";
+import {
+  getPerformance,
+  getPortfolioReturn,
+  type ReturnLine,
+} from "@/server/services/performance";
 
 export default async function PerformancePage({
   params,
@@ -18,11 +23,10 @@ export default async function PerformancePage({
   const today = businessToday();
   const u = session.user as { stablecoinPeg?: boolean };
 
-  const { rows, total } = await getPerformance(
-    session.user.id,
-    today,
-    u.stablecoinPeg,
-  );
+  const [{ rows, total }, portfolio] = await Promise.all([
+    getPerformance(session.user.id, today, u.stablecoinPeg),
+    getPortfolioReturn(session.user.id, today, u.stablecoinPeg),
+  ]);
   const money = (v: { toString(): string }) =>
     formatMoney(v.toString(), "USD", locale);
   const pct = (v: PerformanceRow["pct"]) =>
@@ -35,6 +39,62 @@ export default async function PerformancePage({
       : "text-red-600 dark:text-red-400";
 
   const cell = "px-3 py-2 text-right tabular-nums";
+
+  const signedPct = (v: number, digits = 1) =>
+    new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: digits,
+      signDisplay: "exceptZero",
+    }).format(v);
+  const colour = (v: number) =>
+    v >= 0
+      ? "text-green-600 dark:text-green-400"
+      : "text-red-600 dark:text-red-400";
+  // Under a year both figures are the period's return, so they stay comparable.
+  const shown = (l: ReturnLine, rate: number | null) =>
+    rate === null ? null : shownReturn(rate, l.days);
+  const rateCell = (l: ReturnLine, rate: number | null, tint = true) => {
+    const r = shown(l, rate);
+    return (
+      <td className={`${cell} ${r && tint ? colour(r.value) : ""}`}>
+        {r ? signedPct(r.value) : "—"}
+        {r && !r.annualized && <span aria-hidden>*</span>}
+      </td>
+    );
+  };
+  const versus = (l: ReturnLine) => {
+    const a = shown(l, l.rate);
+    const b = shown(l, l.benchmarkRate);
+    if (!a || !b) return <td className={cell}>—</td>;
+    const diff = a.value - b.value;
+    return (
+      <td className={`${cell} ${colour(diff)}`}>
+        {tp("points", {
+          n: new Intl.NumberFormat(locale, {
+            maximumFractionDigits: 1,
+            signDisplay: "exceptZero",
+          }).format(diff * 100),
+        })}
+      </td>
+    );
+  };
+  const returnLine = (l: ReturnLine, bold = false) => (
+    <tr
+      key={l.key}
+      className={`border-t odd:bg-muted/30 ${bold ? "font-semibold" : ""}`}
+    >
+      <td className="px-3 py-2">{bold ? tp("total") : l.name}</td>
+      <td className={cell}>{money(l.netInvested.toFixed(2))}</td>
+      <td className={cell}>{money(l.value.toFixed(2))}</td>
+      <td className={`${cell} ${tone(l.gain)}`}>{money(l.gain.toFixed(2))}</td>
+      {rateCell(l, l.rate)}
+      {rateCell(l, l.benchmarkRate, false)}
+      {versus(l)}
+    </tr>
+  );
+  const anyPartial = [portfolio.total, ...portfolio.accounts].some(
+    (l) => l && l.days < 365,
+  );
   const line = (r: PerformanceRow, bold = false) => (
     <tr
       key={r.key}
@@ -67,6 +127,56 @@ export default async function PerformancePage({
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
       <InvestmentsNav active="performance" />
+      {portfolio.total && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-medium">{tp("portfolioTitle")}</h2>
+          <p className="text-sm text-muted-foreground">{tp("portfolioNote")}</p>
+          <div className="overflow-x-auto rounded-xl border">
+            <table className="w-full text-sm">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 text-left font-medium">
+                    {tp("account")}
+                  </th>
+                  <th className="px-3 py-2 text-right font-medium">
+                    {tp("netInvested")}
+                  </th>
+                  <th className="px-3 py-2 text-right font-medium">
+                    {tp("value")}
+                  </th>
+                  <th className="px-3 py-2 text-right font-medium">
+                    {tp("gain")}
+                  </th>
+                  <th className="px-3 py-2 text-right font-medium">
+                    {tp("annualReturn")}
+                  </th>
+                  <th className="px-3 py-2 text-right font-medium">
+                    {tp("benchmark")}
+                  </th>
+                  <th className="px-3 py-2 text-right font-medium">
+                    {tp("versus")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {portfolio.accounts.length > 1 &&
+                  portfolio.accounts.map((l) => returnLine(l))}
+                {returnLine(portfolio.total, true)}
+              </tbody>
+            </table>
+          </div>
+          {(anyPartial || portfolio.excluded > 0) && (
+            <p className="text-xs text-muted-foreground">
+              {anyPartial && <>* {tp("partialYear")} </>}
+              {portfolio.excluded > 0 &&
+                tp("excluded", { count: portfolio.excluded })}
+            </p>
+          )}
+        </section>
+      )}
+      {portfolio.total && rows.length > 0 && (
+        <h2 className="text-lg font-medium">{tp("positionsTitle")}</h2>
+      )}
       <p className="text-sm text-muted-foreground">{tp("note")}</p>
       {rows.length === 0 ? (
         <p className="text-muted-foreground">{tp("empty")}</p>

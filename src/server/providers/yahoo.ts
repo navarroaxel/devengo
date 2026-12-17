@@ -98,6 +98,65 @@ export async function yahooProfile(
   return parseYahooProfile(await res.json());
 }
 
+const adjustedSchema = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          meta: z.object({ gmtoffset: z.number().optional() }),
+          timestamp: z.array(z.number()).optional(),
+          indicators: z.object({
+            quote: z.array(z.object({ close: z.array(z.number().nullable()) })),
+            adjclose: z
+              .array(z.object({ adjclose: z.array(z.number().nullable()) }))
+              .optional(),
+          }),
+        }),
+      )
+      .nullable(),
+  }),
+});
+
+/**
+ * Pure: Yahoo chart JSON -> closes adjusted for dividends and splits, so the
+ * series behaves like a total-return index. Falls back to the plain close
+ * where Yahoo sends no adjusted one.
+ */
+export function parseYahooAdjusted(
+  json: unknown,
+): { date: string; close: string }[] {
+  const res = adjustedSchema.parse(json).chart.result?.[0];
+  if (!res?.timestamp) return [];
+  const offset = res.meta.gmtoffset ?? 0;
+  const plain = res.indicators.quote[0]?.close ?? [];
+  const adjusted = res.indicators.adjclose?.[0]?.adjclose ?? [];
+  const out = new Map<string, { date: string; close: string }>();
+  res.timestamp.forEach((ts, i) => {
+    const c = adjusted[i] ?? plain[i];
+    if (c == null || c <= 0) return;
+    const date = new Date((ts + offset) * 1000).toISOString().slice(0, 10);
+    out.set(date, { date, close: String(c) });
+  });
+  return [...out.values()];
+}
+
+/** Adjusted daily closes of a ticker from `from` (YYYY-MM-DD) until now. */
+export async function yahooAdjustedHistory(symbol: string, from: string) {
+  // A week of margin so the first date has a session on or before it.
+  const period1 = Math.floor(Date.parse(from) / 1000) - 7 * 86_400;
+  const period2 = Math.floor(Date.now() / 1000) + 86_400;
+  const res = await fetch(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${period1}&period2=${period2}&interval=1d&events=div%2Csplit`,
+    {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    },
+  );
+  if (!res.ok) throw new Error(`yahoo ${symbol} responded ${res.status}`);
+  return parseYahooAdjusted(await res.json());
+}
+
 async function fetchChart(symbol: string, range: string) {
   const res = await fetch(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d`,

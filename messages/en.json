@@ -887,7 +887,18 @@
     "income": "Received",
     "gain": "Result",
     "return": "Return",
-    "total": "Total"
+    "total": "Total",
+    "portfolioTitle": "Whole portfolio",
+    "portfolioNote": "Money-weighted return (XIRR) in US dollars (MEP) of everything you invested, positions already sold included. Each purchase, sale and payment counts from its own date. The S&P 500 column is what the same money, on the same dates, would have earned in SPY with dividends reinvested.",
+    "positionsTitle": "Open positions",
+    "account": "Account",
+    "netInvested": "Net invested",
+    "annualReturn": "Annual return",
+    "benchmark": "S&P 500",
+    "versus": "Difference",
+    "points": "{n} pts",
+    "partialYear": "Less than a year of history: the return of the period, not annualized.",
+    "excluded": "{count, plural, one {# instrument is} other {# instruments are}} left out for lack of a price or an exchange rate."
   },
   "Installments": {
     "title": "Card instalments",

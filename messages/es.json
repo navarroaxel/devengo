@@ -887,7 +887,18 @@
     "income": "Cobrado",
     "gain": "Resultado",
     "return": "Rendimiento",
-    "total": "Total"
+    "total": "Total",
+    "portfolioTitle": "Cartera completa",
+    "portfolioNote": "Rendimiento ponderado por dinero (TIR/XIRR) en dólares (MEP) de todo lo que invertiste, incluidas las posiciones ya vendidas. Cada compra, venta y cobro cuenta desde su propia fecha. La columna S&P 500 es lo que habría rendido la misma plata, en las mismas fechas, en SPY con dividendos reinvertidos.",
+    "positionsTitle": "Posiciones abiertas",
+    "account": "Cuenta",
+    "netInvested": "Invertido neto",
+    "annualReturn": "Rendimiento anual",
+    "benchmark": "S&P 500",
+    "versus": "Diferencia",
+    "points": "{n} pts",
+    "partialYear": "Menos de un año de historia: rendimiento del período, sin anualizar.",
+    "excluded": "{count, plural, one {Se excluye # instrumento} other {Se excluyen # instrumentos}} por falta de precio o de tipo de cambio."
   },
   "Installments": {
     "title": "Cuotas de tarjeta",

@@ -1,0 +1,67 @@
+import Decimal from "decimal.js";
+import { describe, expect, it } from "vitest";
+import { shownReturn, xirr } from "./xirr";
+
+const f = (date: string, amount: number) => ({
+  date,
+  amount: new Decimal(amount),
+});
+
+describe("xirr", () => {
+  it("gives the plain annual return for one flow in and one out", () => {
+    const r = xirr([f("2024-01-01", -1000), f("2025-01-01", 1100)]);
+    // 2024 is a leap year: 366 days, so slightly under 10%.
+    expect(r).toBeCloseTo(1.1 ** (365 / 366) - 1, 6);
+  });
+
+  it("weights flows by how long the money was invested", () => {
+    // Excel's XIRR documentation example.
+    const r = xirr([
+      f("2008-01-01", -10000),
+      f("2008-03-01", 2750),
+      f("2008-10-30", 4250),
+      f("2009-02-15", 3250),
+      f("2009-04-01", 2750),
+    ]);
+    expect(r).toBeCloseTo(0.373362535, 6);
+  });
+
+  it("handles losses", () => {
+    const r = xirr([f("2023-01-01", -1000), f("2024-01-01", 500)]);
+    expect(r).toBeCloseTo(-0.5, 6);
+  });
+
+  it("does not depend on the order of the flows", () => {
+    const a = xirr([
+      f("2024-06-01", -500),
+      f("2023-01-01", -1000),
+      f("2025-01-01", 1800),
+    ]);
+    const b = xirr([
+      f("2023-01-01", -1000),
+      f("2024-06-01", -500),
+      f("2025-01-01", 1800),
+    ]);
+    expect(a).toBeCloseTo(b!, 9);
+  });
+
+  it("returns null when there is no rate to find", () => {
+    expect(xirr([])).toBeNull();
+    expect(xirr([f("2024-01-01", -1000)])).toBeNull();
+    expect(xirr([f("2024-01-01", -1000), f("2025-01-01", -5)])).toBeNull();
+    expect(xirr([f("2024-01-01", -1000), f("2024-01-01", 1100)])).toBeNull();
+    expect(xirr([f("2024-01-01", -1000), f("2025-01-01", 0)])).toBeNull();
+  });
+});
+
+describe("shownReturn", () => {
+  it("keeps the annual rate from one year on", () => {
+    expect(shownReturn(0.2, 365)).toEqual({ value: 0.2, annualized: true });
+  });
+
+  it("shows the return of the period itself under a year", () => {
+    const r = shownReturn(0.21, 182.5);
+    expect(r.annualized).toBe(false);
+    expect(r.value).toBeCloseTo(0.1, 6);
+  });
+});
