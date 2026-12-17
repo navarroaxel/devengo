@@ -17,7 +17,11 @@ describe("closeOnOrBefore", () => {
   it("uses the last session on or before the date", () => {
     expect(priceOn("2024-01-05")?.toNumber()).toBe(110);
     expect(priceOn("2024-01-07")?.toNumber()).toBe(110);
-    expect(priceOn("2025-01-01")?.toNumber()).toBe(200);
+  });
+
+  it("does not stretch an old close over a hole in the series", () => {
+    // The last quote is months before: that is missing data, not a price.
+    expect(priceOn("2025-01-01")).toBeNull();
   });
 
   it("has no price before the series starts", () => {
@@ -86,5 +90,16 @@ describe("benchmarkValue order", () => {
       "2024-04-01",
     );
     expect(v?.toFixed(0)).toBe("0");
+  });
+});
+
+describe("benchmarkValue zero-net days", () => {
+  it("ignores a same-day round trip before the prices start", () => {
+    const v = benchmarkValue(
+      [f("2023-12-01", -1000), f("2023-12-01", 1000), f("2024-01-02", -1000)],
+      priceOn,
+      "2024-01-05",
+    );
+    expect(v?.toFixed(0)).toBe("1100");
   });
 });

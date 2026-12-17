@@ -73,15 +73,16 @@ export const data912: PriceProvider = {
   async history(i) {
     const ref = i.providerSymbols.data912!;
     if (!HISTORICAL.includes(ref.kind)) return [];
-    return parseHistory(await get(`/historical/${ref.kind}/${ref.symbol}`)).map(
-      (r) => ({
-        instrumentId: i.id,
-        date: r.date,
-        close: r.close,
-        currency: i.currency,
-        source: "data912",
-      }),
-    );
+    const json = await get(`/historical/${ref.kind}/${ref.symbol}`);
+    // An unknown ticker answers with an error object, not a list.
+    if (!Array.isArray(json)) return [];
+    return parseHistory(json).map((r) => ({
+      instrumentId: i.id,
+      date: r.date,
+      close: r.close,
+      currency: i.currency,
+      source: "data912",
+    }));
   },
 };
 

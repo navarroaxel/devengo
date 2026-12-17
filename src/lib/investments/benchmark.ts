@@ -7,20 +7,24 @@ export interface Close {
 }
 
 /** Close on `date` or the last session before it (weekends, holidays). */
-export function closeOnOrBefore(series: Close[]) {
+export function closeOnOrBefore(series: Close[], maxStaleDays = 10) {
   const rows = [...series].sort((a, b) => a.date.localeCompare(b.date));
   return (date: string): Decimal | null => {
     let lo = 0;
     let hi = rows.length - 1;
-    let found: string | null = null;
+    let found: Close | null = null;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       if (rows[mid].date <= date) {
-        found = rows[mid].close;
+        found = rows[mid];
         lo = mid + 1;
       } else hi = mid - 1;
     }
-    return found ? new Decimal(found) : null;
+    if (!found) return null;
+    // Weekends and holidays leave a few days; more than that is a hole in
+    // the series, and an old close would pass for the price of the day.
+    const age = (Date.parse(date) - Date.parse(found.date)) / 86_400_000;
+    return age > maxStaleDays ? null : new Decimal(found.close);
   };
 }
 
@@ -47,6 +51,8 @@ export function benchmarkValue(
   for (const [date, amount] of [...perDay].sort(([a], [b]) =>
     a.localeCompare(b),
   )) {
+    // A day that nets to nothing moves no units, priced or not.
+    if (amount.isZero()) continue;
     const p = priceOn(date);
     if (!p || p.lte(0)) return null;
     units = units.minus(amount.div(p));

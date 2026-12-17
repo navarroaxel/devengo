@@ -28,16 +28,31 @@ export function xirr(flows: Flow[]): number | null {
  * -99.999999999999999%, which a double rounds to exactly -1; the log keeps
  * what is needed to bring it back to the period it was earned over.
  */
-export function xirrLog(flows: Flow[]): number | null {
-  // Net each day first: a round trip that nets to zero says nothing.
-  // Summed as Decimals: in floating point -0.1 - 0.2 + 0.3 is not zero, and
-  // the residue would pass for a return.
+/**
+ * Each day's flows netted, zero days dropped: a round trip that nets to zero
+ * says nothing. Summed as Decimals: in floating point -0.1 - 0.2 + 0.3 is not
+ * zero, and the residue would pass for a return.
+ */
+function netPerDay(flows: Flow[]): { date: string; amount: Decimal }[] {
   const perDay = new Map<string, Decimal>();
   for (const f of flows)
     perDay.set(f.date, (perDay.get(f.date) ?? new Decimal(0)).plus(f.amount));
-  const list = [...perDay]
+  return [...perDay]
     .filter(([, amount]) => !amount.isZero())
-    .map(([date, amount]) => ({ date, amount: amount.toNumber() }));
+    .map(([date, amount]) => ({ date, amount }));
+}
+
+/** First and last day with a net flow: the period a return is earned over. */
+export function activeSpan(flows: Flow[]): { from: string; to: string } | null {
+  const days = netPerDay(flows)
+    .map((d) => d.date)
+    .sort();
+  return days.length ? { from: days[0], to: days[days.length - 1] } : null;
+}
+
+export function xirrLog(flows: Flow[]): number | null {
+  const net = netPerDay(flows);
+  const list = net.map((d) => ({ date: d.date, amount: d.amount.toNumber() }));
   if (list.length < 2) return null;
   const start = list.reduce((m, f) => (f.date < m ? f.date : m), list[0].date);
   const points = list.map((f) => ({
@@ -51,6 +66,10 @@ export function xirrLog(flows: Flow[]): number | null {
   // Solved for x = ln(1 + rate): it reaches both a gain of thousands of
   // percent a year (5% in a day) and a loss of nearly everything with the
   // same precision, which the rate itself loses next to -100%.
+  // Flows that add up to nothing earned nothing: a rate of zero. Checked
+  // exactly, because the NPV touches zero there without changing sign when
+  // the history is, say, in, double, out (a sale followed by a fee).
+  if (net.reduce((s, d) => s.plus(d.amount), new Decimal(0)).isZero()) return 0;
   const npv = (x: number) =>
     points.reduce((s, p) => s + p.amount * Math.exp(-x * p.years), 0);
   // Bisection: slower than Newton but it cannot diverge. The bracket widens

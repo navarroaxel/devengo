@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { requireSession } from "@/server/auth";
 import { shownReturnLog } from "@/lib/investments/xirr";
 import {
+  EMPTY_PORTFOLIO_RETURN,
   getPerformance,
   getPortfolioReturn,
   type ReturnLine,
@@ -26,7 +27,11 @@ export default async function PerformancePage({
 
   const [{ rows, total }, portfolio] = await Promise.all([
     getPerformance(session.user.id, today, u.stablecoinPeg),
-    getPortfolioReturn(session.user.id, today, u.stablecoinPeg),
+    // An extra view: if it fails the positions table still renders.
+    getPortfolioReturn(session.user.id, today, u.stablecoinPeg).catch((e) => {
+      console.error("portfolio return failed:", (e as Error).message);
+      return EMPTY_PORTFOLIO_RETURN;
+    }),
   ]);
   const money = (v: { toString(): string }) =>
     formatMoney(v.toString(), "USD", locale);
@@ -64,7 +69,12 @@ export default async function PerformancePage({
     return (
       <td className={`${cell} ${r && tint ? colour(r.value) : ""}`}>
         {r ? signedPct(r.value) : "—"}
-        {r && !r.annualized && <span aria-hidden>*</span>}
+        {r && !r.annualized && (
+          <>
+            <span aria-hidden>*</span>
+            <span className="sr-only"> {tp("periodReturnSr")}</span>
+          </>
+        )}
       </td>
     );
   };

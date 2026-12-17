@@ -6,7 +6,12 @@ import {
   type PerformanceInput,
 } from "@/lib/investments/performance";
 import { benchmarkValue, closeOnOrBefore } from "@/lib/investments/benchmark";
-import { daysBetweenDates, xirrLog, type Flow } from "@/lib/investments/xirr";
+import {
+  activeSpan,
+  daysBetweenDates,
+  xirrLog,
+  type Flow,
+} from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
 import { financeAccount, instrument, investmentTxn } from "@/server/db/schema";
 import { yahooAdjustedHistory } from "@/server/providers/yahoo";
@@ -100,6 +105,7 @@ export async function getPerformance(
 
 /** SPY's dividend-adjusted close: the S&P 500 as someone could actually hold it. */
 const BENCHMARK_SYMBOL = "SPY";
+const BENCHMARK_FROM = "2015-01-01";
 
 export interface ReturnLine {
   /** Account id, or "total". */
@@ -290,8 +296,10 @@ export async function getPortfolioReturn(
   let priceOn: ReturnType<typeof closeOnOrBefore> | null = null;
   if (first) {
     try {
+      // A fixed start, not the first flow's date: that date comes from the
+      // user's own history and has no business leaving for a third party.
       priceOn = closeOnOrBefore(
-        await yahooAdjustedHistory(BENCHMARK_SYMBOL, first),
+        await yahooAdjustedHistory(BENCHMARK_SYMBOL, BENCHMARK_FROM),
       );
     } catch (error) {
       console.error("benchmark history failed:", (error as Error).message);
@@ -305,10 +313,13 @@ export async function getPortfolioReturn(
     value: Decimal,
     incomplete: boolean,
   ): ReturnLine | null => {
-    if (flows.length === 0) return null;
-    const since = flows.reduce((m, f) => (f.date < m ? f.date : m), today);
+    // Days that net to nothing (a dividend and a fee of the same amount)
+    // neither earn a return nor extend the period.
+    const span = activeSpan(flows);
+    if (!span) return null;
+    const since = span.from;
     // A closed portfolio earned its return up to the last flow, not up to today.
-    const lastFlow = flows.reduce((m, f) => (f.date > m ? f.date : m), since);
+    const lastFlow = span.to;
     // The benchmark is valued on the same day, so the two returns share a basis.
     const endDate = value.isZero() ? lastFlow : today;
     const days = daysBetweenDates(since, endDate);
@@ -385,7 +396,7 @@ export async function getPortfolioReturn(
       }
     if (ok) {
       const past = bySide.fixed.flows;
-      const since = past.reduce((m, f) => (f.date < m ? f.date : m), today);
+      const since = activeSpan(past)?.from ?? today;
       const last = future.reduce((m, f) => (f.date > m ? f.date : m), today);
       const collect = future.reduce((s, f) => s.plus(f.amount), new Decimal(0));
       const net = past.reduce((s, f) => s.minus(f.amount), new Decimal(0));
@@ -422,3 +433,15 @@ export async function getPortfolioReturn(
   }
   return { total, accounts, sides, maturity, series, excluded: excluded.size };
 }
+
+/** What the page shows when the portfolio return cannot be worked out. */
+export const EMPTY_PORTFOLIO_RETURN: Awaited<
+  ReturnType<typeof getPortfolioReturn>
+> = {
+  total: null,
+  accounts: [],
+  sides: [],
+  maturity: null,
+  series: null,
+  excluded: 0,
+};

@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { shownReturn, shownReturnLog, xirr, xirrLog } from "./xirr";
+import { activeSpan, shownReturn, shownReturnLog, xirr, xirrLog } from "./xirr";
 
 const f = (date: string, amount: number) => ({
   date,
@@ -120,5 +120,31 @@ describe("xirr netting", () => {
         { date: "2024-01-01", amount: d("0.8") },
       ]),
     ).toBeNull();
+  });
+});
+
+describe("xirr at zero and the active span", () => {
+  const d = (n: string) => new Decimal(n);
+  it("finds the zero rate of in, double, out (a sale, then a fee)", () => {
+    expect(
+      xirr([
+        { date: "2021-01-01", amount: d("-1000") },
+        { date: "2022-01-01", amount: d("2000") },
+        { date: "2023-01-01", amount: d("-1000") },
+      ]),
+    ).toBe(0);
+  });
+
+  it("dates the period by days that net to something", () => {
+    expect(
+      activeSpan([
+        { date: "2024-01-01", amount: d("-100") },
+        { date: "2024-02-01", amount: d("110") },
+        // A dividend and a fee of the same amount on a later day.
+        { date: "2024-06-01", amount: d("1") },
+        { date: "2024-06-01", amount: d("-1") },
+      ]),
+    ).toEqual({ from: "2024-01-01", to: "2024-02-01" });
+    expect(activeSpan([])).toBeNull();
   });
 });
