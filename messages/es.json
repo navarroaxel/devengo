@@ -904,6 +904,12 @@
       "maturity": "Renta fija a vencimiento"
     },
     "maturityNote": "Renta fija a vencimiento supone que conservás cada bono y cobrás cada pago del cronograma (valor = lo que falta cobrar, convertido a la cotización de hoy); el S&P 500 no tiene fecha de fin, así que no hay con qué compararlo.",
+    "chartTitle": "Tu cartera y el S&P 500 en el tiempo",
+    "seriesInvested": "Neto invertido",
+    "seriesValue": "Tu cartera",
+    "seriesBenchmark": "El mismo dinero en el S&P 500",
+    "chartNote": "En dólares (MEP), a fin de cada mes. La distancia entre las dos líneas es lo que ganaste o perdiste frente a haber puesto el mismo dinero, en las mismas fechas, en el índice.",
+    "chartApproximate": "Donde un instrumento no tiene historial de precios tan atrás, se valúa al último precio al que lo operaste.",
     "noBenchmark": "Un guion en las columnas del S&P 500 significa que no hay historial de precios, o que se retiró más de lo que el mismo dinero habría tenido invertido en él.",
     "incompleteFlows": "Un guion en el retorno significa que una comisión de la cuenta no se pudo convertir (sin cotización MEP ese día), y la cifra quedaría incompleta.",
     "excluded": "{count, plural, one {Se excluye # instrumento} other {Se excluyen # instrumentos}} por falta de precio, de tipo de cambio o de historial de compras (ventas sin compra previa)."

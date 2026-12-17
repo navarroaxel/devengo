@@ -14,7 +14,8 @@ import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
 import { incomeSide, rentType } from "@/lib/distribution";
 import { getHoldings } from "./investments";
-import { computePosition, type PositionTxn } from "@/lib/investments/positions";
+import { computePosition } from "@/lib/investments/positions";
+import { buildReturnSeries, type SeriesTxn } from "./performance-series";
 
 /**
  * Real return per asset in USD (MEP): what was paid at each purchase date's
@@ -178,8 +179,11 @@ export async function getPortfolioReturn(
         price: investmentTxn.price,
         fees: investmentTxn.fees,
         amount: investmentTxn.amount,
+        divisor: instrument.priceDivisor,
+        instCurrency: instrument.currency,
       })
       .from(investmentTxn)
+      .innerJoin(instrument, eq(instrument.id, investmentTxn.instrumentId))
       .where(
         and(
           eq(investmentTxn.userId, userId),
@@ -199,13 +203,16 @@ export async function getPortfolioReturn(
   // A sale that no purchase covers (a partial import) has proceeds with no
   // cost behind them; the position is dropped once it reaches zero, so the
   // gain would be overstated with nothing to say so. Left out whole.
-  const history = new Map<string, PositionTxn[]>();
+  const history = new Map<string, SeriesTxn[]>();
+  const meta = new Map<string, { divisor: number; currency: string }>();
   for (const u of units) {
     if (!u.instrumentId) continue;
+    meta.set(u.instrumentId, { divisor: u.divisor, currency: u.instCurrency });
     const k = `${u.accountId}|${u.instrumentId}`;
+    const row = { ...u, instrumentId: u.instrumentId };
     const list = history.get(k);
-    if (list) list.push(u);
-    else history.set(k, [u]);
+    if (list) list.push(row);
+    else history.set(k, [row]);
   }
   for (const [k, list] of history)
     if (computePosition(list, 1).oversold) excluded.add(k.split("|")[1]);
@@ -397,5 +404,21 @@ export async function getPortfolioReturn(
       };
     }
   }
-  return { total, accounts, sides, maturity, excluded: excluded.size };
+  // Needs the history and the benchmark: nothing to draw with fewer than two points.
+  let series: Awaited<ReturnType<typeof buildReturnSeries>> | null = null;
+  if (first && total) {
+    series = await buildReturnSeries({
+      history,
+      meta,
+      excluded,
+      flows: allFlows,
+      priceOn,
+      lookup,
+      today,
+      first,
+      now: { invested: total.netInvested, value: total.value },
+    });
+    if (series.points.length < 2) series = null;
+  }
+  return { total, accounts, sides, maturity, series, excluded: excluded.size };
 }

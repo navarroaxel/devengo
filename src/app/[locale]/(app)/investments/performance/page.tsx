@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ReturnChart } from "./return-chart";
 import { InvestmentsNav } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { businessToday } from "@/lib/dates";
@@ -198,6 +199,27 @@ export default async function PerformancePage({
                 tp("excluded", { count: portfolio.excluded })}
             </p>
           )}
+        </section>
+      )}
+      {portfolio.series && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-medium">{tp("chartTitle")}</h2>
+          <div className="rounded-xl border bg-card p-4">
+            <ReturnChart
+              points={portfolio.series.points}
+              labels={{
+                invested: tp("seriesInvested"),
+                value: tp("seriesValue"),
+                benchmark: tp("seriesBenchmark"),
+              }}
+              title={tp("chartTitle")}
+              locale={locale}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {tp("chartNote")}
+            {portfolio.series.approximate && <> {tp("chartApproximate")}</>}
+          </p>
         </section>
       )}
       {portfolio.total && rows.length > 0 && (
