@@ -14,6 +14,7 @@ import {
 } from "@/lib/distribution";
 import type { NetWorth } from "@/lib/networth";
 import { getHoldings } from "@/server/services/investments";
+import { loadRateTable } from "@/server/services/fx-db";
 import { performanceKey } from "@/lib/investments/performance";
 import { DonutChart, type DonutSlice } from "./distribution-donut";
 import { Rebalance } from "./rebalance";
@@ -151,11 +152,10 @@ export async function Distribution({
 
   // 3. By rent type: holdings valued in USD, rescaled to the chosen currency.
   const { groups } = await getHoldings(userId, today, "USD_MEP", {});
-  const usdTotal = nw.total.usd;
-  const scale =
-    cur === "USD" || usdTotal.isZero()
-      ? new Decimal(1)
-      : nw.total.ars.div(usdTotal);
+  // The MEP rate net worth is valued at. It used to be implied by the ratio of
+  // the two totals, which is no rate at all when net worth is zero or tiny.
+  const mepRate = await usdToArs(today);
+  const scale = cur === "USD" ? new Decimal(1) : (mepRate ?? new Decimal(1));
   const rent = new Map<string, Decimal>();
   // Per side of the goal, one entry per asset (its listings and accounts
   // together), for the rebalancing suggestions.
@@ -256,7 +256,8 @@ export async function Distribution({
           </p>
         </section>
       </div>
-      {target !== null && (
+      {/* Without the rate the amounts would be USD read as pesos: no advice. */}
+      {target !== null && (cur === "USD" || mepRate !== null) && (
         <Rebalance
           variable={sideTotal("variable")}
           fixed={sideTotal("fixed")}
@@ -277,4 +278,10 @@ export async function Distribution({
       </div>
     </div>
   );
+}
+
+/** Pesos per dollar at the MEP rate in force on `date`; null if none is stored. */
+async function usdToArs(date: string): Promise<Decimal | null> {
+  const rate = await (await loadRateTable("mep", date))(date, "mep");
+  return rate == null ? null : new Decimal(rate);
 }
