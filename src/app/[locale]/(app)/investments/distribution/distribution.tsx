@@ -151,10 +151,12 @@ export async function Distribution({
   );
 
   // 3. By rent type: holdings valued in USD, rescaled to the chosen currency.
-  const { groups } = await getHoldings(userId, today, "USD_MEP", {});
+  const { groups } = await getHoldings(userId, today, "USD_MEP", {
+    asOf: today,
+  });
   // The MEP rate net worth is valued at. It used to be implied by the ratio of
   // the two totals, which is no rate at all when net worth is zero or tiny.
-  const mepRate = await usdToArs(today);
+  const mepRate = cur === "USD" ? null : await usdToArs(today);
   const scale = cur === "USD" ? new Decimal(1) : (mepRate ?? new Decimal(1));
   const rent = new Map<string, Decimal>();
   // Per side of the goal, one entry per asset (its listings and accounts
