@@ -198,7 +198,9 @@ export async function getPortfolioReturn(
   for (const u of units) {
     if (!u.instrumentId) continue;
     const k = `${u.accountId}|${u.instrumentId}`;
-    history.set(k, [...(history.get(k) ?? []), u]);
+    const list = history.get(k);
+    if (list) list.push(u);
+    else history.set(k, [u]);
   }
   for (const [k, list] of history)
     if (computePosition(list, 1).oversold) excluded.add(k.split("|")[1]);
