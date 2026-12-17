@@ -1,0 +1,1 @@
+ALTER TABLE "benchmark_series" ADD COLUMN "retry_after" timestamp with time zone;

@@ -22,7 +22,13 @@ export function InstrumentFilter({
   placeholder: string;
   emptyLabel: string;
 }) {
-  const [id, setId] = useState(defaultValue);
+  // An id that is not among the options (a deleted instrument in an old
+  // link) would show as empty but still filter by it: start from none.
+  const [id, setId] = useState(
+    defaultValue && instruments.some((i) => i.id === defaultValue)
+      ? defaultValue
+      : null,
+  );
   return (
     <>
       <InstrumentCombobox

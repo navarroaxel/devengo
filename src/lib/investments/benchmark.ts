@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
-import type { Flow } from "./xirr";
+import { addDays } from "@/lib/bills/recurrence";
+import { daysBetweenDates, type Flow } from "./xirr";
 
 export interface Close {
   date: string;
@@ -75,4 +76,24 @@ export function isSeriesFresh(
   today: string,
 ): boolean {
   return !!stored && stored.fromDate <= from && stored.fetchedOn >= today;
+}
+
+/**
+ * Whether a downloaded series can replace the stored one. The whole series is
+ * swapped, so an answer that is cut short would erase good history: it must
+ * reach the present, start where the stored one started, and not be a lot
+ * shorter. Normal non-trading days are well inside these margins.
+ */
+export function isCompleteSeries(
+  next: Close[],
+  previous: Close[] | null,
+  today: string,
+): boolean {
+  if (next.length === 0) return false;
+  const dates = (rows: Close[]) => rows.map((r) => r.date).sort();
+  const n = dates(next);
+  if (daysBetweenDates(n[n.length - 1], today) > 10) return false;
+  if (!previous || previous.length === 0) return true;
+  const p = dates(previous);
+  return n[0] <= addDays(p[0], 10) && next.length >= previous.length * 0.9;
 }

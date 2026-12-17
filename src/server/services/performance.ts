@@ -14,7 +14,7 @@ import {
 } from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
 import { financeAccount, instrument, investmentTxn } from "@/server/db/schema";
-import { benchmarkCloses } from "./benchmark";
+import { BENCHMARK_FROM, benchmarkCloses } from "./benchmark";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
 import { incomeSide, rentType } from "@/lib/distribution";
@@ -104,8 +104,6 @@ export async function getPerformance(
   }
   return summarizePerformance(inputs);
 }
-
-const BENCHMARK_FROM = "2015-01-01";
 
 export interface ReturnLine {
   /** Account id, asset key, "variable", "fixed", "maturity" or "total". */
@@ -248,6 +246,10 @@ export async function getPortfolioReturn(
   for (const t of txns)
     if (t.instrumentId && t.instSymbol && t.instType)
       keyOf.set(t.instrumentId, performanceKey(t.instSymbol, t.instType));
+  // Holdings too: units that came as interest have no cash-flow row, and a
+  // listing left out must still suppress the asset's figure.
+  for (const h of holdings)
+    keyOf.set(h.instrumentId, performanceKey(h.symbol, h.type));
   const converted: {
     accountId: string;
     accountName: string;

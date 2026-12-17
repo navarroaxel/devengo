@@ -914,7 +914,7 @@
     "chartNote": "In US dollars (MEP), at each month's end. The gap between the two lines is what you earned or lost against putting the same money, on the same dates, in the index.",
     "chartApproximate": "Where an instrument has no price history that far back, it is valued at the last price you traded it at.",
     "periodReturnSr": "(return of the period, not annualized)",
-    "noBenchmark": "A dash in the S&P 500 columns means there is no price history for it, or that more was taken out than the same money would have held in it.",
+    "noBenchmark": "A dash in the S&P 500 columns means there is no price history for it (or the stored one is more than 10 days old and could not be refreshed), or that more was taken out than the same money would have held in it.",
     "incompleteFlows": "A dash in the return means an account fee could not be converted (no MEP rate that day), so the figure would be incomplete.",
     "excluded": "{count, plural, one {# instrument is} other {# instruments are}} left out for lack of a price, an exchange rate or a purchase history (sales with no purchase behind them)."
   },
