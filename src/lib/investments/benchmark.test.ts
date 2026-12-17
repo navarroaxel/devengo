@@ -131,27 +131,69 @@ describe("isCompleteSeries", () => {
       return { date: d.toISOString().slice(0, 10), close: "100" };
     });
   const stored = daily("2020-01-01", 300); // through 2020-10-26
-  it("accepts a longer series that reaches the present", () => {
+  it("accepts a longer series that reaches back and to the present", () => {
     expect(
-      isCompleteSeries(daily("2020-01-01", 305), stored, "2020-10-31"),
+      isCompleteSeries(
+        daily("2019-12-28", 310),
+        stored,
+        "2020-10-31",
+        "2020-01-01",
+      ),
     ).toBe(true);
   });
 
   it("rejects an empty answer, one cut short, or one that stops early", () => {
-    expect(isCompleteSeries([], stored, "2020-10-31")).toBe(false);
-    // One row from years of timestamps: far fewer than what is stored.
-    expect(isCompleteSeries(daily("2020-10-30", 1), stored, "2020-10-31")).toBe(
+    expect(isCompleteSeries([], stored, "2020-10-31", "2020-01-01")).toBe(
       false,
     );
+    // One row from years of timestamps: far fewer than what is stored.
+    expect(
+      isCompleteSeries(
+        daily("2020-10-30", 1),
+        stored,
+        "2020-10-31",
+        "2020-01-01",
+      ),
+    ).toBe(false);
     // Reaches back but stops a month before today.
     expect(
-      isCompleteSeries(daily("2020-01-01", 270), stored, "2020-10-31"),
+      isCompleteSeries(
+        daily("2019-12-28", 270),
+        stored,
+        "2020-10-31",
+        "2020-01-01",
+      ),
     ).toBe(false);
   });
 
-  it("accepts the first download when it reaches the present", () => {
-    expect(isCompleteSeries(daily("2020-10-01", 30), null, "2020-10-31")).toBe(
-      true,
-    );
+  it("does not take a series that starts after the requested start", () => {
+    // Today's close only, or the same old range when earlier history was asked.
+    expect(
+      isCompleteSeries(
+        daily("2020-10-31", 1),
+        null,
+        "2020-10-31",
+        "2015-01-01",
+      ),
+    ).toBe(false);
+    expect(
+      isCompleteSeries(
+        daily("2020-01-01", 300),
+        null,
+        "2020-10-26",
+        "2015-01-01",
+      ),
+    ).toBe(false);
+  });
+
+  it("accepts the first download when it covers the start and the present", () => {
+    expect(
+      isCompleteSeries(
+        daily("2020-09-24", 37),
+        null,
+        "2020-10-31",
+        "2020-10-01",
+      ),
+    ).toBe(true);
   });
 });

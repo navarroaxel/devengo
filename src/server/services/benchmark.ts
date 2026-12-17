@@ -60,6 +60,31 @@ async function claim(symbol: string, from: string, today: string) {
 }
 
 /**
+ * First download of a symbol: creates its row as an empty placeholder holding
+ * the claim, in one insert, so only one request goes to Yahoo. If that download
+ * fails the placeholder stays, and its deadline is the pause before the next
+ * attempt. Returns false when another request already created it.
+ */
+async function bootstrap(symbol: string, from: string) {
+  const made = await getDb()
+    .insert(benchmarkSeries)
+    .values({
+      symbol,
+      fromDate: from,
+      fetchedOn: "1970-01-01",
+      closes: [],
+      retryAfter: new Date(Date.now() + CLAIM_MS),
+    })
+    .onConflictDoNothing()
+    .returning({ symbol: benchmarkSeries.symbol });
+  return made.length > 0;
+}
+
+/** A placeholder has no closes: that is unavailable history, not an empty series. */
+const usable = (stored: Stored | undefined) =>
+  stored && stored.closes.length > 0 ? stored.closes : null;
+
+/**
  * Downloads and stores the series. Throws when the download fails or is
  * incomplete (the stored one stays). If only the write fails, the closes are
  * still returned with the error, so a view can use them and the cron can
@@ -74,7 +99,7 @@ async function refresh(
   // Never shrink the stored range: another view may need the older start.
   const start = stored && stored.fromDate < from ? stored.fromDate : from;
   const closes = await yahooAdjustedHistory(symbol, start);
-  if (!isCompleteSeries(closes, stored?.closes ?? null, today))
+  if (!isCompleteSeries(closes, stored?.closes ?? null, today, start))
     throw new Error(`yahoo ${symbol} sent an incomplete history`);
   const row = {
     symbol,
@@ -111,9 +136,14 @@ export async function benchmarkCloses(
 ): Promise<Close[] | null> {
   const stored = await readStored(symbol);
   if (stored && isSeriesFresh(stored, from, today)) return stored.closes;
-  // With something to serve, only the request that wins the claim downloads.
-  if (stored && !(await claim(symbol, from, today).catch(() => false)))
-    return stored.closes;
+  // Only the request that wins the claim downloads; the rest serve what is
+  // stored. With no row yet, the claim is creating it.
+  if (stored) {
+    if (!(await claim(symbol, from, today).catch(() => false)))
+      return usable(stored);
+  } else if (!(await bootstrap(symbol, from).catch(() => true))) {
+    return usable(await readStored(symbol));
+  }
   try {
     const { closes, writeError } = await refresh(symbol, from, today, stored);
     if (writeError)
@@ -121,7 +151,7 @@ export async function benchmarkCloses(
     return closes;
   } catch (error) {
     console.error("benchmark history failed:", (error as Error).message);
-    return stored?.closes ?? null;
+    return usable(stored);
   }
 }
 
@@ -141,7 +171,11 @@ export async function refreshBenchmarks(today: string) {
   let refreshed = 0;
   for (const t of targets) {
     if (t.stored && isSeriesFresh(t.stored, t.from, today)) continue;
-    if (t.stored && !(await claim(t.symbol, t.from, today))) continue;
+    // Same claim as a view, so a view and the cron never both download.
+    const won = t.stored
+      ? await claim(t.symbol, t.from, today)
+      : await bootstrap(t.symbol, t.from);
+    if (!won) continue;
     try {
       const { writeError } = await refresh(t.symbol, t.from, today, t.stored);
       if (writeError) throw writeError;

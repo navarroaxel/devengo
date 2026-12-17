@@ -130,7 +130,10 @@ export function parseYahooAdjusted(
   if (!res?.timestamp) return [];
   const offset = res.meta.gmtoffset ?? 0;
   const adjusted = res.indicators.adjclose?.[0]?.adjclose;
-  if (!adjusted) return [];
+  // Null entries are sessions with no close and are skipped; arrays of
+  // different lengths mean the answer is cut short, which pairs closes with
+  // the wrong dates.
+  if (!adjusted || adjusted.length !== res.timestamp.length) return [];
   const out = new Map<string, { date: string; close: string }>();
   res.timestamp.forEach((ts, i) => {
     const c = adjusted[i];

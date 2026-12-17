@@ -137,6 +137,18 @@ describe("parseYahooAdjusted", () => {
     ).toEqual([]);
   });
 
+  it("has no series when the adjusted closes are fewer than the sessions", () => {
+    // Pairing them would put closes on the wrong dates.
+    expect(
+      parseYahooAdjusted(
+        json({
+          quote: [{ close: [100, 100] }],
+          adjclose: [{ adjclose: [90] }],
+        }),
+      ),
+    ).toEqual([]);
+  });
+
   it("skips a session with no adjusted close instead of mixing in the plain one", () => {
     expect(
       parseYahooAdjusted(
