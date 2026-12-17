@@ -1,4 +1,4 @@
-import type Decimal from "decimal.js";
+import Decimal from "decimal.js";
 
 /** A dated cash flow from the investor's side: money put in is negative. */
 export interface Flow {
@@ -30,12 +30,14 @@ export function xirr(flows: Flow[]): number | null {
  */
 export function xirrLog(flows: Flow[]): number | null {
   // Net each day first: a round trip that nets to zero says nothing.
-  const perDay = new Map<string, number>();
+  // Summed as Decimals: in floating point -0.1 - 0.2 + 0.3 is not zero, and
+  // the residue would pass for a return.
+  const perDay = new Map<string, Decimal>();
   for (const f of flows)
-    perDay.set(f.date, (perDay.get(f.date) ?? 0) + f.amount.toNumber());
+    perDay.set(f.date, (perDay.get(f.date) ?? new Decimal(0)).plus(f.amount));
   const list = [...perDay]
-    .map(([date, amount]) => ({ date, amount }))
-    .filter((f) => f.amount !== 0);
+    .filter(([, amount]) => !amount.isZero())
+    .map(([date, amount]) => ({ date, amount: amount.toNumber() }));
   if (list.length < 2) return null;
   const start = list.reduce((m, f) => (f.date < m ? f.date : m), list[0].date);
   const points = list.map((f) => ({

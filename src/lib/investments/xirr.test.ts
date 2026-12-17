@@ -106,3 +106,19 @@ describe("xirr over a few days", () => {
     ).toBeNull();
   });
 });
+
+describe("xirr netting", () => {
+  it("nets flows exactly, so float residue is not a return", () => {
+    const d = (n: string) => new Decimal(n);
+    expect(
+      xirr([
+        { date: "2023-01-01", amount: d("-0.1") },
+        { date: "2023-01-01", amount: d("-0.2") },
+        { date: "2023-01-01", amount: d("0.3") },
+        { date: "2024-01-01", amount: d("-0.7") },
+        { date: "2024-01-01", amount: d("-0.1") },
+        { date: "2024-01-01", amount: d("0.8") },
+      ]),
+    ).toBeNull();
+  });
+});

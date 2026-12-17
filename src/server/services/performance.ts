@@ -13,6 +13,7 @@ import { yahooAdjustedHistory } from "@/server/providers/yahoo";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
 import { getHoldings } from "./investments";
+import { computePosition, type PositionTxn } from "@/lib/investments/positions";
 
 /**
  * Real return per asset in USD (MEP): what was paid at each purchase date's
@@ -133,7 +134,7 @@ export async function getPortfolioReturn(
   today: string,
   stablecoinPeg?: boolean,
 ) {
-  const [{ groups }, txns, lookup] = await Promise.all([
+  const [{ groups }, txns, lookup, units] = await Promise.all([
     getHoldings(userId, today, "USD_MEP", { stablecoinPeg, asOf: today }),
     getDb()
       .select({
@@ -161,6 +162,26 @@ export async function getPortfolioReturn(
         ),
       ),
     loadRateTable("mep", today),
+    // Quantities in and out, to spot sales no earlier purchase covers.
+    getDb()
+      .select({
+        accountId: investmentTxn.accountId,
+        instrumentId: investmentTxn.instrumentId,
+        type: investmentTxn.type,
+        date: investmentTxn.date,
+        quantity: investmentTxn.quantity,
+        price: investmentTxn.price,
+        fees: investmentTxn.fees,
+        amount: investmentTxn.amount,
+      })
+      .from(investmentTxn)
+      .where(
+        and(
+          eq(investmentTxn.userId, userId),
+          lte(investmentTxn.date, today),
+          inArray(investmentTxn.type, ["buy", "sell", "interest"]),
+        ),
+      ),
   ]);
   const holdings = groups.flatMap((g) => g.types.flatMap((t) => t.rows));
 
@@ -170,6 +191,17 @@ export async function getPortfolioReturn(
   // Accounts with a flow that belongs to no instrument (a fee) and has no rate.
   const incompleteAccounts = new Set<string>();
   for (const h of holdings) if (!h.baseValue) excluded.add(h.instrumentId);
+  // A sale that no purchase covers (a partial import) has proceeds with no
+  // cost behind them; the position is dropped once it reaches zero, so the
+  // gain would be overstated with nothing to say so. Left out whole.
+  const history = new Map<string, PositionTxn[]>();
+  for (const u of units) {
+    if (!u.instrumentId) continue;
+    const k = `${u.accountId}|${u.instrumentId}`;
+    history.set(k, [...(history.get(k) ?? []), u]);
+  }
+  for (const [k, list] of history)
+    if (computePosition(list, 1).oversold) excluded.add(k.split("|")[1]);
   const converted: {
     accountId: string;
     accountName: string;

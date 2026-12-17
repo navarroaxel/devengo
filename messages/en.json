@@ -900,7 +900,7 @@
     "partialYear": "Less than a year of history: the return of the period, not annualized.",
     "noBenchmark": "A dash in the S&P 500 columns means there is no price history for it, or that more was taken out than the same money would have held in it.",
     "incompleteFlows": "A dash in the return means an account fee could not be converted (no MEP rate that day), so the figure would be incomplete.",
-    "excluded": "{count, plural, one {# instrument is} other {# instruments are}} left out for lack of a price or an exchange rate."
+    "excluded": "{count, plural, one {# instrument is} other {# instruments are}} left out for lack of a price, an exchange rate or a purchase history (sales with no purchase behind them)."
   },
   "Installments": {
     "title": "Card instalments",
