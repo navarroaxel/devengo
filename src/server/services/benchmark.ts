@@ -17,17 +17,23 @@ const CLAIM_MS = 5 * 60_000;
 
 type Stored = typeof benchmarkSeries.$inferSelect;
 
-/** A failing read is logged and treated as nothing stored: Yahoo is still an option. */
-async function readStored(symbol: string): Promise<Stored | undefined> {
+/**
+ * A failing read is logged and told apart from a missing row: Yahoo is still
+ * an option, but with no way to compare against what is stored nothing may be
+ * written over it.
+ */
+async function readStored(
+  symbol: string,
+): Promise<{ row: Stored | undefined; readFailed: boolean }> {
   try {
     const [row] = await getDb()
       .select()
       .from(benchmarkSeries)
       .where(eq(benchmarkSeries.symbol, symbol));
-    return row;
+    return { row, readFailed: false };
   } catch (error) {
     console.error("benchmark read failed:", (error as Error).message);
-    return undefined;
+    return { row: undefined, readFailed: true };
   }
 }
 
@@ -95,12 +101,15 @@ async function refresh(
   from: string,
   today: string,
   stored: Stored | undefined,
+  persist = true,
 ): Promise<{ closes: Close[]; writeError: Error | null }> {
   // Never shrink the stored range: another view may need the older start.
   const start = stored && stored.fromDate < from ? stored.fromDate : from;
   const closes = await yahooAdjustedHistory(symbol, start);
   if (!isCompleteSeries(closes, stored?.closes ?? null, today, start))
     throw new Error(`yahoo ${symbol} sent an incomplete history`);
+  // Unable to read what is stored, so unable to tell this is not a downgrade.
+  if (!persist) return { closes, writeError: null };
   const row = {
     symbol,
     fromDate: start,
@@ -134,18 +143,28 @@ export async function benchmarkCloses(
   today: string,
   symbol = BENCHMARK_SYMBOL,
 ): Promise<Close[] | null> {
-  const stored = await readStored(symbol);
+  const { row: stored, readFailed } = await readStored(symbol);
   if (stored && isSeriesFresh(stored, from, today)) return stored.closes;
   // Only the request that wins the claim downloads; the rest serve what is
   // stored. With no row yet, the claim is creating it.
   if (stored) {
     if (!(await claim(symbol, from, today).catch(() => false)))
       return usable(stored);
-  } else if (!(await bootstrap(symbol, from).catch(() => true))) {
-    return usable(await readStored(symbol));
+  } else if (
+    !readFailed &&
+    !(await bootstrap(symbol, from).catch(() => true))
+  ) {
+    return usable((await readStored(symbol)).row);
   }
   try {
-    const { closes, writeError } = await refresh(symbol, from, today, stored);
+    // After a failed read the live answer is served but not stored.
+    const { closes, writeError } = await refresh(
+      symbol,
+      from,
+      today,
+      stored,
+      !readFailed,
+    );
     if (writeError)
       console.error("benchmark write failed:", writeError.message);
     return closes;
