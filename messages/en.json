@@ -878,6 +878,7 @@
     "cryptoTitle": "Crypto exposure",
     "cryptoShare": "Crypto: {value} of crypto plus traditional assets",
     "rebalanceTitle": "Rebalancing",
+    "rebalanceUnvalued": "{count, plural, one {# holding} other {# holdings}} in variable or fixed income has no price or exchange rate yet. Counted as zero it would tilt the suggestions, so they are hidden until it is valued.",
     "rebalanceEmpty": "Nothing is held in variable or fixed income yet, so there is no mix to rebalance. The calculator below still tells you how to split a first investment.",
     "onTarget": "Within one point of the goal: nothing to do.",
     "side": {

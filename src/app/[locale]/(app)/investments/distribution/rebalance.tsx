@@ -21,6 +21,7 @@ export async function Rebalance({
   fixed,
   holdings,
   target,
+  unvalued,
   cur,
   locale,
 }: {
@@ -29,6 +30,8 @@ export async function Rebalance({
   /** What is held on each side, one entry per asset. */
   holdings: Record<Side, Weighted[]>;
   target: number;
+  /** Holdings of either side that could not be valued (no price or rate). */
+  unvalued: number;
   cur: string;
   locale: string;
 }) {
@@ -52,6 +55,16 @@ export async function Rebalance({
       </ul>
     );
   };
+
+  if (unvalued > 0)
+    return (
+      <section className="flex flex-col gap-2 rounded-xl border bg-card p-5">
+        <h2 className="font-semibold">{t("rebalanceTitle")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t("rebalanceUnvalued", { count: unvalued })}
+        </p>
+      </section>
+    );
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-5">

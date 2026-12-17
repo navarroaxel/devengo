@@ -163,8 +163,15 @@ export async function Distribution({
     variable: new Map<string, Decimal>(),
     fixed: new Map<string, Decimal>(),
   };
+  // Holdings on either side with no price or rate: counted as zero they would
+  // tilt the plan, so the card asks for them to be valued first.
+  let unvalued = 0;
   for (const row of groups.flatMap((g) => g.types.flatMap((ty) => ty.rows))) {
-    if (!row.baseValue) continue;
+    if (!row.baseValue) {
+      const side = incomeSide(rentType(row.type, row.symbol, row.currency));
+      if (side) unvalued++;
+      continue;
+    }
     const k = rentType(row.type, row.symbol, row.currency);
     const value = row.baseValue.mul(scale);
     rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(value));
@@ -258,6 +265,7 @@ export async function Distribution({
             fixed: sideItems("fixed"),
           }}
           target={target}
+          unvalued={unvalued}
           cur={cur}
           locale={locale}
         />
