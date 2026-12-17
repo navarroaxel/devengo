@@ -83,12 +83,14 @@ export default async function PerformancePage({
       </td>
     );
   };
-  const returnLine = (l: ReturnLine, bold = false) => (
+  const returnLine = (l: ReturnLine, bold = false, side = false) => (
     <tr
       key={l.key}
       className={`border-t odd:bg-muted/30 ${bold ? "font-semibold" : ""}`}
     >
-      <td className="px-3 py-2">{bold ? tp("total") : l.name}</td>
+      <td className="px-3 py-2">
+        {bold ? tp("total") : side ? tp(`side.${l.key}`) : l.name}
+      </td>
       <td className={cell}>{money(l.netInvested.toFixed(2))}</td>
       <td className={cell}>{money(l.value.toFixed(2))}</td>
       <td className={`${cell} ${tone(l.gain)}`}>{money(l.gain.toFixed(2))}</td>
@@ -97,9 +99,11 @@ export default async function PerformancePage({
       {versus(l)}
     </tr>
   );
-  const lines = [portfolio.total, ...portfolio.accounts].filter(
-    (l): l is ReturnLine => l !== null,
-  );
+  const lines = [
+    portfolio.total,
+    ...portfolio.accounts,
+    ...portfolio.sides,
+  ].filter((l): l is ReturnLine => l !== null);
   const anyPartial = lines.some((l) => l.days < 365);
   const anyNoBenchmark = lines.some((l) => l.benchmarkRate === null);
   const anyIncomplete = lines.some((l) => l.incomplete);
@@ -170,6 +174,7 @@ export default async function PerformancePage({
                 <tbody>
                   {portfolio.accounts.length > 1 &&
                     portfolio.accounts.map((l) => returnLine(l))}
+                  {portfolio.sides.map((l) => returnLine(l, false, true))}
                   {returnLine(portfolio.total, true)}
                 </tbody>
               </table>

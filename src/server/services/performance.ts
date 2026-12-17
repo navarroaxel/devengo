@@ -8,10 +8,11 @@ import {
 import { benchmarkValue, closeOnOrBefore } from "@/lib/investments/benchmark";
 import { daysBetweenDates, xirrLog, type Flow } from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
-import { financeAccount, investmentTxn } from "@/server/db/schema";
+import { financeAccount, instrument, investmentTxn } from "@/server/db/schema";
 import { yahooAdjustedHistory } from "@/server/providers/yahoo";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
+import { incomeSide, rentType } from "@/lib/distribution";
 import { getHoldings } from "./investments";
 import { computePosition, type PositionTxn } from "@/lib/investments/positions";
 
@@ -144,9 +145,13 @@ export async function getPortfolioReturn(
         date: investmentTxn.date,
         amount: investmentTxn.amount,
         currency: investmentTxn.currency,
+        instType: instrument.type,
+        instSymbol: instrument.symbol,
+        instCurrency: instrument.currency,
       })
       .from(investmentTxn)
       .innerJoin(financeAccount, eq(financeAccount.id, investmentTxn.accountId))
+      .leftJoin(instrument, eq(instrument.id, investmentTxn.instrumentId))
       .where(
         and(
           eq(investmentTxn.userId, userId),
@@ -204,6 +209,16 @@ export async function getPortfolioReturn(
   }
   for (const [k, list] of history)
     if (computePosition(list, 1).oversold) excluded.add(k.split("|")[1]);
+  // Which side of variable vs fixed income each instrument sits on, closed
+  // ones included (they have no holding row to ask).
+  const sideOf = new Map<string, "variable" | "fixed">();
+  for (const t of txns) {
+    if (!t.instrumentId || !t.instType || sideOf.has(t.instrumentId)) continue;
+    const side = incomeSide(
+      rentType(t.instType, t.instSymbol ?? "", t.instCurrency ?? t.currency),
+    );
+    if (side) sideOf.set(t.instrumentId, side);
+  }
   const converted: {
     accountId: string;
     accountName: string;
@@ -241,14 +256,22 @@ export async function getPortfolioReturn(
     if (!b) byAccount.set(id, (b = { name, flows: [], value: new Decimal(0) }));
     return b;
   };
+  const bySide = {
+    variable: { flows: [] as Flow[], value: new Decimal(0) },
+    fixed: { flows: [] as Flow[], value: new Decimal(0) },
+  };
   for (const c of converted) {
     if (c.instrumentId && excluded.has(c.instrumentId)) continue;
     bucket(c.accountId, c.accountName).flows.push(c.flow);
+    const side = c.instrumentId ? sideOf.get(c.instrumentId) : undefined;
+    if (side) bySide[side].flows.push(c.flow);
   }
   for (const h of holdings) {
     if (!h.baseValue || excluded.has(h.instrumentId)) continue;
     const b = bucket(h.accountId, h.accountName);
     b.value = b.value.plus(h.baseValue);
+    const side = sideOf.get(h.instrumentId);
+    if (side) bySide[side].value = bySide[side].value.plus(h.baseValue);
   }
 
   const allFlows = [...byAccount.values()].flatMap((b) => b.flows);
@@ -315,5 +338,11 @@ export async function getPortfolioReturn(
     [...byAccount.values()].reduce((s, b) => s.plus(b.value), new Decimal(0)),
     incompleteAccounts.size > 0,
   );
-  return { total, accounts, excluded: excluded.size };
+  // Variable and fixed income against the same index: the question the
+  // distribution page asks, answered with returns. Crypto and stablecoins
+  // belong to neither side, and account-level fees to no instrument.
+  const sides = (["variable", "fixed"] as const)
+    .map((k) => line(k, k, bySide[k].flows, bySide[k].value, false))
+    .filter((l): l is ReturnLine => l !== null);
+  return { total, accounts, sides, excluded: excluded.size };
 }

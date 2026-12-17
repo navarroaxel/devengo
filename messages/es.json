@@ -889,7 +889,7 @@
     "return": "Rendimiento",
     "total": "Total",
     "portfolioTitle": "Cartera completa",
-    "portfolioNote": "Rendimiento ponderado por dinero (TIR/XIRR) en dólares (MEP) de todo lo que invertiste, incluidas las posiciones ya vendidas. Cada compra, venta y cobro cuenta desde su propia fecha. La columna S&P 500 es lo que habría rendido la misma plata, en las mismas fechas, en SPY con dividendos reinvertidos.",
+    "portfolioNote": "Rendimiento ponderado por dinero (TIR/XIRR) en dólares (MEP) de todo lo que invertiste, incluidas las posiciones ya vendidas. Cada compra, venta y cobro cuenta desde su propia fecha. La columna S&P 500 es lo que habría rendido la misma plata, en las mismas fechas, en SPY con dividendos reinvertidos. Renta variable y renta fija son el mismo cálculo sobre las acciones, ETF y CEDEAR de un lado y los bonos, letras y similares del otro; cripto y stablecoins no están en ninguno.",
     "positionsTitle": "Posiciones abiertas",
     "account": "Cuenta",
     "netInvested": "Invertido neto",
@@ -898,6 +898,10 @@
     "versus": "Diferencia",
     "points": "{n} pts",
     "partialYear": "Menos de un año de historia: rendimiento del período, sin anualizar.",
+    "side": {
+      "variable": "Renta variable",
+      "fixed": "Renta fija"
+    },
     "noBenchmark": "Un guion en las columnas del S&P 500 significa que no hay historial de precios, o que se retiró más de lo que el mismo dinero habría tenido invertido en él.",
     "incompleteFlows": "Un guion en el retorno significa que una comisión de la cuenta no se pudo convertir (sin cotización MEP ese día), y la cifra quedaría incompleta.",
     "excluded": "{count, plural, one {Se excluye # instrumento} other {Se excluyen # instrumentos}} por falta de precio, de tipo de cambio o de historial de compras (ventas sin compra previa)."
