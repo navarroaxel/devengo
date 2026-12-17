@@ -31,3 +31,10 @@ export function shortDate(date: string, today: string, locale: string) {
     .format(new Date(`${date}T00:00:00Z`))
     .replace(".", "");
 }
+
+/** `months` after (or before, if negative) a YYYY-MM month. */
+export function addMonths(month: string, months: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const total = y * 12 + (m - 1) + months;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}

@@ -170,6 +170,12 @@
     "net": "Neto",
     "category": "Categoría",
     "uncategorized": "Sin categoría",
+    "savingsTitle": "Tasa de ahorro, últimos 12 meses",
+    "savingsNote": "En dólares (MEP), cada movimiento al tipo de cambio de su fecha, para que la inflación no distorsione la comparación entre meses. Las transferencias entre tus cuentas no cuentan.",
+    "month": "Mes",
+    "saved": "Ahorrado",
+    "savingsRate": "Tasa",
+    "inProgress": "en curso",
     "unconverted": "{count} movimientos no se pudieron convertir (falta cotización o moneda no soportada) y quedan excluidos."
   },
   "Import": {
@@ -217,6 +223,7 @@
   "Bills": {
     "title": "Vencimientos",
     "manage": "Administrar vencimientos",
+    "installments": "Cuotas de tarjeta",
     "manageTitle": "Administrar vencimientos",
     "back": "Volver a vencimientos",
     "listView": "Lista",
@@ -511,6 +518,17 @@
     "receivable": "Me deben",
     "thisMonth": "Este mes",
     "details": "Detalle",
+    "assetsOverTime": "Evolución de los activos",
+    "byAssetClass": "Por clase de activo",
+    "other": "Otros",
+    "savingsTitle": "Ahorro y cobertura",
+    "savingsEmpty": "Hace falta al menos un mes completo de movimientos.",
+    "savingsRate": "Tasa de ahorro ({count, plural, one {último mes completo} other {últimos # meses completos}})",
+    "avgExpense": "Gasto mensual promedio ({count, plural, one {último mes} other {últimos # meses}})",
+    "runway": "Cuánto dura a ese ritmo de gasto",
+    "runwayCash": "Con el efectivo",
+    "runwayAll": "Con todo el patrimonio",
+    "runwayMonths": "{n} meses",
     "income": "Ingresos",
     "expenses": "Gastos",
     "net": "Neto",
@@ -868,5 +886,22 @@
     "gain": "Resultado",
     "return": "Rendimiento",
     "total": "Total"
+  },
+  "Installments": {
+    "title": "Cuotas de tarjeta",
+    "back": "Volver a vencimientos",
+    "note": "Gasto ya comprometido: compras en cuotas que todavía tienen cargos por venir, proyectadas una por mes a partir de la última cuota importada de tus resúmenes de tarjeta.",
+    "lastCharge": "Última cuota importada: {date}.",
+    "empty": "No hay compras en cuotas con cargos por venir.",
+    "byMonth": "Comprometido por mes",
+    "month": "Mes",
+    "count": "Cuotas",
+    "purchases": "Compras",
+    "purchase": "Compra",
+    "charged": "Cobradas",
+    "instalment": "Cuota",
+    "remaining": "Falta pagar",
+    "left": "{count, plural, one {# cuota} other {# cuotas}}",
+    "ends": "Termina"
   }
 }

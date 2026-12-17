@@ -6,6 +6,8 @@ import { displayCurrency, pickCurrency } from "@/lib/display-currency";
 import { businessToday, monthRange, shortDate } from "@/lib/dates";
 import { formatMoney, formatPercent } from "@/lib/money";
 import { netWorthAt } from "@/lib/networth";
+import { breakdownSeries, OTHER_KEY } from "@/lib/networth-breakdown";
+import { runwayMonths, savingsSummary } from "@/lib/savings";
 import { requireSession } from "@/server/auth";
 import { listOccurrences } from "@/server/services/bills";
 import { pendingBillsArs } from "@/server/services/pending-bills";
@@ -17,6 +19,8 @@ import { summarize } from "@/server/services/summary";
 import { summaryRows } from "@/server/services/transactions";
 import { Suspense } from "react";
 import { NetWorthChart } from "./networth-chart";
+import { NetWorthBreakdownChart } from "./networth-breakdown-chart";
+import { monthlyFlows } from "@/server/services/savings";
 import { LoansSection } from "./loans-section";
 import { CryptoPrices } from "./crypto-prices";
 import { FxRates } from "./fx-rates";
@@ -50,18 +54,29 @@ export default async function DashboardPage({
   const money = (v: Decimal.Value, c: string = cur) =>
     formatMoney(v, c, locale);
 
-  const [data, snaps, rows, lookup, upcoming, cats, interest, loans, widgets] =
-    await Promise.all([
-      loadNwData(userId, today),
-      listSnapshots(userId, addDays(today, -365)),
-      summaryRows(userId, from, to),
-      loadRateTable("mep", to),
-      listOccurrences(userId, today, addDays(today, 14)),
-      listCategories(userId),
-      upcomingPayouts(userId, today, 30),
-      listLoans(userId),
-      getWidgetPrefs(userId),
-    ]);
+  const [
+    data,
+    snaps,
+    rows,
+    lookup,
+    upcoming,
+    cats,
+    interest,
+    loans,
+    widgets,
+    flows,
+  ] = await Promise.all([
+    loadNwData(userId, today),
+    listSnapshots(userId, addDays(today, -365)),
+    summaryRows(userId, from, to),
+    loadRateTable("mep", to),
+    listOccurrences(userId, today, addDays(today, 14)),
+    listCategories(userId),
+    upcomingPayouts(userId, today, 30),
+    listLoans(userId),
+    getWidgetPrefs(userId),
+    monthlyFlows(userId, today),
+  ]);
   const pending = await pendingBillsArs(userId, from, to, today, lookup);
   const nw = await netWorthAt(data, today);
   const month_ = await summarize(rows, lookup, "mep");
@@ -117,6 +132,58 @@ export default async function DashboardPage({
 
   const typeLabel = (k: string) =>
     k === "cash" || k === "debt" || k === "receivable" ? t(k) : ti(`type.${k}`);
+
+  // Today's live figures close the history, as in the net worth chart.
+  const strings = (r: typeof nw.byType) =>
+    Object.fromEntries(
+      Object.entries(r).map(([k, v]) => [
+        k,
+        { ars: v.ars.toFixed(), usd: v.usd.toFixed() },
+      ]),
+    );
+  const history = [
+    ...snaps.filter((s) => s.date < today),
+    {
+      date: today,
+      breakdown: {
+        byType: strings(nw.byType),
+        byCurrency: strings(nw.byCurrency),
+      },
+    },
+  ];
+  const breakdown = {
+    byType: breakdownSeries(history, "byType", cur),
+    byCurrency: breakdownSeries(history, "byCurrency", cur),
+  };
+  const breakdownLabels: Record<string, string> = { [OTHER_KEY]: t("other") };
+  for (const k of breakdown.byType.keys)
+    if (k !== OTHER_KEY) breakdownLabels[k] = typeLabel(k);
+
+  // Rate and runway are worked out in USD (MEP), so a year of peso inflation
+  // does not weigh the recent months more than the old ones.
+  const savings = savingsSummary(
+    flows.map((f) => f.usd),
+    month,
+  );
+  const completeMonths = flows.filter(
+    (f) => f.month < month && (f.usd.income.gt(0) || f.usd.expense.gt(0)),
+  ).length;
+  const avgExpense =
+    cur === "USD"
+      ? savings.avgExpense
+      : savingsSummary(
+          flows.map((f) => f.ars),
+          month,
+        ).avgExpense;
+  const runwayCash = runwayMonths(
+    nw.byType.cash?.usd ?? new Decimal(0),
+    savings.avgExpense,
+  );
+  const runwayAll = runwayMonths(nw.total.usd, savings.avgExpense);
+  const monthsLabel = (v: Decimal) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+      v.toNumber(),
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -337,6 +404,76 @@ export default async function DashboardPage({
               </li>
             ))}
           </ul>
+        </section>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <section className="min-w-0 rounded-xl border bg-card p-5 lg:col-span-2">
+          <h2 className="mb-3 font-semibold">
+            {t("assetsOverTime")} ({cur})
+          </h2>
+          {breakdown.byType.points.length > 1 ? (
+            <NetWorthBreakdownChart
+              series={breakdown}
+              labels={breakdownLabels}
+              viewLabels={{
+                byType: t("byAssetClass"),
+                byCurrency: t("byCurrency"),
+              }}
+              currency={cur}
+              locale={locale}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("noHistory")}</p>
+          )}
+        </section>
+
+        <section className="rounded-xl border bg-card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">{t("savingsTitle")}</h2>
+            <Link href="/transactions/summary" className="text-sm underline">
+              {t("details")}
+            </Link>
+          </div>
+          {savings.avgExpense === null ? (
+            <p className="text-sm text-muted-foreground">{t("savingsEmpty")}</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {t("savingsRate", { count: completeMonths })}
+              </p>
+              <p className="text-3xl font-semibold tabular-nums">
+                {savings.rate ? pct(savings.rate).replace("+", "") : "—"}
+              </p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {t("avgExpense", { count: savings.avgMonths })}
+              </p>
+              <p className="text-xl font-semibold tabular-nums">
+                {avgExpense ? money(avgExpense.toFixed()) : "—"}
+              </p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {t("runway")}
+              </p>
+              <ul className="flex flex-col gap-1 text-sm">
+                <li className="flex justify-between gap-3">
+                  <span>{t("runwayCash")}</span>
+                  <span className="tabular-nums">
+                    {runwayCash
+                      ? t("runwayMonths", { n: monthsLabel(runwayCash) })
+                      : "—"}
+                  </span>
+                </li>
+                <li className="flex justify-between gap-3">
+                  <span>{t("runwayAll")}</span>
+                  <span className="tabular-nums">
+                    {runwayAll
+                      ? t("runwayMonths", { n: monthsLabel(runwayAll) })
+                      : "—"}
+                  </span>
+                </li>
+              </ul>
+            </>
+          )}
         </section>
       </div>
 

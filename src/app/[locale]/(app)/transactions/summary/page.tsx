@@ -3,10 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
 import { businessToday, isMonth, monthRange } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatPercent } from "@/lib/money";
+import { savingsRate } from "@/lib/savings";
 import { requireSession } from "@/server/auth";
 import { loadRateTable } from "@/server/services/fx-db";
 import { listCategories } from "@/server/services/reference";
+import { monthlyFlows } from "@/server/services/savings";
 import { summarize } from "@/server/services/summary";
 import { summaryRows } from "@/server/services/transactions";
 
@@ -21,13 +23,21 @@ export default async function SummaryPage({
   const sp = await searchParams;
   const m = Array.isArray(sp.month) ? sp.month[0] : sp.month;
   const month = isMonth(m) ? m : businessToday().slice(0, 7);
+  const currentMonth = businessToday().slice(0, 7);
   const { from, to } = monthRange(month);
 
-  const [rows, cats, lookup] = await Promise.all([
+  const today = businessToday();
+  const [rows, cats, lookup, flows] = await Promise.all([
     summaryRows(session.user.id, from, to),
     listCategories(session.user.id),
     loadRateTable("mep", to),
+    monthlyFlows(session.user.id, today),
   ]);
+  const monthName = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
   const s = await summarize(rows, lookup, "mep");
   const name = (id: string | null) => {
     const c = cats.find((x) => x.id === id);
@@ -107,6 +117,62 @@ export default async function SummaryPage({
           ))}
         </tbody>
       </table>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-medium">{t("savingsTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("savingsNote")}</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left">
+                <th className="py-2">{t("month")}</th>
+                <th className="text-right">{t("income")}</th>
+                <th className="text-right">{t("expenses")}</th>
+                <th className="text-right">{t("saved")}</th>
+                <th className="text-right">{t("savingsRate")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...flows].reverse().map(({ month: mo, usd }) => {
+                const saved = usd.income.minus(usd.expense);
+                const rate = savingsRate(usd.income, usd.expense);
+                return (
+                  <tr key={mo} className="border-b tabular-nums">
+                    <td className="py-2">
+                      <Link
+                        href={{
+                          pathname: "/transactions/summary",
+                          query: { month: mo },
+                        }}
+                        className="hover:underline"
+                      >
+                        {monthName.format(new Date(`${mo}-01T00:00:00Z`))}
+                      </Link>
+                      {mo === currentMonth && (
+                        <span className="ml-1 text-xs text-muted-foreground">
+                          {t("inProgress")}
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-right">{money(usd.income, "USD")}</td>
+                    <td className="text-right">{money(usd.expense, "USD")}</td>
+                    <td
+                      className={`text-right ${saved.isNegative() ? "text-red-600 dark:text-red-400" : ""}`}
+                    >
+                      {money(saved, "USD")}
+                    </td>
+                    <td className="text-right">
+                      {rate
+                        ? formatPercent(rate, locale).replace("+", "")
+                        : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
