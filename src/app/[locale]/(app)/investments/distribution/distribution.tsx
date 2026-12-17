@@ -6,6 +6,7 @@ import Decimal from "decimal.js";
 import { getTranslations } from "next-intl/server";
 import {
   foldSlices,
+  incomeSide,
   rentType,
   cryptoShare,
   variableIncomeGoal,
@@ -13,7 +14,10 @@ import {
 } from "@/lib/distribution";
 import type { NetWorth } from "@/lib/networth";
 import { getHoldings } from "@/server/services/investments";
+import { loadRateTable } from "@/server/services/fx-db";
+import { performanceKey } from "@/lib/investments/performance";
 import { DonutChart, type DonutSlice } from "./distribution-donut";
+import { Rebalance } from "./rebalance";
 
 // Colors follow the entity, never its rank: each key keeps its slot as the data
 // changes. Keys past the eight slots land in the neutral "other" slice.
@@ -147,18 +151,45 @@ export async function Distribution({
   );
 
   // 3. By rent type: holdings valued in USD, rescaled to the chosen currency.
-  const { groups } = await getHoldings(userId, today, "USD_MEP", {});
-  const usdTotal = nw.total.usd;
-  const scale =
-    cur === "USD" || usdTotal.isZero()
-      ? new Decimal(1)
-      : nw.total.ars.div(usdTotal);
+  const { groups } = await getHoldings(userId, today, "USD_MEP", {
+    asOf: today,
+  });
+  // The MEP rate net worth is valued at. It used to be implied by the ratio of
+  // the two totals, which is no rate at all when net worth is zero or tiny.
+  const mepRate = cur === "USD" ? null : await usdToArs(today);
+  const scale = cur === "USD" ? new Decimal(1) : (mepRate ?? new Decimal(1));
   const rent = new Map<string, Decimal>();
+  // Per side of the goal, one entry per asset (its listings and accounts
+  // together), for the rebalancing suggestions.
+  const sides = {
+    variable: new Map<string, Decimal>(),
+    fixed: new Map<string, Decimal>(),
+  };
+  // Holdings on either side with no price or rate: counted as zero they would
+  // tilt the plan, so the card asks for them to be valued first.
+  let unvalued = 0;
   for (const row of groups.flatMap((g) => g.types.flatMap((ty) => ty.rows))) {
-    if (!row.baseValue) continue;
+    if (!row.baseValue) {
+      const side = incomeSide(rentType(row.type, row.symbol, row.currency));
+      if (side) unvalued++;
+      continue;
+    }
     const k = rentType(row.type, row.symbol, row.currency);
-    rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(row.baseValue.mul(scale)));
+    const value = row.baseValue.mul(scale);
+    rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(value));
+    const side = incomeSide(k);
+    if (side) {
+      const key = performanceKey(row.symbol, row.type);
+      sides[side].set(
+        key,
+        (sides[side].get(key) ?? new Decimal(0)).plus(value),
+      );
+    }
   }
+  const sideItems = (side: "variable" | "fixed") =>
+    [...sides[side]].map(([key, value]) => ({ key, value }));
+  const sideTotal = (side: "variable" | "fixed") =>
+    [...sides[side].values()].reduce((s, v) => s.plus(v), new Decimal(0));
   const cash = nw.byType.cash;
   if (cash) rent.set("cash", pickCurrency(cash, cur));
   const byRent = build(
@@ -227,6 +258,21 @@ export async function Distribution({
           </p>
         </section>
       </div>
+      {/* Without the rate the amounts would be USD read as pesos: no advice. */}
+      {target !== null && (cur === "USD" || mepRate !== null) && (
+        <Rebalance
+          variable={sideTotal("variable")}
+          fixed={sideTotal("fixed")}
+          holdings={{
+            variable: sideItems("variable"),
+            fixed: sideItems("fixed"),
+          }}
+          target={target}
+          unvalued={unvalued}
+          cur={cur}
+          locale={locale}
+        />
+      )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <DonutChart title={t("byType")} slices={byType} {...common} />
         <DonutChart title={t("byRent")} slices={byRent} {...common} />
@@ -234,4 +280,10 @@ export async function Distribution({
       </div>
     </div>
   );
+}
+
+/** Pesos per dollar at the MEP rate in force on `date`; null if none is stored. */
+async function usdToArs(date: string): Promise<Decimal | null> {
+  const rate = await (await loadRateTable("mep", date))(date, "mep");
+  return rate == null ? null : new Decimal(rate);
 }
