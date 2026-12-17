@@ -29,6 +29,16 @@ export function rentType(
   return currency === "USD" ? "usd_fixed" : "ars_fixed";
 }
 
+/**
+ * The two sides of the variable-vs-fixed income question; null for crypto and
+ * stablecoins, which are neither (same split as the goal).
+ */
+export function incomeSide(rent: RentType): "variable" | "fixed" | null {
+  if (rent === "usd_var") return "variable";
+  if (rent === "usd_fixed" || rent === "ars_fixed") return "fixed";
+  return null;
+}
+
 export interface Slice {
   key: string;
   value: Decimal;

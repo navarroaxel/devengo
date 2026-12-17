@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { upcomingPayments, type Payment } from "@/lib/investments/cashflows";
 import { openLots, type Lot } from "@/lib/investments/lots";
 import { adjustForSplits, readSplits } from "@/lib/investments/splits";
@@ -28,6 +28,7 @@ import type {
   InstrumentRef,
   PriceQuote,
 } from "@/server/providers/price-provider";
+import { iolHistory } from "@/server/providers/iol";
 import { PRICE_PROVIDERS } from "@/server/providers/prices";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
@@ -98,14 +99,33 @@ export async function backfillPrices(only?: string) {
   );
   let stored = 0;
   const failed: string[] = [];
+  const today = new Date().toISOString().slice(0, 10);
   for (const i of instruments) {
+    let found = 0;
     for (const p of PRICE_PROVIDERS.filter((x) => x.supports(i))) {
       try {
         const quotes = adjustForSplits(await p.history(i), i.splits ?? []);
         await upsertPrices(quotes);
         stored += quotes.length;
+        found += quotes.length;
       } catch (e) {
         failed.push(`${i.symbol}/${p.source}: ${(e as Error).message}`);
+      }
+    }
+    // Last resort for what is listed in Argentina but has no history at the
+    // other providers (many CEDEARs, recent bonds and ONs). Never on top of
+    // another source: two sources on one day would fight over the price.
+    const listed = i.providerSymbols.data912?.symbol;
+    if (found === 0 && listed) {
+      try {
+        const quotes = adjustForSplits(
+          await iolHistory(i, listed, today),
+          i.splits ?? [],
+        );
+        await upsertPrices(quotes);
+        stored += quotes.length;
+      } catch (e) {
+        failed.push(`${i.symbol}/iol: ${(e as Error).message}`);
       }
     }
   }
@@ -239,6 +259,8 @@ export interface HoldingsOptions {
   types?: InstrumentType[];
   /** Value USD stablecoins at exactly 1 USD. Defaults to true. */
   stablecoinPeg?: boolean;
+  /** Ignore transactions dated after this day (a scheduled buy is not held yet). */
+  asOf?: string;
 }
 
 export async function getHoldings(
@@ -273,6 +295,7 @@ export async function getHoldings(
       and(
         eq(investmentTxn.userId, userId),
         opts.types ? inArray(instrument.type, opts.types) : undefined,
+        opts.asOf ? lte(investmentTxn.date, opts.asOf) : undefined,
       ),
     );
 

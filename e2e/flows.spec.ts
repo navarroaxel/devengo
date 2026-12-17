@@ -706,3 +706,68 @@ test("card instalments: cents differences, stopped purchases and finished ones",
     await user.cleanup();
   }
 });
+
+test("performance: portfolio against the index over time, with the table rows", async ({
+  context,
+  page,
+}) => {
+  const user = await loginAsTestUser(context);
+  try {
+    const mk = async (sym: string, type: string, div = 1) =>
+      (
+        await query<{ id: string }>(
+          `insert into instrument(user_id,symbol,name,type,currency,market,price_divisor) values($1,$2,$2,$3,'USD','X',$4) returning id`,
+          [user.id, sym, type, div],
+        )
+      )[0].id;
+    const stock = await mk("E2ESTK", "stock");
+    const bond = await mk("E2EBD", "bond", 100);
+    const buy = (i: string, date: string, qty: number, px: number, div = 1) =>
+      query(
+        `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,$4,'buy',$5,$6,0,$7,'USD')`,
+        [user.id, user.accountId, i, date, qty, px, -(qty * px) / div],
+      );
+    await buy(stock, "2026-03-10", 10, 100);
+    await buy(bond, "2026-05-10", 1000, 90, 100);
+    await query(
+      `insert into price(instrument_id,date,close,currency,source) values($1,'2026-12-17',130,'USD','e2e-tmp'),($2,'2026-12-17',95,'USD','e2e-tmp')`,
+      [stock, bond],
+    );
+    // Always upcoming, whatever day the suite runs.
+    const due = new Date(Date.now() + 400 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    await query(
+      `insert into bond_cashflow(instrument_id,date,interest_per_100,amortization_per_100) values($1,$2,2.5,100)`,
+      [bond, due],
+    );
+    await page.goto("/en/investments/performance");
+    await expect(
+      page.getByRole("heading", {
+        name: /portfolio and the S&P 500 over time/,
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("img", { name: /Net invested/ })).toBeVisible();
+    // The chart can be narrowed to either side of variable vs fixed income.
+    await page.getByRole("button", { name: "Fixed income" }).click();
+    await expect(
+      page.getByRole("img", { name: /over time, Fixed income:/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Variable income" }).click();
+    await expect(
+      page.getByRole("img", { name: /over time, Variable income:/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "All", exact: true }).click();
+    // Variable and fixed income, and the bond held to maturity.
+    for (const row of [
+      "Variable income",
+      "Fixed income",
+      "Fixed income to maturity",
+    ])
+      await expect(
+        page.getByRole("cell", { name: row, exact: true }),
+      ).toBeVisible();
+  } finally {
+    await user.cleanup();
+  }
+});

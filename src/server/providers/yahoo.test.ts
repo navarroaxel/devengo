@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseYahooChart, parseYahooMeta } from "./yahoo";
+import { parseYahooAdjusted, parseYahooChart, parseYahooMeta } from "./yahoo";
 
 const chart = (
   timestamp: number[] | undefined,
@@ -100,5 +100,51 @@ describe("parseYahooMeta", () => {
     expect(parseYahooMeta("X", { chart: { result: null } })).toBeNull();
     expect(parseYahooMeta("X", { chart: { result: [] } })).toBeNull();
     expect(parseYahooMeta("X", meta({ regularMarketPrice: 0 }))).toBeNull();
+  });
+});
+
+describe("parseYahooAdjusted", () => {
+  const json = (indicators: unknown) => ({
+    chart: {
+      result: [
+        {
+          meta: { gmtoffset: -18000 },
+          // 2024-01-02 and 2024-01-03, 14:30 UTC.
+          timestamp: [1704205800, 1704292200],
+          indicators,
+        },
+      ],
+    },
+  });
+
+  it("prefers the dividend-adjusted close", () => {
+    expect(
+      parseYahooAdjusted(
+        json({
+          quote: [{ close: [472.65, 468.79] }],
+          adjclose: [{ adjclose: [460.1, 456.3] }],
+        }),
+      ),
+    ).toEqual([
+      { date: "2024-01-02", close: "460.1" },
+      { date: "2024-01-03", close: "456.3" },
+    ]);
+  });
+
+  it("has no series without adjusted closes: a plain close omits dividends", () => {
+    expect(
+      parseYahooAdjusted(json({ quote: [{ close: [472.65, 468.79] }] })),
+    ).toEqual([]);
+  });
+
+  it("skips a session with no adjusted close instead of mixing in the plain one", () => {
+    expect(
+      parseYahooAdjusted(
+        json({
+          quote: [{ close: [100, 100] }],
+          adjclose: [{ adjclose: [90, null] }],
+        }),
+      ),
+    ).toEqual([{ date: "2024-01-02", close: "90" }]);
   });
 });
