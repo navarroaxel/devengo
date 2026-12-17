@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { daysBetween } from "./bills/recurrence";
 import { addMonths } from "./dates";
 
 /** A charge whose description ends in "(n/m)": instalment n of m. */
@@ -52,6 +53,7 @@ interface Sequence extends Parsed {
   month: string;
 }
 
+const MAX_CYCLE_DAYS = 45;
 const monthOf = (date: string) => date.slice(0, 7);
 
 /**
@@ -124,8 +126,13 @@ export function installmentPlans(
   const statementMonth = (accountId: string, ch: Parsed) => {
     if (ch.n > 1) return monthOf(ch.date);
     const known = closings.get(accountId) ?? [];
+    // Only an adjacent cycle counts: a closing months away belongs to some
+    // other purchase and would move this one past the end of its plan.
     const next = known.find((d) => d >= ch.date);
-    if (next) return monthOf(next);
+    if (next)
+      return daysBetween(ch.date, next) <= MAX_CYCLE_DAYS
+        ? monthOf(next)
+        : monthOf(ch.date);
     // Past every closing seen: it is on the next one, a month after the last.
     const last = known[known.length - 1];
     if (!last) return monthOf(ch.date);

@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gte, like, lt, sql } from "drizzle-orm";
 import { addMonths } from "@/lib/dates";
 import { installmentPlans } from "@/lib/installments";
 import { getDb } from "@/server/db";
@@ -40,8 +40,9 @@ export async function pendingInstallments(userId: string, today: string) {
           sql`${transaction.description} ~ '\\(\\d{1,2}/\\d{1,2}\\)$'`,
         ),
       ),
-    // Newest imported expense per card, instalment or not: a statement that
-    // only had ordinary purchases still proves the card was imported that far.
+    // Newest statement-imported expense per card, instalment or not: a
+    // statement with only ordinary purchases still proves the card was
+    // imported that far. Manual entries and transfers prove nothing.
     db
       .select({
         accountId: transaction.accountId,
@@ -52,6 +53,7 @@ export async function pendingInstallments(userId: string, today: string) {
         and(
           eq(transaction.userId, userId),
           lt(transaction.amount, "0"),
+          like(transaction.externalRef, "card:%"),
           sql`${transaction.date} <= ${today}`,
         ),
       )

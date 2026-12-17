@@ -184,6 +184,16 @@ describe("installmentPlans", () => {
     );
   });
 
+  it("ignores a closing that is months away from the purchase", () => {
+    // The only closing known is in June: it says nothing about a January
+    // purchase, which has long since finished.
+    const plans = installmentPlans(
+      [c("2024-06-26", "OTHER (2/3)"), c("2024-01-10", "SHOP (1/3)")],
+      "2024-07",
+    );
+    expect(plans.find((p) => p.description === "SHOP")).toBeUndefined();
+  });
+
   it("tells apart two cards that share a name", () => {
     const plans = installmentPlans(
       [
