@@ -63,3 +63,16 @@ export function benchmarkValue(
   if (!last) return null;
   return units.mul(last);
 }
+
+/**
+ * Whether a stored series can be served as is: it reaches back far enough
+ * and was fetched today. A day is the limit because the adjusted history is
+ * rescaled whole at every dividend.
+ */
+export function isSeriesFresh(
+  stored: { fromDate: string; fetchedOn: string } | undefined,
+  from: string,
+  today: string,
+): boolean {
+  return !!stored && stored.fromDate <= from && stored.fetchedOn >= today;
+}

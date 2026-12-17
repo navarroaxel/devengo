@@ -14,7 +14,7 @@ import {
 } from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
 import { financeAccount, instrument, investmentTxn } from "@/server/db/schema";
-import { yahooAdjustedHistory } from "@/server/providers/yahoo";
+import { benchmarkCloses } from "./benchmark";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
 import { incomeSide, rentType } from "@/lib/distribution";
@@ -105,12 +105,10 @@ export async function getPerformance(
   return summarizePerformance(inputs);
 }
 
-/** SPY's dividend-adjusted close: the S&P 500 as someone could actually hold it. */
-const BENCHMARK_SYMBOL = "SPY";
 const BENCHMARK_FROM = "2015-01-01";
 
 export interface ReturnLine {
-  /** Account id, or "total". */
+  /** Account id, asset key, "variable", "fixed", "maturity" or "total". */
   key: string;
   name: string;
   /** Money put in minus money taken out, in USD. */
@@ -244,6 +242,12 @@ export async function getPortfolioReturn(
     );
     if (side) sideOf.set(t.instrumentId, side);
   }
+  // Every listing of one asset (SPY and SPY.AR, a bond's ARS and USD
+  // tickers) shares a key, as in the positions table.
+  const keyOf = new Map<string, string>();
+  for (const t of txns)
+    if (t.instrumentId && t.instSymbol && t.instType)
+      keyOf.set(t.instrumentId, performanceKey(t.instSymbol, t.instType));
   const converted: {
     accountId: string;
     accountName: string;
@@ -307,15 +311,13 @@ export async function getPortfolioReturn(
   // Best-effort: without the benchmark the page still shows the returns.
   let priceOn: ReturnType<typeof closeOnOrBefore> | null = null;
   if (first) {
-    try {
-      // A fixed start, not the first flow's date: that date comes from the
-      // user's own history and has no business leaving for a third party.
-      priceOn = closeOnOrBefore(
-        await yahooAdjustedHistory(BENCHMARK_SYMBOL, BENCHMARK_FROM),
-      );
-    } catch (error) {
-      console.error("benchmark history failed:", (error as Error).message);
-    }
+    // A fixed start, not the first flow's date: that date comes from the
+    // user's own history and has no business leaving for a third party.
+    // Stored and refreshed once a day, so a view rarely waits on Yahoo.
+    const closes = await benchmarkCloses(BENCHMARK_FROM, today).catch(
+      () => null,
+    );
+    if (closes) priceOn = closeOnOrBefore(closes);
   }
 
   const line = (
@@ -368,6 +370,33 @@ export async function getPortfolioReturn(
     [...byAccount.values()].reduce((s, b) => s.plus(b.value), new Decimal(0)),
     incompleteAccounts.size > 0,
   );
+  // One line per asset still held, from everything ever traded in it: units
+  // already sold count, unlike the positions table's invested amount. An
+  // asset with any listing left out has no honest figure, so it gets none.
+  const byAsset = new Map<string, { flows: Flow[]; value: Decimal }>();
+  const badAssets = new Set(
+    [...excluded].map((id) => keyOf.get(id)).filter((k) => k !== undefined),
+  );
+  const asset = (key: string) => {
+    let a = byAsset.get(key);
+    if (!a) byAsset.set(key, (a = { flows: [], value: new Decimal(0) }));
+    return a;
+  };
+  for (const c of converted) {
+    const key = c.instrumentId ? keyOf.get(c.instrumentId) : undefined;
+    if (key && !badAssets.has(key)) asset(key).flows.push(c.flow);
+  }
+  for (const h of holdings) {
+    const key = keyOf.get(h.instrumentId);
+    if (!h.baseValue || !key || badAssets.has(key)) continue;
+    const a = asset(key);
+    a.value = a.value.plus(h.baseValue);
+  }
+  const assets = [...byAsset.entries()]
+    .filter(([, a]) => a.value.gt(0))
+    .map(([key, a]) => line(key, key, a.flows, a.value, false))
+    .filter((l): l is ReturnLine => l !== null);
+
   // Variable and fixed income against the same index: the question the
   // distribution page asks, answered with returns. Crypto and stablecoins
   // belong to neither side, and account-level fees to no instrument.
@@ -502,7 +531,15 @@ export async function getPortfolioReturn(
       }
     : null;
   const series = scopes?.all ? scopes : null;
-  return { total, accounts, sides, maturity, series, excluded: excluded.size };
+  return {
+    total,
+    accounts,
+    sides,
+    assets,
+    maturity,
+    series,
+    excluded: excluded.size,
+  };
 }
 
 /** What the page shows when the portfolio return cannot be worked out. */
@@ -512,6 +549,7 @@ export const EMPTY_PORTFOLIO_RETURN: Awaited<
   total: null,
   accounts: [],
   sides: [],
+  assets: [],
   maturity: null,
   series: null,
   excluded: 0,

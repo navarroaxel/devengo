@@ -891,6 +891,8 @@
     "portfolioTitle": "Cartera completa",
     "portfolioNote": "Rendimiento ponderado por dinero (TIR/XIRR) en dólares (MEP) de todo lo que invertiste, incluidas las posiciones ya vendidas. Cada compra, venta y cobro cuenta desde su propia fecha. La columna S&P 500 es lo que habría rendido la misma plata, en las mismas fechas, en SPY con dividendos reinvertidos. Renta variable y renta fija son el mismo cálculo sobre las acciones, ETF y CEDEAR de un lado y los bonos, letras y similares del otro; cripto y stablecoins no están en ninguno.",
     "positionsTitle": "Posiciones abiertas",
+    "annual": "Anual",
+    "annualNote": "Anual es el rendimiento ponderado por dinero (TIR/XIRR) de todo lo que operaste en ese activo, incluidas las unidades ya vendidas, así que puede tener distinto signo que el rendimiento de lo que todavía tenés.",
     "account": "Cuenta",
     "netInvested": "Invertido neto",
     "annualReturn": "Rendimiento anual",

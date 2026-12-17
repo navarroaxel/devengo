@@ -120,6 +120,15 @@ export default async function PerformancePage({
   const maturity = portfolio.maturity;
   const anyPartialAll = anyPartial || (maturity ? maturity.days < 365 : false);
   const anyIncomplete = lines.some((l) => l.incomplete);
+  const annualOf = new Map(portfolio.assets.map((l) => [l.key, l]));
+  const anyPartialAsset = rows.some((r) => {
+    const l = annualOf.get(r.key);
+    return l ? l.rate !== null && l.days < 365 : false;
+  });
+  const annualCell = (r: PerformanceRow) => {
+    const l = annualOf.get(r.key);
+    return l ? rateCell(l, l.rate) : <td className={cell}>—</td>;
+  };
   const line = (r: PerformanceRow, bold = false) => (
     <tr
       key={r.key}
@@ -145,6 +154,8 @@ export default async function PerformancePage({
       <td className={cell}>{r.income.isZero() ? "—" : money(r.income)}</td>
       <td className={`${cell} ${tone(r.gain)}`}>{money(r.gain)}</td>
       <td className={`${cell} ${r.pct ? tone(r.pct) : ""}`}>{pct(r.pct)}</td>
+      {/* The total's annual return is the "Total" row of the table above. */}
+      {bold ? <td className={cell} /> : annualCell(r)}
     </tr>
   );
 
@@ -268,6 +279,9 @@ export default async function PerformancePage({
                 <th className="px-3 py-2 text-right font-medium">
                   {tp("return")}
                 </th>
+                <th className="px-3 py-2 text-right font-medium">
+                  {tp("annual")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -276,6 +290,12 @@ export default async function PerformancePage({
             </tbody>
           </table>
         </div>
+      )}
+      {rows.length > 0 && portfolio.assets.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {tp("annualNote")}
+          {anyPartialAsset && <> * {tp("partialYear")}</>}
+        </p>
       )}
     </div>
   );

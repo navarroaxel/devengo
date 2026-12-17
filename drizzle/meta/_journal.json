@@ -162,6 +162,13 @@
       "when": 1797274758044,
       "tag": "0022_keen_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797524094176,
+      "tag": "0023_slimy_living_tribunal",
+      "breakpoints": true
     }
   ]
 }

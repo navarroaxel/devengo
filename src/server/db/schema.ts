@@ -490,6 +490,19 @@ export const price = pgTable(
   (t) => [unique().on(t.instrumentId, t.date, t.source)],
 );
 
+// Adjusted closes of a benchmark ticker (SPY), kept whole in one row. Yahoo
+// rescales the entire adjusted history at every dividend, so the series is
+// always replaced as a block, never appended to.
+export const benchmarkSeries = pgTable("benchmark_series", {
+  symbol: text("symbol").primaryKey(),
+  // First date the series was asked to cover.
+  fromDate: date("from_date", { mode: "string" }).notNull(),
+  // Business date of the last successful fetch.
+  fetchedOn: date("fetched_on", { mode: "string" }).notNull(),
+  closes: jsonb("closes").$type<{ date: string; close: string }[]>().notNull(),
+  ...timestamps,
+});
+
 // ---- Net worth (Phase 7) ----
 
 export const netWorthSnapshot = pgTable(

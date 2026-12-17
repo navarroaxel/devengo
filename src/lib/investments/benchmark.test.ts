@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { benchmarkValue, closeOnOrBefore } from "./benchmark";
+import { benchmarkValue, closeOnOrBefore, isSeriesFresh } from "./benchmark";
 
 const series = [
   { date: "2024-01-02", close: "100" },
@@ -101,5 +101,20 @@ describe("benchmarkValue zero-net days", () => {
       "2024-01-05",
     );
     expect(v?.toFixed(0)).toBe("1100");
+  });
+});
+
+describe("isSeriesFresh", () => {
+  const stored = { fromDate: "2015-01-01", fetchedOn: "2026-12-17" };
+
+  it("serves a series fetched today that reaches back far enough", () => {
+    expect(isSeriesFresh(stored, "2015-01-01", "2026-12-17")).toBe(true);
+    expect(isSeriesFresh(stored, "2020-01-01", "2026-12-17")).toBe(true);
+  });
+
+  it("asks again the next day, for an earlier start, or with nothing stored", () => {
+    expect(isSeriesFresh(stored, "2015-01-01", "2026-12-18")).toBe(false);
+    expect(isSeriesFresh(stored, "2010-01-01", "2026-12-17")).toBe(false);
+    expect(isSeriesFresh(undefined, "2015-01-01", "2026-12-17")).toBe(false);
   });
 });

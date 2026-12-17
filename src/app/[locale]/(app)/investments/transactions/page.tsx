@@ -8,6 +8,7 @@ import {
   listInvestmentTxns,
 } from "@/server/services/investments";
 import { listAccounts } from "@/server/services/reference";
+import { InstrumentFilter } from "./instrument-filter";
 import { InvestmentTxnsClient } from "./txns-client";
 import { NativeSelect } from "@/components/ui/native-select";
 
@@ -58,19 +59,20 @@ export default async function InvestmentTxnsPage({
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect
-          size="sm"
-          name="instrumentId"
-          defaultValue={instrumentId ?? ""}
-          aria-label={t("instrument")}
-        >
-          <option value="">{t("allInstruments")}</option>
-          {instruments.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.symbol}
-            </option>
-          ))}
-        </NativeSelect>
+        <InstrumentFilter
+          // The URL is the source of truth: a new filter resets the field.
+          key={instrumentId ?? ""}
+          instruments={instruments.map((i) => ({
+            id: i.id,
+            symbol: i.symbol,
+            name: i.name,
+            currency: i.currency,
+          }))}
+          defaultValue={instrumentId ?? null}
+          label={t("instrument")}
+          placeholder={t("allInstruments")}
+          emptyLabel={t("noInstrumentMatch")}
+        />
         <NativeSelect
           size="sm"
           name="type"
