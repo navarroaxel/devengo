@@ -876,7 +876,26 @@
     "goalMissing": "faltan {amount} para llegar al objetivo de {target}",
     "goalReached": "{amount} por encima del objetivo de {target}",
     "cryptoTitle": "Exposición a cripto",
-    "cryptoShare": "Cripto: {value} sobre cripto más activos tradicionales"
+    "cryptoShare": "Cripto: {value} sobre cripto más activos tradicionales",
+    "rebalanceTitle": "Rebalanceo",
+    "onTarget": "A menos de un punto del objetivo: no hay nada que hacer.",
+    "side": {
+      "variable": "renta variable",
+      "fixed": "renta fija"
+    },
+    "moveTitle": "Moviendo plata",
+    "moveText": "Vendé {amount} de {sell} y con eso comprá {buy}.",
+    "sellFrom": "Vender de {side}",
+    "buyInto": "Comprar en {side}",
+    "others": "Otros",
+    "nothingHeld": "Todavía no tenés nada de este lado: elegí qué comprar.",
+    "proRataNote": "Repartido en proporción a lo que tenés, para mantener la mezcla dentro de cada lado. Es una guía, no una orden: no cuenta comisiones ni impuestos.",
+    "freshTitle": "Solo con plata nueva",
+    "freshText": "Sin vender nada, invertí {amount} de plata nueva en {buy}.",
+    "freshImpossible": "Solo con plata nueva no se llega a este objetivo mientras tengas el otro lado.",
+    "contributionTitle": "¿A dónde va mi próxima inversión?",
+    "contributionLabel": "Monto a invertir ({currency})",
+    "contributionAfter": "Quedarías en {value} en renta variable."
   },
   "Performance": {
     "note": "En dólares (MEP). Invertido es lo que pagaste por lo que todavía tenés, convertido al tipo de cambio de cada compra; el rendimiento suma dividendos, cupones y amortizaciones cobrados.",

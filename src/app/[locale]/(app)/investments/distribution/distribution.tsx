@@ -6,6 +6,7 @@ import Decimal from "decimal.js";
 import { getTranslations } from "next-intl/server";
 import {
   foldSlices,
+  incomeSide,
   rentType,
   cryptoShare,
   variableIncomeGoal,
@@ -13,7 +14,9 @@ import {
 } from "@/lib/distribution";
 import type { NetWorth } from "@/lib/networth";
 import { getHoldings } from "@/server/services/investments";
+import { performanceKey } from "@/lib/investments/performance";
 import { DonutChart, type DonutSlice } from "./distribution-donut";
+import { Rebalance } from "./rebalance";
 
 // Colors follow the entity, never its rank: each key keeps its slot as the data
 // changes. Keys past the eight slots land in the neutral "other" slice.
@@ -154,11 +157,30 @@ export async function Distribution({
       ? new Decimal(1)
       : nw.total.ars.div(usdTotal);
   const rent = new Map<string, Decimal>();
+  // Per side of the goal, one entry per asset (its listings and accounts
+  // together), for the rebalancing suggestions.
+  const sides = {
+    variable: new Map<string, Decimal>(),
+    fixed: new Map<string, Decimal>(),
+  };
   for (const row of groups.flatMap((g) => g.types.flatMap((ty) => ty.rows))) {
     if (!row.baseValue) continue;
     const k = rentType(row.type, row.symbol, row.currency);
-    rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(row.baseValue.mul(scale)));
+    const value = row.baseValue.mul(scale);
+    rent.set(k, (rent.get(k) ?? new Decimal(0)).plus(value));
+    const side = incomeSide(k);
+    if (side) {
+      const key = performanceKey(row.symbol, row.type);
+      sides[side].set(
+        key,
+        (sides[side].get(key) ?? new Decimal(0)).plus(value),
+      );
+    }
   }
+  const sideItems = (side: "variable" | "fixed") =>
+    [...sides[side]].map(([key, value]) => ({ key, value }));
+  const sideTotal = (side: "variable" | "fixed") =>
+    [...sides[side].values()].reduce((s, v) => s.plus(v), new Decimal(0));
   const cash = nw.byType.cash;
   if (cash) rent.set("cash", pickCurrency(cash, cur));
   const byRent = build(
@@ -227,6 +249,19 @@ export async function Distribution({
           </p>
         </section>
       </div>
+      {target !== null && (
+        <Rebalance
+          variable={sideTotal("variable")}
+          fixed={sideTotal("fixed")}
+          holdings={{
+            variable: sideItems("variable"),
+            fixed: sideItems("fixed"),
+          }}
+          target={target}
+          cur={cur}
+          locale={locale}
+        />
+      )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <DonutChart title={t("byType")} slices={byType} {...common} />
         <DonutChart title={t("byRent")} slices={byRent} {...common} />

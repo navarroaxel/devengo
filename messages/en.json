@@ -876,7 +876,26 @@
     "goalMissing": "{amount} left to reach the {target} goal",
     "goalReached": "{amount} above the {target} goal",
     "cryptoTitle": "Crypto exposure",
-    "cryptoShare": "Crypto: {value} of crypto plus traditional assets"
+    "cryptoShare": "Crypto: {value} of crypto plus traditional assets",
+    "rebalanceTitle": "Rebalancing",
+    "onTarget": "Within one point of the goal: nothing to do.",
+    "side": {
+      "variable": "variable income",
+      "fixed": "fixed income"
+    },
+    "moveTitle": "Moving money",
+    "moveText": "Sell {amount} of {sell} and buy {buy} with it.",
+    "sellFrom": "Sell from {side}",
+    "buyInto": "Buy into {side}",
+    "others": "Others",
+    "nothingHeld": "Nothing held on this side yet: pick what to buy.",
+    "proRataNote": "Spread in proportion to what you hold, which keeps the mix inside each side as it is. A guide, not an order: fees and taxes are not counted.",
+    "freshTitle": "Only with new money",
+    "freshText": "Without selling anything, invest {amount} of new money in {buy}.",
+    "freshImpossible": "New money alone cannot reach this goal while you hold the other side.",
+    "contributionTitle": "Where should my next investment go?",
+    "contributionLabel": "Amount to invest ({currency})",
+    "contributionAfter": "You would end at {value} in variable income."
   },
   "Performance": {
     "note": "In US dollars (MEP). Invested is what you paid for what you still hold, converted at each purchase date's rate; return adds dividends, coupons and amortizations received.",
