@@ -121,6 +121,17 @@ export default async function SummaryPage({
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-medium">{t("savingsTitle")}</h2>
         <p className="text-sm text-muted-foreground">{t("savingsNote")}</p>
+        {flows.some((f) => f.unconverted > 0) && (
+          <p className="text-sm text-amber-700 dark:text-amber-400">
+            {t("savingsUnconverted", {
+              count: flows.reduce((n, f) => n + f.unconverted, 0),
+              months: flows
+                .filter((f) => f.unconverted > 0)
+                .map((f) => f.month)
+                .join(", "),
+            })}
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

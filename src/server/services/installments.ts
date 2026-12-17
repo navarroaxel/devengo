@@ -4,8 +4,9 @@ import { installmentPlans } from "@/lib/installments";
 import { getDb } from "@/server/db";
 import { financeAccount, transaction } from "@/server/db/schema";
 
-// No plan runs longer than this, so older charges cannot have anything pending.
-const LOOKBACK_MONTHS = 36;
+// The importer accepts plans of up to 99 instalments, so go back that far:
+// an older purchase can still have charges to come.
+const LOOKBACK_MONTHS = 99;
 
 /**
  * Purchases in instalments with charges still to come, read from the
@@ -15,30 +16,53 @@ const LOOKBACK_MONTHS = 36;
  */
 export async function pendingInstallments(userId: string, today: string) {
   const currentMonth = today.slice(0, 7);
-  const rows = await getDb()
-    .select({
-      date: transaction.date,
-      description: transaction.description,
-      amount: transaction.amount,
-      currency: transaction.currency,
-      account: financeAccount.name,
-    })
-    .from(transaction)
-    .innerJoin(financeAccount, eq(financeAccount.id, transaction.accountId))
-    .where(
-      and(
-        eq(transaction.userId, userId),
-        gte(
-          transaction.date,
-          `${addMonths(currentMonth, -LOOKBACK_MONTHS)}-01`,
+  const db = getDb();
+  const [rows, activity] = await Promise.all([
+    db
+      .select({
+        date: transaction.date,
+        description: transaction.description,
+        amount: transaction.amount,
+        currency: transaction.currency,
+        accountId: transaction.accountId,
+        account: financeAccount.name,
+      })
+      .from(transaction)
+      .innerJoin(financeAccount, eq(financeAccount.id, transaction.accountId))
+      .where(
+        and(
+          eq(transaction.userId, userId),
+          gte(
+            transaction.date,
+            `${addMonths(currentMonth, -LOOKBACK_MONTHS)}-01`,
+          ),
+          lt(transaction.amount, "0"),
+          sql`${transaction.description} ~ '\\(\\d{1,2}/\\d{1,2}\\)$'`,
         ),
-        lt(transaction.amount, "0"),
-        sql`${transaction.description} ~ '\\(\\d{1,2}/\\d{1,2}\\)$'`,
       ),
-    );
+    // Newest imported expense per card, instalment or not: a statement that
+    // only had ordinary purchases still proves the card was imported that far.
+    db
+      .select({
+        accountId: transaction.accountId,
+        last: sql<string>`max(${transaction.date})`,
+      })
+      .from(transaction)
+      .where(
+        and(
+          eq(transaction.userId, userId),
+          lt(transaction.amount, "0"),
+          sql`${transaction.date} <= ${today}`,
+        ),
+      )
+      .groupBy(transaction.accountId),
+  ]);
   const lastCharge = rows.reduce<string | null>(
     (m, r) => (m === null || r.date > m ? r.date : m),
     null,
   );
-  return { plans: installmentPlans(rows, currentMonth), lastCharge };
+  const coverage = new Map(
+    activity.map((a) => [a.accountId, a.last.slice(0, 7)]),
+  );
+  return { plans: installmentPlans(rows, currentMonth, coverage), lastCharge };
 }

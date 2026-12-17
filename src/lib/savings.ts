@@ -21,6 +21,8 @@ export function savingsRate(income: Decimal, expense: Decimal): Decimal | null {
 export interface SavingsSummary {
   /** Savings rate over the complete months, weighted by income. */
   rate: Decimal | null;
+  /** How many months the rate covers: from the first movement to the last complete month. */
+  rateMonths: number;
   /** Average monthly expense of the latest complete months with activity. */
   avgExpense: Decimal | null;
   /** How many months `avgExpense` averages. */
@@ -51,6 +53,7 @@ export function savingsSummary(
       sum(active, (m) => m.income),
       sum(active, (m) => m.expense),
     ),
+    rateMonths: active.length,
     avgExpense: recent.length
       ? sum(recent, (m) => m.expense).div(recent.length)
       : null,

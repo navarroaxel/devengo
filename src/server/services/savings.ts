@@ -9,6 +9,8 @@ export interface MonthFlows {
   month: string;
   ars: MonthFlow;
   usd: MonthFlow;
+  /** Transactions left out for lack of a rate or an unsupported currency. */
+  unconverted: number;
 }
 
 /**
@@ -39,6 +41,7 @@ export async function monthlyFlows(
         month,
         ars: { month, income: s.ars.income, expense: s.ars.expense },
         usd: { month, income: s.usd.income, expense: s.usd.expense },
+        unconverted: s.unconverted,
       };
     }),
   );

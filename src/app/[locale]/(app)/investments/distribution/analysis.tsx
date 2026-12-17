@@ -72,9 +72,8 @@ export async function Analysis({
     flows.map((f) => f.usd),
     month,
   );
-  const completeMonths = flows.filter(
-    (f) => f.month < month && (f.usd.income.gt(0) || f.usd.expense.gt(0)),
-  ).length;
+  // Skipped transactions make income or expenses look smaller than they were.
+  const unconverted = flows.reduce((n, f) => n + f.unconverted, 0);
   const avgExpense =
     cur === "USD"
       ? savings.avgExpense
@@ -127,7 +126,7 @@ export async function Analysis({
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
-              {t("savingsRate", { count: completeMonths })}
+              {t("savingsRate", { count: savings.rateMonths })}
             </p>
             <p className="text-3xl font-semibold tabular-nums">
               {savings.rate ? pct(savings.rate) : "—"}
@@ -138,6 +137,11 @@ export async function Analysis({
             <p className="text-xl font-semibold tabular-nums">
               {avgExpense ? money(avgExpense.toFixed()) : "—"}
             </p>
+            {unconverted > 0 && (
+              <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+                {t("savingsUnconverted", { count: unconverted })}
+              </p>
+            )}
             <p className="mt-3 text-sm text-muted-foreground">{t("runway")}</p>
             <ul className="flex flex-col gap-1 text-sm">
               <li className="flex justify-between gap-3">

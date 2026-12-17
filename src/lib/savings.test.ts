@@ -49,6 +49,23 @@ describe("savingsRate", () => {
 });
 
 describe("savingsSummary", () => {
+  it("counts the idle months after the first movement in the rate", () => {
+    const m = (month: string, income: string, expense: string) => ({
+      month,
+      income: new Decimal(income),
+      expense: new Decimal(expense),
+    });
+    const r = savingsSummary(
+      [
+        m("2024-01", "1000", "600"),
+        m("2024-02", "0", "0"),
+        m("2024-03", "0", "0"),
+      ],
+      "2024-04",
+    );
+    expect(r.rateMonths).toBe(3);
+  });
+
   it("leaves the current month out and weights the rate by income", () => {
     const s = savingsSummary(
       [m("2024-01", 1000, 500), m("2024-02", 3000, 2500), m("2024-03", 0, 900)],
@@ -89,6 +106,7 @@ describe("savingsSummary", () => {
       rate: null,
       avgExpense: null,
       avgMonths: 0,
+      rateMonths: 0,
     });
   });
 });
