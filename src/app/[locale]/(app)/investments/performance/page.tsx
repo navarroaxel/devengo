@@ -51,10 +51,15 @@ export default async function PerformancePage({
       ? "text-green-600 dark:text-green-400"
       : "text-red-600 dark:text-red-400";
   // Under a year both figures are the period's return, so they stay comparable.
-  const shown = (l: ReturnLine, rate: number | null) =>
-    rate === null ? null : shownReturn(rate, l.days);
-  const rateCell = (l: ReturnLine, rate: number | null, tint = true) => {
-    const r = shown(l, rate);
+  const shown = (l: ReturnLine, rate: number | null, days = l.days) =>
+    rate === null ? null : shownReturn(rate, days);
+  const rateCell = (
+    l: ReturnLine,
+    rate: number | null,
+    tint = true,
+    days = l.days,
+  ) => {
+    const r = shown(l, rate, days);
     return (
       <td className={`${cell} ${r && tint ? colour(r.value) : ""}`}>
         {r ? signedPct(r.value) : "—"}
@@ -64,7 +69,7 @@ export default async function PerformancePage({
   };
   const versus = (l: ReturnLine) => {
     const a = shown(l, l.rate);
-    const b = shown(l, l.benchmarkRate);
+    const b = shown(l, l.benchmarkRate, l.benchmarkDays);
     if (!a || !b) return <td className={cell}>—</td>;
     const diff = a.value - b.value;
     return (
@@ -88,13 +93,18 @@ export default async function PerformancePage({
       <td className={cell}>{money(l.value.toFixed(2))}</td>
       <td className={`${cell} ${tone(l.gain)}`}>{money(l.gain.toFixed(2))}</td>
       {rateCell(l, l.rate)}
-      {rateCell(l, l.benchmarkRate, false)}
+      {rateCell(l, l.benchmarkRate, false, l.benchmarkDays)}
       {versus(l)}
     </tr>
   );
-  const anyPartial = [portfolio.total, ...portfolio.accounts].some(
-    (l) => l && l.days < 365,
+  const lines = [portfolio.total, ...portfolio.accounts].filter(
+    (l): l is ReturnLine => l !== null,
   );
+  const anyPartial = lines.some(
+    (l) => l.days < 365 || (l.benchmarkRate !== null && l.benchmarkDays < 365),
+  );
+  const anyNoBenchmark = lines.some((l) => l.benchmarkRate === null);
+  const anyIncomplete = lines.some((l) => l.incomplete);
   const line = (r: PerformanceRow, bold = false) => (
     <tr
       key={r.key}
@@ -127,47 +137,54 @@ export default async function PerformancePage({
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
       <InvestmentsNav active="performance" />
-      {portfolio.total && (
+      {(portfolio.total || portfolio.excluded > 0) && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-medium">{tp("portfolioTitle")}</h2>
           <p className="text-sm text-muted-foreground">{tp("portfolioNote")}</p>
-          <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full text-sm">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">
-                    {tp("account")}
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    {tp("netInvested")}
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    {tp("value")}
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    {tp("gain")}
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    {tp("annualReturn")}
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    {tp("benchmark")}
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    {tp("versus")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {portfolio.accounts.length > 1 &&
-                  portfolio.accounts.map((l) => returnLine(l))}
-                {returnLine(portfolio.total, true)}
-              </tbody>
-            </table>
-          </div>
-          {(anyPartial || portfolio.excluded > 0) && (
+          {portfolio.total && (
+            <div className="overflow-x-auto rounded-xl border">
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-medium">
+                      {tp("account")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">
+                      {tp("netInvested")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">
+                      {tp("value")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">
+                      {tp("gain")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">
+                      {tp("annualReturn")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">
+                      {tp("benchmark")}
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">
+                      {tp("versus")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {portfolio.accounts.length > 1 &&
+                    portfolio.accounts.map((l) => returnLine(l))}
+                  {returnLine(portfolio.total, true)}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {(anyPartial ||
+            anyNoBenchmark ||
+            anyIncomplete ||
+            portfolio.excluded > 0) && (
             <p className="text-xs text-muted-foreground">
               {anyPartial && <>* {tp("partialYear")} </>}
+              {anyNoBenchmark && <>{tp("noBenchmark")} </>}
+              {anyIncomplete && <>{tp("incompleteFlows")} </>}
               {portfolio.excluded > 0 &&
                 tp("excluded", { count: portfolio.excluded })}
             </p>

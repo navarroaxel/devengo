@@ -52,3 +52,39 @@ describe("benchmarkValue", () => {
     ).toBeNull();
   });
 });
+
+describe("benchmarkValue order", () => {
+  const price = () => new Decimal(100);
+  const f = (date: string, n: string) => ({ date, amount: new Decimal(n) });
+  it("rejects a withdrawal the position could not cover, even if a later deposit hides it", () => {
+    expect(
+      benchmarkValue(
+        [
+          f("2024-01-01", "-1000"),
+          f("2024-02-01", "2000"),
+          f("2024-03-01", "-2000"),
+        ],
+        price,
+        "2024-04-01",
+      ),
+    ).toBeNull();
+  });
+
+  it("does not depend on the order flows arrive in", () => {
+    const v = benchmarkValue(
+      [f("2024-02-01", "500"), f("2024-01-01", "-1000")],
+      price,
+      "2024-04-01",
+    );
+    expect(v?.toFixed(0)).toBe("500");
+  });
+
+  it("allows a same-day deposit and withdrawal", () => {
+    const v = benchmarkValue(
+      [f("2024-01-01", "500"), f("2024-01-01", "-500")],
+      price,
+      "2024-04-01",
+    );
+    expect(v?.toFixed(0)).toBe("0");
+  });
+});

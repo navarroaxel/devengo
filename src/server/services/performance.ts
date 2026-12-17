@@ -108,9 +108,13 @@ export interface ReturnLine {
   value: Decimal;
   /** Value minus net invested. */
   gain: Decimal;
-  /** Date of the first flow, and days from it until today. */
+  /** Date of the first flow, and days from it to the last (today while still invested). */
   since: string;
   days: number;
+  /** Days the benchmark was invested: until today even if the portfolio closed. */
+  benchmarkDays: number;
+  /** A flow could not be converted, so the return would leave it out. */
+  incomplete: boolean;
   /** Money-weighted annual return; null when it cannot be solved. */
   rate: number | null;
   /** The same flows invested in the benchmark; null without price history. */
@@ -132,7 +136,7 @@ export async function getPortfolioReturn(
   stablecoinPeg?: boolean,
 ) {
   const [{ groups }, txns, lookup] = await Promise.all([
-    getHoldings(userId, today, "USD_MEP", { stablecoinPeg }),
+    getHoldings(userId, today, "USD_MEP", { stablecoinPeg, asOf: today }),
     getDb()
       .select({
         accountId: investmentTxn.accountId,
@@ -165,6 +169,8 @@ export async function getPortfolioReturn(
   // An instrument with a flow that has no rate, or a holding with no price,
   // is left out whole: half of its history would give a made-up return.
   const excluded = new Set<string>();
+  // Accounts with a flow that belongs to no instrument (a fee) and has no rate.
+  const incompleteAccounts = new Set<string>();
   for (const h of holdings) if (!h.baseValue) excluded.add(h.instrumentId);
   const converted: {
     accountId: string;
@@ -183,6 +189,7 @@ export async function getPortfolioReturn(
     ).catch(() => null);
     if (!usd) {
       if (t.instrumentId) excluded.add(t.instrumentId);
+      else incompleteAccounts.add(t.accountId);
       continue;
     }
     converted.push({
@@ -234,9 +241,13 @@ export async function getPortfolioReturn(
     name: string,
     flows: Flow[],
     value: Decimal,
+    incomplete: boolean,
   ): ReturnLine | null => {
     if (flows.length === 0) return null;
     const since = flows.reduce((m, f) => (f.date < m ? f.date : m), today);
+    // A closed portfolio earned its return up to the last flow, not up to today.
+    const lastFlow = flows.reduce((m, f) => (f.date > m ? f.date : m), since);
+    const days = daysBetweenDates(since, value.isZero() ? lastFlow : today);
     const net = flows.reduce((s, f) => s.minus(f.amount), new Decimal(0));
     const end = (v: Decimal): Flow[] => [...flows, { date: today, amount: v }];
     const bench = priceOn ? benchmarkValue(flows, priceOn, today) : null;
@@ -247,14 +258,18 @@ export async function getPortfolioReturn(
       value,
       gain: value.minus(net),
       since,
-      days: daysBetweenDates(since, today),
-      rate: xirr(end(value)),
-      benchmarkRate: bench ? xirr(end(bench)) : null,
+      days,
+      benchmarkDays: daysBetweenDates(since, today),
+      incomplete,
+      rate: incomplete ? null : xirr(end(value)),
+      benchmarkRate: bench && !incomplete ? xirr(end(bench)) : null,
     };
   };
 
   const accounts = [...byAccount.entries()]
-    .map(([id, b]) => line(id, b.name, b.flows, b.value))
+    .map(([id, b]) =>
+      line(id, b.name, b.flows, b.value, incompleteAccounts.has(id)),
+    )
     .filter((l): l is ReturnLine => l !== null)
     .sort((a, b) => b.value.comparedTo(a.value));
   const total = line(
@@ -262,6 +277,7 @@ export async function getPortfolioReturn(
     "",
     allFlows,
     [...byAccount.values()].reduce((s, b) => s.plus(b.value), new Decimal(0)),
+    incompleteAccounts.size > 0,
   );
   return { total, accounts, excluded: excluded.size };
 }

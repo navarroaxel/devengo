@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { upcomingPayments, type Payment } from "@/lib/investments/cashflows";
 import { openLots, type Lot } from "@/lib/investments/lots";
 import { adjustForSplits, readSplits } from "@/lib/investments/splits";
@@ -239,6 +239,8 @@ export interface HoldingsOptions {
   types?: InstrumentType[];
   /** Value USD stablecoins at exactly 1 USD. Defaults to true. */
   stablecoinPeg?: boolean;
+  /** Ignore transactions dated after this day (a scheduled buy is not held yet). */
+  asOf?: string;
 }
 
 export async function getHoldings(
@@ -273,6 +275,7 @@ export async function getHoldings(
       and(
         eq(investmentTxn.userId, userId),
         opts.types ? inArray(instrument.type, opts.types) : undefined,
+        opts.asOf ? lte(investmentTxn.date, opts.asOf) : undefined,
       ),
     );
 

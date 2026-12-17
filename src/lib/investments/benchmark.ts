@@ -38,13 +38,22 @@ export function benchmarkValue(
   priceOn: (date: string) => Decimal | null,
   today: string,
 ): Decimal | null {
+  // Net each day, then replay in order: a withdrawal the index position could
+  // not have covered at that moment must not be hidden by a later deposit.
+  const perDay = new Map<string, Decimal>();
+  for (const f of flows)
+    perDay.set(f.date, (perDay.get(f.date) ?? new Decimal(0)).plus(f.amount));
   let units = new Decimal(0);
-  for (const f of flows) {
-    const p = priceOn(f.date);
+  for (const [date, amount] of [...perDay].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const p = priceOn(date);
     if (!p || p.lte(0)) return null;
-    units = units.minus(f.amount.div(p));
+    units = units.minus(amount.div(p));
+    // Rounding dust from the division is not a shortfall.
+    if (units.lt(-1e-9)) return null;
   }
   const last = priceOn(today);
-  if (!last || units.lt(0)) return null;
+  if (!last) return null;
   return units.mul(last);
 }

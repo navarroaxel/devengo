@@ -65,3 +65,24 @@ describe("shownReturn", () => {
     expect(r.value).toBeCloseTo(0.1, 6);
   });
 });
+
+describe("xirr over a few days", () => {
+  const d = (n: string) => new Decimal(n);
+  it("solves a 5% gain in a day, far above 1000x a year", () => {
+    const r = xirr([
+      { date: "2024-01-01", amount: d("-1000") },
+      { date: "2024-01-02", amount: d("1050") },
+    ])!;
+    expect(r).not.toBeNull();
+    expect(shownReturn(r, 1).value).toBeCloseTo(0.05, 4);
+  });
+
+  it("solves a 5% loss in a day", () => {
+    const r = xirr([
+      { date: "2024-01-01", amount: d("-1000") },
+      { date: "2024-01-02", amount: d("950") },
+    ])!;
+    expect(r).not.toBeNull();
+    expect(shownReturn(r, 1).value).toBeCloseTo(-0.05, 4);
+  });
+});

@@ -32,17 +32,26 @@ export function xirr(flows: Flow[]): number | null {
   if (!points.some((p) => p.amount < 0) || !points.some((p) => p.amount > 0))
     return null;
 
-  const npv = (rate: number) =>
-    points.reduce((s, p) => s + p.amount / (1 + rate) ** p.years, 0);
-  // Bisection: slower than Newton but it cannot diverge. The bounds cover a
-  // loss of nearly everything and a gain of 1000x a year.
-  let lo = -0.9999;
-  let hi = 1000;
+  // Solved for x = ln(1 + rate): it reaches both a gain of thousands of
+  // percent a year (5% in a day) and a loss of nearly everything with the
+  // same precision, which the rate itself loses next to -100%.
+  const npv = (x: number) =>
+    points.reduce((s, p) => s + p.amount * Math.exp(-x * p.years), 0);
+  // Bisection: slower than Newton but it cannot diverge. The bracket widens
+  // until the sign changes.
+  let lo = Math.log(1e-4);
+  let hi = Math.log(1001);
   let fLo = npv(lo);
-  const fHi = npv(hi);
+  let fHi = npv(hi);
+  while (fLo * fHi > 0 && lo > -700) {
+    lo -= 5;
+    hi += 5;
+    fLo = npv(lo);
+    fHi = npv(hi);
+  }
   if (!Number.isFinite(fLo) || !Number.isFinite(fHi) || fLo * fHi > 0)
     return null;
-  for (let i = 0; i < 200 && hi - lo > 1e-9; i++) {
+  for (let i = 0; i < 200 && hi - lo > 1e-12; i++) {
     const mid = (lo + hi) / 2;
     const fMid = npv(mid);
     if (fLo * fMid <= 0) hi = mid;
@@ -51,7 +60,7 @@ export function xirr(flows: Flow[]): number | null {
       fLo = fMid;
     }
   }
-  return (lo + hi) / 2;
+  return Math.exp((lo + hi) / 2) - 1;
 }
 
 /**

@@ -898,6 +898,8 @@
     "versus": "Diferencia",
     "points": "{n} pts",
     "partialYear": "Menos de un año de historia: rendimiento del período, sin anualizar.",
+    "noBenchmark": "Un guion en las columnas del S&P 500 significa que no hay historial de precios, o que se retiró más de lo que el mismo dinero habría tenido invertido en él.",
+    "incompleteFlows": "Un guion en el retorno significa que una comisión de la cuenta no se pudo convertir (sin cotización MEP ese día), y la cifra quedaría incompleta.",
     "excluded": "{count, plural, one {Se excluye # instrumento} other {Se excluyen # instrumentos}} por falta de precio o de tipo de cambio."
   },
   "Installments": {

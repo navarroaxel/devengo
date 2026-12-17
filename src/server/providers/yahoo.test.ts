@@ -131,9 +131,20 @@ describe("parseYahooAdjusted", () => {
     ]);
   });
 
-  it("falls back to the plain close and skips empty sessions", () => {
+  it("has no series without adjusted closes: a plain close omits dividends", () => {
     expect(
-      parseYahooAdjusted(json({ quote: [{ close: [472.65, null] }] })),
-    ).toEqual([{ date: "2024-01-02", close: "472.65" }]);
+      parseYahooAdjusted(json({ quote: [{ close: [472.65, 468.79] }] })),
+    ).toEqual([]);
+  });
+
+  it("skips a session with no adjusted close instead of mixing in the plain one", () => {
+    expect(
+      parseYahooAdjusted(
+        json({
+          quote: [{ close: [100, 100] }],
+          adjclose: [{ adjclose: [90, null] }],
+        }),
+      ),
+    ).toEqual([{ date: "2024-01-02", close: "90" }]);
   });
 });

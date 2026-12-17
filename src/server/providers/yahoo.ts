@@ -119,8 +119,9 @@ const adjustedSchema = z.object({
 
 /**
  * Pure: Yahoo chart JSON -> closes adjusted for dividends and splits, so the
- * series behaves like a total-return index. Falls back to the plain close
- * where Yahoo sends no adjusted one.
+ * series behaves like a total-return index. Never mixes bases: without an
+ * adjusted series there is nothing to return (a plain close would leave the
+ * dividends out), and a session with no adjusted close is skipped.
  */
 export function parseYahooAdjusted(
   json: unknown,
@@ -128,11 +129,11 @@ export function parseYahooAdjusted(
   const res = adjustedSchema.parse(json).chart.result?.[0];
   if (!res?.timestamp) return [];
   const offset = res.meta.gmtoffset ?? 0;
-  const plain = res.indicators.quote[0]?.close ?? [];
-  const adjusted = res.indicators.adjclose?.[0]?.adjclose ?? [];
+  const adjusted = res.indicators.adjclose?.[0]?.adjclose;
+  if (!adjusted) return [];
   const out = new Map<string, { date: string; close: string }>();
   res.timestamp.forEach((ts, i) => {
-    const c = adjusted[i] ?? plain[i];
+    const c = adjusted[i];
     if (c == null || c <= 0) return;
     const date = new Date((ts + offset) * 1000).toISOString().slice(0, 10);
     out.set(date, { date, close: String(c) });
