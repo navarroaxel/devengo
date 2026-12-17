@@ -7,6 +7,8 @@ import { netWorthAt } from "@/lib/networth";
 import { requireSession } from "@/server/auth";
 import { getVariableIncomeTarget } from "@/server/services/portfolio-goal";
 import { loadNwData } from "@/server/services/networth";
+import { Suspense } from "react";
+import { Analysis } from "./analysis";
 import { Distribution } from "./distribution";
 
 export default async function DistributionPage({
@@ -55,6 +57,21 @@ export default async function DistributionPage({
         typeLabel={typeLabel}
         target={target}
       />
+      {/* 13 months of flows: let the rest of the page show first. */}
+      <Suspense
+        fallback={
+          <div className="h-72 animate-pulse rounded-xl border bg-card" />
+        }
+      >
+        <Analysis
+          userId={session.user.id}
+          today={today}
+          cur={cur}
+          locale={locale}
+          nw={nw}
+          typeLabel={typeLabel}
+        />
+      </Suspense>
     </div>
   );
 }
