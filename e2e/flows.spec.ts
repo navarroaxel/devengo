@@ -733,9 +733,13 @@ test("performance: portfolio against the index over time, with the table rows", 
       `insert into price(instrument_id,date,close,currency,source) values($1,'2026-12-17',130,'USD','e2e-tmp'),($2,'2026-12-17',95,'USD','e2e-tmp')`,
       [stock, bond],
     );
+    // Always upcoming, whatever day the suite runs.
+    const due = new Date(Date.now() + 400 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     await query(
-      `insert into bond_cashflow(instrument_id,date,interest_per_100,amortization_per_100) values($1,'2027-07-09',2.5,100)`,
-      [bond],
+      `insert into bond_cashflow(instrument_id,date,interest_per_100,amortization_per_100) values($1,$2,2.5,100)`,
+      [bond, due],
     );
     await page.goto("/en/investments/performance");
     await expect(

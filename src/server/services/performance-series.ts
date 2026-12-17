@@ -2,7 +2,10 @@ import Decimal from "decimal.js";
 import { and, desc, gte, inArray, sql } from "drizzle-orm";
 import { benchmarkValue } from "@/lib/investments/benchmark";
 import { computePosition, type PositionTxn } from "@/lib/investments/positions";
+import { effectivePrice } from "@/lib/investments/pricing";
 import { chartDates, lastOnOrBefore } from "@/lib/investments/return-series";
+import type { InstrumentType } from "@/lib/investments/types";
+import { addDays } from "@/lib/bills/recurrence";
 import type { Flow } from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
 import { price } from "@/server/db/schema";
@@ -36,7 +39,12 @@ export interface SeriesPoint {
 export async function buildReturnSeries(input: {
   /** Buys, sells and free units per `account|instrument`. */
   history: Map<string, SeriesTxn[]>;
-  meta: Map<string, { divisor: number; currency: string }>;
+  meta: Map<
+    string,
+    { divisor: number; currency: string; type: InstrumentType }
+  >;
+  /** Same peg policy as today's holdings, or the past would show a depeg that is not there. */
+  stablecoinPeg: boolean;
   excluded: ReadonlySet<string>;
   flows: Flow[];
   priceOn: ((date: string) => Decimal | null) | null;
@@ -68,8 +76,13 @@ export async function buildReturnSeries(input: {
         close: price.close,
       })
       .from(price)
+      // A little before the first flow: a quote a few days earlier is still
+      // the last price of the first month's point.
       .where(
-        and(inArray(price.instrumentId, ids), gte(price.date, input.first)),
+        and(
+          inArray(price.instrumentId, ids),
+          gte(price.date, addDays(input.first, -45)),
+        ),
       )
       .orderBy(price.instrumentId, month, desc(price.date));
     for (const r of rows) {
@@ -118,7 +131,14 @@ export async function buildReturnSeries(input: {
       if (held.length === 0) continue;
       const qty = computePosition(held, m.divisor).quantity;
       if (!qty.gt(0)) continue;
-      let close = lastOnOrBefore(monthEnd.get(id) ?? [], date)?.close;
+      const stored = lastOnOrBefore(monthEnd.get(id) ?? [], date);
+      let close = effectivePrice(
+        m.type,
+        m.currency,
+        stored ? { close: stored.close, date: stored.date } : null,
+        input.stablecoinPeg,
+        date,
+      )?.close;
       if (!close) {
         close = lastOnOrBefore(traded.get(id) ?? [], date)?.close;
         if (close) approximate = true;

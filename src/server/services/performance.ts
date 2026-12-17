@@ -18,6 +18,8 @@ import { yahooAdjustedHistory } from "@/server/providers/yahoo";
 import { convert } from "./fx";
 import { loadRateTable } from "./fx-db";
 import { incomeSide, rentType } from "@/lib/distribution";
+import type { InstrumentType } from "@/lib/investments/types";
+import { cclOverMep, fxAdjFor } from "./asset-detail";
 import { getHoldings } from "./investments";
 import { computePosition } from "@/lib/investments/positions";
 import { buildReturnSeries, type SeriesTxn } from "./performance-series";
@@ -152,9 +154,11 @@ export async function getPortfolioReturn(
         date: investmentTxn.date,
         amount: investmentTxn.amount,
         currency: investmentTxn.currency,
+        type: investmentTxn.type,
         instType: instrument.type,
         instSymbol: instrument.symbol,
         instCurrency: instrument.currency,
+        instMeta: instrument.metadata,
       })
       .from(investmentTxn)
       .innerJoin(financeAccount, eq(financeAccount.id, investmentTxn.accountId))
@@ -187,6 +191,7 @@ export async function getPortfolioReturn(
         amount: investmentTxn.amount,
         divisor: instrument.priceDivisor,
         instCurrency: instrument.currency,
+        instType: instrument.type,
       })
       .from(investmentTxn)
       .innerJoin(instrument, eq(instrument.id, investmentTxn.instrumentId))
@@ -210,10 +215,17 @@ export async function getPortfolioReturn(
   // cost behind them; the position is dropped once it reaches zero, so the
   // gain would be overstated with nothing to say so. Left out whole.
   const history = new Map<string, SeriesTxn[]>();
-  const meta = new Map<string, { divisor: number; currency: string }>();
+  const meta = new Map<
+    string,
+    { divisor: number; currency: string; type: InstrumentType }
+  >();
   for (const u of units) {
     if (!u.instrumentId) continue;
-    meta.set(u.instrumentId, { divisor: u.divisor, currency: u.instCurrency });
+    meta.set(u.instrumentId, {
+      divisor: u.divisor,
+      currency: u.instCurrency,
+      type: u.instType,
+    });
     const k = `${u.accountId}|${u.instrumentId}`;
     const row = { ...u, instrumentId: u.instrumentId };
     const list = history.get(k);
@@ -381,10 +393,31 @@ export async function getPortfolioReturn(
   ) {
     const future: Flow[] = [];
     let ok = true;
+    // Bonds that pay in CCL dollars: a payment is worth CCL/MEP more MEP
+    // dollars, the same adjustment the asset page makes.
+    const gap = await cclOverMep(today).catch(() => 1);
+    const metaOf = new Map<string, Record<string, unknown>>();
+    // A coupon or amortization already recorded today is in the past flows;
+    // the schedule still lists it until tomorrow, so it must not count twice.
+    const recordedToday = new Set<string>();
+    for (const t of txns) {
+      if (!t.instrumentId) continue;
+      metaOf.set(t.instrumentId, (t.instMeta ?? {}) as Record<string, unknown>);
+      if (
+        t.date === today &&
+        (t.type === "coupon" || t.type === "amortization")
+      )
+        recordedToday.add(`${t.accountId}|${t.instrumentId}`);
+    }
     for (const h of fixedHeld)
       for (const p of h.payments) {
+        if (
+          p.date === today &&
+          recordedToday.has(`${h.accountId}|${h.instrumentId}`)
+        )
+          continue;
         const usd = await convert(
-          p.total,
+          p.total.mul(fxAdjFor(metaOf.get(h.instrumentId), h.currency, gap)),
           h.currency,
           "USD",
           today,
@@ -435,6 +468,7 @@ export async function getPortfolioReturn(
       today,
       first: from,
       now,
+      stablecoinPeg: stablecoinPeg ?? true,
     });
     return r.points.length < 2 ? null : r;
   };
