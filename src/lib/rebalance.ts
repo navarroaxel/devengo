@@ -72,10 +72,18 @@ export function splitContribution(
 ): { variable: Decimal; fixed: Decimal; after: Decimal } {
   // In cents, like what is shown: two halves that each round up would add
   // more than the amount typed.
-  const budget = amount.toDecimalPlaces(2);
-  const total = variable.plus(fixed).plus(budget);
-  if (budget.lte(0) || total.lte(0))
-    return { variable: ZERO, fixed: ZERO, after: ZERO };
+  // Down, never up: what can be spent is what was typed, not a cent more.
+  const budget = amount.toDecimalPlaces(2, Decimal.ROUND_DOWN);
+  const held = variable.plus(fixed);
+  const total = held.plus(budget);
+  if (total.lte(0)) return { variable: ZERO, fixed: ZERO, after: ZERO };
+  // Less than a cent: nothing to place, and the mix stays where it is.
+  if (budget.lte(0))
+    return {
+      variable: ZERO,
+      fixed: ZERO,
+      after: variable.div(held).mul(100),
+    };
   const wanted = total.mul(target).div(100).minus(variable);
   const toVariable = Decimal.max(
     ZERO,

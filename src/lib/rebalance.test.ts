@@ -159,4 +159,13 @@ describe("rounding to cents", () => {
     );
     expect(r.variable.plus(r.fixed).toFixed(2)).toBe("100.01");
   });
+
+  it("never spends more than typed and keeps the share for less than a cent", () => {
+    const base = { variable: d(100), fixed: d(100), target: 50 };
+    const r = splitContribution(base, d("100.009"));
+    expect(r.variable.plus(r.fixed).toFixed(2)).toBe("100.00");
+    const tiny = splitContribution(base, d("0.001"));
+    expect(tiny.variable.plus(tiny.fixed).isZero()).toBe(true);
+    expect(tiny.after.toFixed(1)).toBe("50.0");
+  });
 });
