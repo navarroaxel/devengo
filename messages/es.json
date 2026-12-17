@@ -891,6 +891,8 @@
     "portfolioTitle": "Cartera completa",
     "portfolioNote": "Rendimiento ponderado por dinero (TIR/XIRR) en dólares (MEP) de todo lo que invertiste, incluidas las posiciones ya vendidas. Cada compra, venta y cobro cuenta desde su propia fecha. La columna S&P 500 es lo que habría rendido la misma plata, en las mismas fechas, en SPY con dividendos reinvertidos. Renta variable y renta fija son el mismo cálculo sobre las acciones, ETF y CEDEAR de un lado y los bonos, letras y similares del otro; cripto y stablecoins no están en ninguno.",
     "positionsTitle": "Posiciones abiertas",
+    "annual": "Anual",
+    "annualNote": "Anual es el rendimiento ponderado por dinero (TIR/XIRR) de todo lo que operaste en ese activo, incluidas las unidades ya vendidas, así que puede tener distinto signo que el rendimiento de lo que todavía tenés.",
     "account": "Cuenta",
     "netInvested": "Invertido neto",
     "annualReturn": "Rendimiento anual",
@@ -912,7 +914,7 @@
     "chartNote": "En dólares (MEP), a fin de cada mes. La distancia entre las dos líneas es lo que ganaste o perdiste frente a haber puesto el mismo dinero, en las mismas fechas, en el índice.",
     "chartApproximate": "Donde un instrumento no tiene historial de precios tan atrás, se valúa al último precio al que lo operaste.",
     "periodReturnSr": "(retorno del período, no anualizado)",
-    "noBenchmark": "Un guion en las columnas del S&P 500 significa que no hay historial de precios, o que se retiró más de lo que el mismo dinero habría tenido invertido en él.",
+    "noBenchmark": "Un guion en las columnas del S&P 500 significa que no hay historial de precios (o el guardado tiene más de 10 días y no se pudo actualizar), o que se retiró más de lo que el mismo dinero habría tenido invertido en él.",
     "incompleteFlows": "Un guion en el retorno significa que una comisión de la cuenta no se pudo convertir (sin cotización MEP ese día), y la cifra quedaría incompleta.",
     "excluded": "{count, plural, one {Se excluye # instrumento} other {Se excluyen # instrumentos}} por falta de precio, de tipo de cambio o de historial de compras (ventas sin compra previa)."
   },

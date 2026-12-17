@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import type { Flow } from "./xirr";
+import { daysBetweenDates, type Flow } from "./xirr";
 
 export interface Close {
   date: string;
@@ -62,4 +62,38 @@ export function benchmarkValue(
   const last = priceOn(today);
   if (!last) return null;
   return units.mul(last);
+}
+
+/**
+ * Whether a stored series can be served as is: it reaches back far enough
+ * and was fetched today. A day is the limit because the adjusted history is
+ * rescaled whole at every dividend.
+ */
+export function isSeriesFresh(
+  stored: { fromDate: string; fetchedOn: string } | undefined,
+  from: string,
+  today: string,
+): boolean {
+  return !!stored && stored.fromDate <= from && stored.fetchedOn >= today;
+}
+
+/**
+ * Whether a downloaded series can replace the stored one. The whole series is
+ * swapped and then recorded as covering `start`, so an answer that is cut
+ * short would erase good history or claim coverage it lacks: it must have a
+ * close on or before `start` (the provider asks for a week of margin for
+ * non-trading days), reach the present, and not be a lot shorter than what is
+ * stored. Normal non-trading days are well inside these margins.
+ */
+export function isCompleteSeries(
+  next: Close[],
+  previous: Close[] | null,
+  today: string,
+  start: string,
+): boolean {
+  if (next.length === 0) return false;
+  const dates = next.map((r) => r.date).sort();
+  if (dates[0] > start) return false;
+  if (daysBetweenDates(dates[dates.length - 1], today) > 10) return false;
+  return !previous || next.length >= previous.length * 0.9;
 }

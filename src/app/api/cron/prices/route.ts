@@ -1,6 +1,7 @@
 import { businessToday } from "@/lib/dates";
 import { getCurrentFx } from "@/server/providers/fx-current";
 import { upsertQuotes } from "@/server/services/fx-db";
+import { refreshBenchmarks } from "@/server/services/benchmark";
 import { refreshPrices } from "@/server/services/investments";
 import { accrueEarn } from "@/server/services/earn";
 import { accrueInvoices } from "@/server/services/invoice-plan";
@@ -44,6 +45,11 @@ export async function GET(req: Request) {
   await step(
     "prices",
     () => refreshPrices(today),
+    (r) => r.failed.length > 0,
+  );
+  await step(
+    "benchmarks",
+    () => refreshBenchmarks(today),
     (r) => r.failed.length > 0,
   );
   // Interest first, so today's snapshot already includes it.

@@ -24,6 +24,8 @@ export function InstrumentCombobox({
   required,
   placeholder,
   emptyLabel,
+  label,
+  inputClassName,
   onCreate,
 }: {
   instruments: InstrumentOption[];
@@ -36,6 +38,9 @@ export function InstrumentCombobox({
   required?: boolean;
   placeholder: string;
   emptyLabel: string;
+  /** Accessible name, for a field with no visible label around it. */
+  label?: string;
+  inputClassName?: string;
   /**
    * With no match, offers to create what was typed. `label` is the button's
    * text; `run` returns whether it worked (the caller selects the new one).
@@ -69,7 +74,8 @@ export function InstrumentCombobox({
       autoHighlight
     >
       <Combobox.Input
-        render={<Input />}
+        render={<Input className={inputClassName} />}
+        aria-label={label}
         ref={inputRef}
         aria-required={required}
         placeholder={placeholder}

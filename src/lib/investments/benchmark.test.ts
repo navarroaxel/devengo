@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { benchmarkValue, closeOnOrBefore } from "./benchmark";
+import {
+  benchmarkValue,
+  closeOnOrBefore,
+  isCompleteSeries,
+  isSeriesFresh,
+} from "./benchmark";
 
 const series = [
   { date: "2024-01-02", close: "100" },
@@ -101,5 +106,94 @@ describe("benchmarkValue zero-net days", () => {
       "2024-01-05",
     );
     expect(v?.toFixed(0)).toBe("1100");
+  });
+});
+
+describe("isSeriesFresh", () => {
+  const stored = { fromDate: "2015-01-01", fetchedOn: "2026-12-17" };
+
+  it("serves a series fetched today that reaches back far enough", () => {
+    expect(isSeriesFresh(stored, "2015-01-01", "2026-12-17")).toBe(true);
+    expect(isSeriesFresh(stored, "2020-01-01", "2026-12-17")).toBe(true);
+  });
+
+  it("asks again the next day, for an earlier start, or with nothing stored", () => {
+    expect(isSeriesFresh(stored, "2015-01-01", "2026-12-18")).toBe(false);
+    expect(isSeriesFresh(stored, "2010-01-01", "2026-12-17")).toBe(false);
+    expect(isSeriesFresh(undefined, "2015-01-01", "2026-12-17")).toBe(false);
+  });
+});
+
+describe("isCompleteSeries", () => {
+  const daily = (from: string, n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const d = new Date(Date.parse(from) + i * 86_400_000);
+      return { date: d.toISOString().slice(0, 10), close: "100" };
+    });
+  const stored = daily("2020-01-01", 300); // through 2020-10-26
+  it("accepts a longer series that reaches back and to the present", () => {
+    expect(
+      isCompleteSeries(
+        daily("2019-12-28", 310),
+        stored,
+        "2020-10-31",
+        "2020-01-01",
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects an empty answer, one cut short, or one that stops early", () => {
+    expect(isCompleteSeries([], stored, "2020-10-31", "2020-01-01")).toBe(
+      false,
+    );
+    // One row from years of timestamps: far fewer than what is stored.
+    expect(
+      isCompleteSeries(
+        daily("2020-10-30", 1),
+        stored,
+        "2020-10-31",
+        "2020-01-01",
+      ),
+    ).toBe(false);
+    // Reaches back but stops a month before today.
+    expect(
+      isCompleteSeries(
+        daily("2019-12-28", 270),
+        stored,
+        "2020-10-31",
+        "2020-01-01",
+      ),
+    ).toBe(false);
+  });
+
+  it("does not take a series that starts after the requested start", () => {
+    // Today's close only, or the same old range when earlier history was asked.
+    expect(
+      isCompleteSeries(
+        daily("2020-10-31", 1),
+        null,
+        "2020-10-31",
+        "2015-01-01",
+      ),
+    ).toBe(false);
+    expect(
+      isCompleteSeries(
+        daily("2020-01-01", 300),
+        null,
+        "2020-10-26",
+        "2015-01-01",
+      ),
+    ).toBe(false);
+  });
+
+  it("accepts the first download when it covers the start and the present", () => {
+    expect(
+      isCompleteSeries(
+        daily("2020-09-24", 37),
+        null,
+        "2020-10-31",
+        "2020-10-01",
+      ),
+    ).toBe(true);
   });
 });
