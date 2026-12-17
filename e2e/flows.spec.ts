@@ -744,6 +744,16 @@ test("performance: portfolio against the index over time, with the table rows", 
       }),
     ).toBeVisible();
     await expect(page.getByRole("img", { name: /Net invested/ })).toBeVisible();
+    // The chart can be narrowed to either side of variable vs fixed income.
+    await page.getByRole("button", { name: "Fixed income" }).click();
+    await expect(
+      page.getByRole("img", { name: /over time, Fixed income:/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Variable income" }).click();
+    await expect(
+      page.getByRole("img", { name: /over time, Variable income:/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "All", exact: true }).click();
     // Variable and fixed income, and the bond held to maturity.
     for (const row of [
       "Variable income",

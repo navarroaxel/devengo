@@ -216,7 +216,18 @@ export default async function PerformancePage({
           <h2 className="text-lg font-medium">{tp("chartTitle")}</h2>
           <div className="rounded-xl border bg-card p-4">
             <ReturnChart
-              points={portfolio.series.points}
+              scopes={{
+                all: portfolio.series.all ?? undefined,
+                variable: portfolio.series.variable ?? undefined,
+                fixed: portfolio.series.fixed ?? undefined,
+              }}
+              scopeLabels={{
+                all: tp("scopeAll"),
+                variable: tp("side.variable"),
+                fixed: tp("side.fixed"),
+              }}
+              note={tp("chartNote")}
+              approximateNote={tp("chartApproximate")}
               labels={{
                 invested: tp("seriesInvested"),
                 value: tp("seriesValue"),
@@ -226,10 +237,6 @@ export default async function PerformancePage({
               locale={locale}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {tp("chartNote")}
-            {portfolio.series.approximate && <> {tp("chartApproximate")}</>}
-          </p>
         </section>
       )}
       {portfolio.total && rows.length > 0 && (

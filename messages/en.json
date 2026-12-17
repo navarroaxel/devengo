@@ -904,6 +904,7 @@
       "maturity": "Fixed income to maturity"
     },
     "maturityNote": "Fixed income to maturity assumes you keep every bond and collect each scheduled payment (value = what is still to be collected, converted at today's rate); the S&P 500 has no end date, so there is nothing to compare it with.",
+    "scopeAll": "All",
     "chartTitle": "Your portfolio and the S&P 500 over time",
     "seriesInvested": "Net invested",
     "seriesValue": "Your portfolio",

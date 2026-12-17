@@ -415,22 +415,59 @@ export async function getPortfolioReturn(
       };
     }
   }
-  // Needs the history and the benchmark: nothing to draw with fewer than two points.
-  let series: Awaited<ReturnType<typeof buildReturnSeries>> | null = null;
-  if (first && total) {
-    series = await buildReturnSeries({
-      history,
+  // The chart for everything, and for each side of variable vs fixed income:
+  // the benchmark gets that side's own flows, so the comparison is like for
+  // like. Nothing to draw with fewer than two points.
+  const seriesFor = async (
+    scopeHistory: typeof history,
+    flows: Flow[],
+    now: { invested: Decimal; value: Decimal },
+  ) => {
+    if (flows.length === 0) return null;
+    const from = flows.reduce((m, f) => (f.date < m ? f.date : m), today);
+    const r = await buildReturnSeries({
+      history: scopeHistory,
       meta,
       excluded,
-      flows: allFlows,
+      flows,
       priceOn,
       lookup,
       today,
-      first,
-      now: { invested: total.netInvested, value: total.value },
+      first: from,
+      now,
     });
-    if (series.points.length < 2) series = null;
-  }
+    return r.points.length < 2 ? null : r;
+  };
+  const sideHistory = (side: "variable" | "fixed") =>
+    new Map(
+      [...history].filter(([, l]) => sideOf.get(l[0].instrumentId) === side),
+    );
+  const sideNow = (side: "variable" | "fixed") => ({
+    invested: bySide[side].flows.reduce(
+      (s, f) => s.minus(f.amount),
+      new Decimal(0),
+    ),
+    value: bySide[side].value,
+  });
+  const scopes = total
+    ? {
+        all: await seriesFor(history, allFlows, {
+          invested: total.netInvested,
+          value: total.value,
+        }),
+        variable: await seriesFor(
+          sideHistory("variable"),
+          bySide.variable.flows,
+          sideNow("variable"),
+        ),
+        fixed: await seriesFor(
+          sideHistory("fixed"),
+          bySide.fixed.flows,
+          sideNow("fixed"),
+        ),
+      }
+    : null;
+  const series = scopes?.all ? scopes : null;
   return { total, accounts, sides, maturity, series, excluded: excluded.size };
 }
 

@@ -904,6 +904,7 @@
       "maturity": "Renta fija a vencimiento"
     },
     "maturityNote": "Renta fija a vencimiento supone que conservás cada bono y cobrás cada pago del cronograma (valor = lo que falta cobrar, convertido a la cotización de hoy); el S&P 500 no tiene fecha de fin, así que no hay con qué compararlo.",
+    "scopeAll": "Todo",
     "chartTitle": "Tu cartera y el S&P 500 en el tiempo",
     "seriesInvested": "Neto invertido",
     "seriesValue": "Tu cartera",
