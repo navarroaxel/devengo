@@ -6,7 +6,7 @@ import {
   type PerformanceInput,
 } from "@/lib/investments/performance";
 import { benchmarkValue, closeOnOrBefore } from "@/lib/investments/benchmark";
-import { daysBetweenDates, xirr, type Flow } from "@/lib/investments/xirr";
+import { daysBetweenDates, xirrLog, type Flow } from "@/lib/investments/xirr";
 import { getDb } from "@/server/db";
 import { financeAccount, investmentTxn } from "@/server/db/schema";
 import { yahooAdjustedHistory } from "@/server/providers/yahoo";
@@ -111,13 +111,11 @@ export interface ReturnLine {
   /** Date of the first flow, and days from it to the last (today while still invested). */
   since: string;
   days: number;
-  /** Days the benchmark was invested: until today even if the portfolio closed. */
-  benchmarkDays: number;
   /** A flow could not be converted, so the return would leave it out. */
   incomplete: boolean;
-  /** Money-weighted annual return; null when it cannot be solved. */
+  /** ln(1 + money-weighted annual return); null when it cannot be solved. */
   rate: number | null;
-  /** The same flows invested in the benchmark; null without price history. */
+  /** Same, for the same flows invested in the benchmark up to the same day; null without price history. */
   benchmarkRate: number | null;
 }
 
@@ -247,10 +245,15 @@ export async function getPortfolioReturn(
     const since = flows.reduce((m, f) => (f.date < m ? f.date : m), today);
     // A closed portfolio earned its return up to the last flow, not up to today.
     const lastFlow = flows.reduce((m, f) => (f.date > m ? f.date : m), since);
-    const days = daysBetweenDates(since, value.isZero() ? lastFlow : today);
+    // The benchmark is valued on the same day, so the two returns share a basis.
+    const endDate = value.isZero() ? lastFlow : today;
+    const days = daysBetweenDates(since, endDate);
     const net = flows.reduce((s, f) => s.minus(f.amount), new Decimal(0));
-    const end = (v: Decimal): Flow[] => [...flows, { date: today, amount: v }];
-    const bench = priceOn ? benchmarkValue(flows, priceOn, today) : null;
+    const end = (v: Decimal): Flow[] => [
+      ...flows,
+      { date: endDate, amount: v },
+    ];
+    const bench = priceOn ? benchmarkValue(flows, priceOn, endDate) : null;
     return {
       key,
       name,
@@ -259,10 +262,9 @@ export async function getPortfolioReturn(
       gain: value.minus(net),
       since,
       days,
-      benchmarkDays: daysBetweenDates(since, today),
       incomplete,
-      rate: incomplete ? null : xirr(end(value)),
-      benchmarkRate: bench && !incomplete ? xirr(end(bench)) : null,
+      rate: incomplete ? null : xirrLog(end(value)),
+      benchmarkRate: bench && !incomplete ? xirrLog(end(bench)) : null,
     };
   };
 

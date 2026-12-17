@@ -5,7 +5,7 @@ import { businessToday } from "@/lib/dates";
 import type { PerformanceRow } from "@/lib/investments/performance";
 import { formatMoney } from "@/lib/money";
 import { requireSession } from "@/server/auth";
-import { shownReturn } from "@/lib/investments/xirr";
+import { shownReturnLog } from "@/lib/investments/xirr";
 import {
   getPerformance,
   getPortfolioReturn,
@@ -52,7 +52,7 @@ export default async function PerformancePage({
       : "text-red-600 dark:text-red-400";
   // Under a year both figures are the period's return, so they stay comparable.
   const shown = (l: ReturnLine, rate: number | null, days = l.days) =>
-    rate === null ? null : shownReturn(rate, days);
+    rate === null ? null : shownReturnLog(rate, days);
   const rateCell = (
     l: ReturnLine,
     rate: number | null,
@@ -69,7 +69,7 @@ export default async function PerformancePage({
   };
   const versus = (l: ReturnLine) => {
     const a = shown(l, l.rate);
-    const b = shown(l, l.benchmarkRate, l.benchmarkDays);
+    const b = shown(l, l.benchmarkRate);
     if (!a || !b) return <td className={cell}>—</td>;
     const diff = a.value - b.value;
     return (
@@ -93,16 +93,14 @@ export default async function PerformancePage({
       <td className={cell}>{money(l.value.toFixed(2))}</td>
       <td className={`${cell} ${tone(l.gain)}`}>{money(l.gain.toFixed(2))}</td>
       {rateCell(l, l.rate)}
-      {rateCell(l, l.benchmarkRate, false, l.benchmarkDays)}
+      {rateCell(l, l.benchmarkRate, false)}
       {versus(l)}
     </tr>
   );
   const lines = [portfolio.total, ...portfolio.accounts].filter(
     (l): l is ReturnLine => l !== null,
   );
-  const anyPartial = lines.some(
-    (l) => l.days < 365 || (l.benchmarkRate !== null && l.benchmarkDays < 365),
-  );
+  const anyPartial = lines.some((l) => l.days < 365);
   const anyNoBenchmark = lines.some((l) => l.benchmarkRate === null);
   const anyIncomplete = lines.some((l) => l.incomplete);
   const line = (r: PerformanceRow, bold = false) => (

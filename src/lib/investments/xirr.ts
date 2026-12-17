@@ -19,8 +19,22 @@ export const daysBetweenDates = (from: string, to: string) =>
  * and the error is far below the one decimal that gets displayed.
  */
 export function xirr(flows: Flow[]): number | null {
-  const list = flows
-    .map((f) => ({ date: f.date, amount: f.amount.toNumber() }))
+  const x = xirrLog(flows);
+  return x === null ? null : Math.expm1(x);
+}
+
+/**
+ * The same return as ln(1 + annual rate). A one-day -10% is an annual rate of
+ * -99.999999999999999%, which a double rounds to exactly -1; the log keeps
+ * what is needed to bring it back to the period it was earned over.
+ */
+export function xirrLog(flows: Flow[]): number | null {
+  // Net each day first: a round trip that nets to zero says nothing.
+  const perDay = new Map<string, number>();
+  for (const f of flows)
+    perDay.set(f.date, (perDay.get(f.date) ?? 0) + f.amount.toNumber());
+  const list = [...perDay]
+    .map(([date, amount]) => ({ date, amount }))
     .filter((f) => f.amount !== 0);
   if (list.length < 2) return null;
   const start = list.reduce((m, f) => (f.date < m ? f.date : m), list[0].date);
@@ -60,7 +74,7 @@ export function xirr(flows: Flow[]): number | null {
       fLo = fMid;
     }
   }
-  return Math.exp((lo + hi) / 2) - 1;
+  return (lo + hi) / 2;
 }
 
 /**
@@ -73,5 +87,14 @@ export function shownReturn(
   days: number,
 ): { value: number; annualized: boolean } {
   if (days >= 365) return { value: rate, annualized: true };
-  return { value: (1 + rate) ** (days / 365) - 1, annualized: false };
+  return shownReturnLog(Math.log1p(rate), days);
+}
+
+/** `shownReturn` from ln(1 + annual rate), without rounding through the rate. */
+export function shownReturnLog(
+  growth: number,
+  days: number,
+): { value: number; annualized: boolean } {
+  if (days >= 365) return { value: Math.expm1(growth), annualized: true };
+  return { value: Math.expm1((growth * days) / 365), annualized: false };
 }
