@@ -106,6 +106,8 @@ export default async function PerformancePage({
   ].filter((l): l is ReturnLine => l !== null);
   const anyPartial = lines.some((l) => l.days < 365);
   const anyNoBenchmark = lines.some((l) => l.benchmarkRate === null);
+  const maturity = portfolio.maturity;
+  const anyPartialAll = anyPartial || (maturity ? maturity.days < 365 : false);
   const anyIncomplete = lines.some((l) => l.incomplete);
   const line = (r: PerformanceRow, bold = false) => (
     <tr
@@ -175,17 +177,21 @@ export default async function PerformancePage({
                   {portfolio.accounts.length > 1 &&
                     portfolio.accounts.map((l) => returnLine(l))}
                   {portfolio.sides.map((l) => returnLine(l, false, true))}
+                  {portfolio.maturity &&
+                    returnLine(portfolio.maturity, false, true)}
                   {returnLine(portfolio.total, true)}
                 </tbody>
               </table>
             </div>
           )}
-          {(anyPartial ||
+          {(anyPartialAll ||
+            maturity ||
             anyNoBenchmark ||
             anyIncomplete ||
             portfolio.excluded > 0) && (
             <p className="text-xs text-muted-foreground">
-              {anyPartial && <>* {tp("partialYear")} </>}
+              {anyPartialAll && <>* {tp("partialYear")} </>}
+              {maturity && <>{tp("maturityNote")} </>}
               {anyNoBenchmark && <>{tp("noBenchmark")} </>}
               {anyIncomplete && <>{tp("incompleteFlows")} </>}
               {portfolio.excluded > 0 &&

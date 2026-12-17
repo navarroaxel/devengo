@@ -344,5 +344,58 @@ export async function getPortfolioReturn(
   const sides = (["variable", "fixed"] as const)
     .map((k) => line(k, k, bySide[k].flows, bySide[k].value, false))
     .filter((l): l is ReturnLine => l !== null);
-  return { total, accounts, sides, excluded: excluded.size };
+
+  // Fixed income held to maturity: the past flows of that side plus every
+  // scheduled payment still to come, with no value today in between. Only
+  // when every fixed-income holding has a schedule; a partial projection
+  // would pass for a full one. Future amounts are converted at today's rate.
+  let maturity: ReturnLine | null = null;
+  const fixedHeld = holdings.filter(
+    (h) =>
+      h.baseValue &&
+      !excluded.has(h.instrumentId) &&
+      sideOf.get(h.instrumentId) === "fixed",
+  );
+  if (
+    fixedHeld.length > 0 &&
+    fixedHeld.every((h) => h.payments.length > 0) &&
+    bySide.fixed.flows.length > 0
+  ) {
+    const future: Flow[] = [];
+    let ok = true;
+    for (const h of fixedHeld)
+      for (const p of h.payments) {
+        const usd = await convert(
+          p.total,
+          h.currency,
+          "USD",
+          today,
+          "mep",
+          lookup,
+        ).catch(() => null);
+        if (usd) future.push({ date: p.date, amount: usd });
+        else ok = false;
+      }
+    if (ok) {
+      const past = bySide.fixed.flows;
+      const since = past.reduce((m, f) => (f.date < m ? f.date : m), today);
+      const last = future.reduce((m, f) => (f.date > m ? f.date : m), today);
+      const collect = future.reduce((s, f) => s.plus(f.amount), new Decimal(0));
+      const net = past.reduce((s, f) => s.minus(f.amount), new Decimal(0));
+      maturity = {
+        key: "maturity",
+        name: "",
+        netInvested: net,
+        value: collect,
+        gain: collect.minus(net),
+        since,
+        days: daysBetweenDates(since, last),
+        incomplete: false,
+        rate: xirrLog([...past, ...future]),
+        // The index has no end date to project to.
+        benchmarkRate: null,
+      };
+    }
+  }
+  return { total, accounts, sides, maturity, excluded: excluded.size };
 }

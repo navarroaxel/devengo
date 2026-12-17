@@ -900,8 +900,10 @@
     "partialYear": "Menos de un año de historia: rendimiento del período, sin anualizar.",
     "side": {
       "variable": "Renta variable",
-      "fixed": "Renta fija"
+      "fixed": "Renta fija",
+      "maturity": "Renta fija a vencimiento"
     },
+    "maturityNote": "Renta fija a vencimiento supone que conservás cada bono y cobrás cada pago del cronograma (valor = lo que falta cobrar, convertido a la cotización de hoy); el S&P 500 no tiene fecha de fin, así que no hay con qué compararlo.",
     "noBenchmark": "Un guion en las columnas del S&P 500 significa que no hay historial de precios, o que se retiró más de lo que el mismo dinero habría tenido invertido en él.",
     "incompleteFlows": "Un guion en el retorno significa que una comisión de la cuenta no se pudo convertir (sin cotización MEP ese día), y la cifra quedaría incompleta.",
     "excluded": "{count, plural, one {Se excluye # instrumento} other {Se excluyen # instrumentos}} por falta de precio, de tipo de cambio o de historial de compras (ventas sin compra previa)."

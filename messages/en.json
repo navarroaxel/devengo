@@ -900,8 +900,10 @@
     "partialYear": "Less than a year of history: the return of the period, not annualized.",
     "side": {
       "variable": "Variable income",
-      "fixed": "Fixed income"
+      "fixed": "Fixed income",
+      "maturity": "Fixed income to maturity"
     },
+    "maturityNote": "Fixed income to maturity assumes you keep every bond and collect each scheduled payment (value = what is still to be collected, converted at today's rate); the S&P 500 has no end date, so there is nothing to compare it with.",
     "noBenchmark": "A dash in the S&P 500 columns means there is no price history for it, or that more was taken out than the same money would have held in it.",
     "incompleteFlows": "A dash in the return means an account fee could not be converted (no MEP rate that day), so the figure would be incomplete.",
     "excluded": "{count, plural, one {# instrument is} other {# instruments are}} left out for lack of a price, an exchange rate or a purchase history (sales with no purchase behind them)."
