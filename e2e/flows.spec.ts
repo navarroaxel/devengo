@@ -669,3 +669,40 @@ test("saving an edit of a sale that no longer exists says so", async ({
     await user.cleanup();
   }
 });
+
+test("card instalments: cents differences, stopped purchases and finished ones", async ({
+  page,
+}) => {
+  const user = await loginAsTestUser(page.context());
+  try {
+    const month = (offset: number) => {
+      const d = new Date();
+      d.setUTCDate(15);
+      d.setUTCMonth(d.getUTCMonth() + offset);
+      return d.toISOString().slice(0, 10);
+    };
+    const charge = (date: string, description: string, amount: number) =>
+      query(
+        `insert into "transaction"(user_id,account_id,date,amount,currency,description) values($1,$2,$3,$4,'ARS',$5)`,
+        [user.id, user.accountId, date, amount, description],
+      );
+    // First instalment 4 cents above the rest: still one purchase, and over.
+    await charge(month(-6), "E2EDONE (1/3)", -37518.57);
+    await charge(month(-5), "E2EDONE (2/3)", -37518.53);
+    await charge(month(-4), "E2EDONE (3/3)", -37518.53);
+    // Stopped long ago while newer statements came in: nothing projected.
+    await charge(month(-14), "E2ESTOPPED (11/25)", -3490);
+    // Live: instalment 2 of 4 this past month.
+    await charge(month(-1), "E2ELIVE (1/4)", -1000);
+    await charge(month(0), "E2ELIVE (2/4)", -1000);
+
+    await page.goto("/en/bills/installments");
+    const purchases = page.getByRole("table").last();
+    await expect(purchases.getByText("E2ELIVE")).toBeVisible();
+    await expect(purchases.getByText("2 instalments")).toBeVisible();
+    await expect(page.getByText("E2EDONE")).toHaveCount(0);
+    await expect(page.getByText("E2ESTOPPED")).toHaveCount(0);
+  } finally {
+    await user.cleanup();
+  }
+});

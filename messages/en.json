@@ -170,6 +170,13 @@
     "net": "Net",
     "category": "Category",
     "uncategorized": "Uncategorized",
+    "savingsTitle": "Savings rate, last 12 months",
+    "savingsUnconverted": "{count} transactions in the last 13 months could not be converted to USD (no MEP rate that day or unsupported currency), so these figures are incomplete: {months}.",
+    "savingsNote": "In US dollars (MEP), each transaction at its own date's rate, so inflation does not distort the comparison between months. Transfers between your accounts are not counted.",
+    "month": "Month",
+    "saved": "Saved",
+    "savingsRate": "Rate",
+    "inProgress": "in progress",
     "unconverted": "{count} transactions could not be converted (missing rate or unsupported currency) and are excluded."
   },
   "Import": {
@@ -217,6 +224,7 @@
   "Bills": {
     "title": "Bills",
     "manage": "Manage bills",
+    "installments": "Card instalments",
     "manageTitle": "Manage bills",
     "back": "Back to bills",
     "listView": "List",
@@ -511,6 +519,18 @@
     "receivable": "Owed to me",
     "thisMonth": "This month",
     "details": "Details",
+    "assetsOverTime": "Assets over time",
+    "byAssetClass": "By asset class",
+    "other": "Other",
+    "savingsTitle": "Savings and runway",
+    "savingsUnconverted": "{count} transactions could not be converted to USD (no MEP rate that day or unsupported currency): these figures are incomplete. See the monthly summary.",
+    "savingsEmpty": "Needs at least one complete month of transactions.",
+    "savingsRate": "Savings rate ({count, plural, one {last complete month} other {last # complete months}})",
+    "avgExpense": "Average monthly expenses ({count, plural, one {last month} other {last # months}})",
+    "runway": "How long it lasts at that spending",
+    "runwayCash": "With cash",
+    "runwayAll": "With the whole net worth",
+    "runwayMonths": "{n} months",
     "income": "Income",
     "expenses": "Expenses",
     "net": "Net",
@@ -868,5 +888,22 @@
     "gain": "Result",
     "return": "Return",
     "total": "Total"
+  },
+  "Installments": {
+    "title": "Card instalments",
+    "back": "Back to bills",
+    "note": "Spending already committed: purchases in instalments that still have charges to come, projected one a month from the latest instalment imported from your card statements.",
+    "lastCharge": "Latest instalment imported: {date}.",
+    "empty": "No purchases in instalments with charges to come.",
+    "byMonth": "Committed per month",
+    "month": "Month",
+    "count": "Instalments",
+    "purchases": "Purchases",
+    "purchase": "Purchase",
+    "charged": "Charged",
+    "instalment": "Instalment",
+    "remaining": "Still to pay",
+    "left": "{count, plural, one {# instalment} other {# instalments}}",
+    "ends": "Ends"
   }
 }

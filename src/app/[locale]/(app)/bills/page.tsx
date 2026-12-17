@@ -77,9 +77,14 @@ export default async function BillsPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-        <Link href="/bills/manage" className="text-sm underline">
-          {t("manage")}
-        </Link>
+        <div className="flex gap-4">
+          <Link href="/bills/installments" className="text-sm underline">
+            {t("installments")}
+          </Link>
+          <Link href="/bills/manage" className="text-sm underline">
+            {t("manage")}
+          </Link>
+        </div>
       </div>
       <div className="flex gap-1">
         <Link href="/bills" className={tabClass(view === "list")}>
