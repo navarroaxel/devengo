@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -87,7 +88,7 @@ export function BillsManager({
                 if (!confirm(t("confirmDeleteBill"))) return;
                 start(async () => {
                   const r = await deleteBill(b.id);
-                  toast(r.ok ? t("deleted") : t("actionFailed"));
+                  notify(r.ok, t("deleted"), t("actionFailed"));
                 });
               }}
             >
@@ -177,11 +178,11 @@ function BillForm({
   const submit = form.handleSubmit(async (values) => {
     const r = await saveBill(row?.id ?? null, values);
     if (r.ok) {
-      toast(t("saved"));
+      toast.success(t("saved"));
       onDone();
     } else {
       const e = (r as { error?: string }).error;
-      toast(
+      toast.error(
         e === "rrule"
           ? t("badRrule")
           : e === "accountCurrency"

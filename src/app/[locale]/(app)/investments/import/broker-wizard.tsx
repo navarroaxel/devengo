@@ -64,7 +64,7 @@ export function BrokerImportWizard({
         setRows(res.data);
         setCols(guessBrokerMapping(h) as Record<string, string>);
       },
-      error: () => toast(t("parseFailed")),
+      error: () => toast.error(t("parseFailed")),
     });
   }
 
@@ -108,7 +108,7 @@ export function BrokerImportWizard({
         rows: valid.map((x) => x.row),
       });
       if (r.ok) {
-        toast(
+        toast.success(
           t("importDone", {
             imported: r.imported,
             duplicates: r.duplicates,
@@ -119,7 +119,7 @@ export function BrokerImportWizard({
         setRows([]);
         setHeaders([]);
       } else {
-        toast(t("importFailed"));
+        toast.error(t("importFailed"));
       }
     });
   }

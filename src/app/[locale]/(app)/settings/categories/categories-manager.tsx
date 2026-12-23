@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -108,7 +108,7 @@ export function CategoriesManager({
                       if (!confirm(t("confirmDelete"))) return;
                       start(async () => {
                         const r = await deleteCategory(row.id);
-                        toast(r.ok ? t("deleted") : t("deleteFailed"));
+                        notify(r.ok, t("deleted"), t("deleteFailed"));
                       });
                     }}
                   >
@@ -171,7 +171,7 @@ function CategoryForm({
 
   const submit = form.handleSubmit(async (values) => {
     const r = await saveCategory(row?.id ?? null, values);
-    toast(r.ok ? t("saved") : t("saveFailed"));
+    notify(r.ok, t("saved"), t("saveFailed"));
     if (r.ok) onDone();
   });
 

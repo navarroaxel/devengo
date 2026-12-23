@@ -66,6 +66,16 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325); /* red-600 */
+  /* Toasts that report a result: tinted so success and failure read at a glance. */
+  --toast-success-bg: oklch(0.962 0.044 156.743); /* green-100 */
+  --toast-success-text: oklch(0.448 0.119 151.328); /* green-800 */
+  --toast-success-border: oklch(0.871 0.15 154.449); /* green-300 */
+  --toast-error-bg: oklch(0.936 0.032 17.717); /* red-100 */
+  --toast-error-text: oklch(0.444 0.177 26.899); /* red-800 */
+  --toast-error-border: oklch(0.808 0.114 19.571); /* red-300 */
+  --toast-warning-bg: oklch(0.962 0.059 95.617); /* amber-100 */
+  --toast-warning-text: oklch(0.473 0.137 46.201); /* amber-800 */
+  --toast-warning-border: oklch(0.879 0.169 91.605); /* amber-300 */
   --border: oklch(0.922 0 0); /* neutral-200 */
   --input: oklch(0.87 0 0); /* neutral-300 */
   --ring: oklch(0.623 0.214 259.815); /* blue-500 */
@@ -101,6 +111,16 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.97 0 0);
   --destructive: oklch(0.637 0.237 25.331); /* red-500 */
+  /* A clearly green (or red) card, not the near-black popover. */
+  --toast-success-bg: oklch(0.393 0.095 152.535); /* green-900 */
+  --toast-success-text: oklch(0.962 0.044 156.743); /* green-100 */
+  --toast-success-border: oklch(0.627 0.194 149.214); /* green-600 */
+  --toast-error-bg: oklch(0.396 0.141 25.723); /* red-900 */
+  --toast-error-text: oklch(0.936 0.032 17.717); /* red-100 */
+  --toast-error-border: oklch(0.577 0.245 27.325); /* red-600 */
+  --toast-warning-bg: oklch(0.414 0.112 45.904); /* amber-900 */
+  --toast-warning-text: oklch(0.962 0.059 95.617); /* amber-100 */
+  --toast-warning-border: oklch(0.666 0.179 58.318); /* amber-600 */
   --border: oklch(0.269 0 0); /* neutral-800 */
   --input: oklch(0.371 0 0); /* neutral-700 */
   --ring: oklch(0.623 0.214 259.815);

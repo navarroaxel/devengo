@@ -15,7 +15,7 @@ export function GoalForm({ current }: { current: number | null }) {
       const n = value.trim() === "" ? null : Number(value.replace(",", "."));
       if (n !== null && !(n >= 0 && n <= 100)) return;
       await updateVariableIncomeTarget(n);
-      toast(t("goalSaved"));
+      toast.success(t("goalSaved"));
     });
 
   return (

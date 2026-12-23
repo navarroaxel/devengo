@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -80,18 +81,18 @@ function EditForm({
           amount: amount.trim(),
           dueDate,
         });
-        toast(
-          r.ok
-            ? t("occurrenceSaved")
-            : t(
-                r.error === "dateTaken" || r.error === "outOfRange"
-                  ? r.error
-                  : "occurrenceFailed",
-              ),
+        notify(
+          r.ok,
+          t("occurrenceSaved"),
+          t(
+            r.error === "dateTaken" || r.error === "outOfRange"
+              ? r.error
+              : "occurrenceFailed",
+          ),
         );
         if (r.ok) onClose();
       } catch {
-        toast(t("occurrenceFailed"));
+        toast.error(t("occurrenceFailed"));
       }
     });
 

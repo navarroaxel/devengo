@@ -175,7 +175,7 @@ export function WidgetEditor({
             : { currencies },
       );
       if (r.ok) {
-        toast(t("widgetSaved"));
+        toast.success(t("widgetSaved"));
         setOpen(false);
       } else if (r.error === "unavailable") toast.error(t("widgetUnavailable"));
       else if (r.error === "unknownTicker")

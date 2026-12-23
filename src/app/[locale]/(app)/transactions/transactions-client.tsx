@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -160,7 +160,7 @@ export function TransactionsClient({
                           return;
                         start(async () => {
                           const res = await deleteTransaction(r.id);
-                          toast(res.ok ? t("deleted") : t("deleteFailed"));
+                          notify(res.ok, t("deleted"), t("deleteFailed"));
                         });
                       }}
                     >

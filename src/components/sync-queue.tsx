@@ -13,8 +13,8 @@ export function SyncQueue() {
     const run = async () => {
       if (!navigator.onLine || readQueue().length === 0) return;
       const r = await flushQueue((tx) => saveTransaction(null, tx));
-      if (r.sent) toast(t("synced", { count: r.sent }));
-      if (r.dropped) toast(t("dropped", { count: r.dropped }));
+      if (r.sent) toast.success(t("synced", { count: r.sent }));
+      if (r.dropped) toast.warning(t("dropped", { count: r.dropped }));
     };
     run();
     window.addEventListener("online", run);

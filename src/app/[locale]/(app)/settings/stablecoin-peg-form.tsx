@@ -22,7 +22,7 @@ export function StablecoinPegForm({ current }: { current: boolean }) {
           setValue(next);
           start(async () => {
             await updateStablecoinPeg(next);
-            toast(t("saved"));
+            toast.success(t("saved"));
           });
         }}
       />

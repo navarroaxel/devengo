@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { EllipsisVerticalIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { AmountInput } from "@/components/amount-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,12 +128,10 @@ export function HoldingActions({
         amount: "",
         ...(buying ? { fundWithDeposit: fund } : {}),
       });
-      toast(
-        r.ok
-          ? t("saved")
-          : "reason" in r
-            ? t("saleExceedsHeld")
-            : t("saveFailed"),
+      notify(
+        r.ok,
+        t("saved"),
+        "reason" in r ? t("saleExceedsHeld") : t("saveFailed"),
       );
       if (r.ok) setMode(null);
     });

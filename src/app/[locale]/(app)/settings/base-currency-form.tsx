@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { BASE_CURRENCIES, type BaseCurrency } from "@/lib/schemas/settings";
 import { updateBaseCurrency } from "@/server/actions/settings";
@@ -22,7 +22,7 @@ export function BaseCurrencyForm({ current }: { current: string }) {
           onClick={() =>
             start(async () => {
               const res = await updateBaseCurrency(c);
-              toast(res.ok ? t("saved") : t("error"));
+              notify(res.ok, t("saved"), t("error"));
             })
           }
         >

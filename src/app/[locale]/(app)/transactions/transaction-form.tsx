@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { businessToday } from "@/lib/dates";
@@ -80,15 +81,15 @@ export function TransactionForm({
     } catch {
       // Network failure: keep new entries on the device and sync later.
       if (row) {
-        toast(t("saveFailed"));
+        toast.error(t("saveFailed"));
         return;
       }
       enqueue(values);
-      toast(t("savedOffline"));
+      toast.info(t("savedOffline"));
       onDone();
       return;
     }
-    toast(r.ok ? t("saved") : t("saveFailed"));
+    notify(r.ok, t("saved"), t("saveFailed"));
     if (!r.ok) return;
     if (!row) {
       localStorage.setItem(LAST_ACCOUNT, values.accountId);
