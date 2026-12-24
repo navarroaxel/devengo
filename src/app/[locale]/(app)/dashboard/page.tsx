@@ -24,6 +24,7 @@ import { MarketPrices } from "./market-prices";
 import { listLoans } from "@/server/services/loans";
 import { getWidgetPrefs } from "@/server/services/user-settings";
 import { RebuildHistory } from "./rebuild-history";
+import { RefreshDashboard } from "./refresh-dashboard";
 import { FxMajors } from "./fx-majors";
 import { UsdtLiquidity } from "./usdt-liquidity";
 
@@ -122,16 +123,22 @@ export default async function DashboardPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-        <div className="flex gap-1 rounded-lg border p-0.5 text-sm">
-          {(["ARS", "USD"] as const).map((c) => (
-            <Link
-              key={c}
-              href={{ pathname: "/dashboard", query: { cur: c.toLowerCase() } }}
-              className={`rounded-md px-3 py-1 ${cur === c ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-            >
-              {c}
-            </Link>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1 rounded-lg border p-0.5 text-sm">
+            {(["ARS", "USD"] as const).map((c) => (
+              <Link
+                key={c}
+                href={{
+                  pathname: "/dashboard",
+                  query: { cur: c.toLowerCase() },
+                }}
+                className={`rounded-md px-3 py-1 ${cur === c ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              >
+                {c}
+              </Link>
+            ))}
+          </div>
+          <RefreshDashboard />
         </div>
       </div>
 

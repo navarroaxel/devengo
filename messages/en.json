@@ -508,6 +508,7 @@
     "vs30": "vs 30 days ago",
     "noHistory": "No history yet. Rebuild it from your transactions.",
     "rebuild": "Rebuild history",
+    "refresh": "Refresh",
     "rebuilding": "Rebuilding…",
     "rebuilt": "History rebuilt ({count} points)",
     "unconverted": "{count} item(s) skipped: no exchange rate.",
