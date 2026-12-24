@@ -509,6 +509,7 @@
     "noHistory": "Todavía no hay historial. Reconstruilo desde tus movimientos.",
     "rebuild": "Reconstruir historial",
     "refresh": "Actualizar",
+    "updatedAt": "Actualizado {time}",
     "rebuilding": "Reconstruyendo…",
     "rebuilt": "Historial reconstruido ({count} puntos)",
     "unconverted": "{count} ítem(s) omitidos: sin cotización.",

@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { addDays, daysBetween } from "@/lib/bills/recurrence";
 import { displayCurrency, pickCurrency } from "@/lib/display-currency";
-import { businessToday, monthRange, shortDate } from "@/lib/dates";
+import { businessToday, monthRange, requestTime, shortDate } from "@/lib/dates";
 import { formatMoney, formatPercent } from "@/lib/money";
 import { netWorthAt } from "@/lib/networth";
 import { requireSession } from "@/server/auth";
@@ -63,6 +63,8 @@ export default async function DashboardPage({
       listLoans(userId),
       getWidgetPrefs(userId),
     ]);
+  // Read once the data is in: this is how fresh what follows is.
+  const renderedAt = requestTime();
   const pending = await pendingBillsArs(userId, from, to, today, lookup);
   const nw = await netWorthAt(data, today);
   const month_ = await summarize(rows, lookup, "mep");
@@ -138,7 +140,7 @@ export default async function DashboardPage({
               </Link>
             ))}
           </div>
-          <RefreshDashboard />
+          <RefreshDashboard updatedAt={renderedAt} />
         </div>
       </div>
 
