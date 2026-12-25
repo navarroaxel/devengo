@@ -110,6 +110,9 @@ export function ImportWizard({
         else toast.success(text);
         setRows([]);
         setHeaders([]);
+      } else if ("imported" in res && (res.imported ?? 0) > 0) {
+        // Earlier chunks were saved before a later one failed.
+        toast.warning(t("failed"));
       } else {
         toast.error(t("failed"));
       }

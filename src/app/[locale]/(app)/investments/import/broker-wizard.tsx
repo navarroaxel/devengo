@@ -114,11 +114,15 @@ export function BrokerImportWizard({
           unmatched: r.unmatched,
           created: r.createdInstruments,
         });
-        // Rows left out for want of an instrument: done, but not completely.
-        if (r.unmatched > 0) toast.warning(text);
+        // Rows left out, for want of an instrument or because they could not
+        // be read: done, but not completely.
+        if (r.unmatched > 0 || invalid.length > 0) toast.warning(text);
         else toast.success(text);
         setRows([]);
         setHeaders([]);
+      } else if ("imported" in r && (r.imported ?? 0) > 0) {
+        // Earlier chunks were saved before a later one failed.
+        toast.warning(t("importFailed"));
       } else {
         toast.error(t("importFailed"));
       }
