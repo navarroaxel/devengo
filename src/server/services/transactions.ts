@@ -52,6 +52,7 @@ export async function listTransactions(userId: string, f: Filters) {
       currency: transaction.currency,
       description: transaction.description,
       isTransfer,
+      isAdjustment: transaction.isAdjustment,
     })
     .from(transaction)
     .innerJoin(financeAccount, eq(financeAccount.id, transaction.accountId))
@@ -62,7 +63,7 @@ export async function listTransactions(userId: string, f: Filters) {
   return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
 }
 
-/** Income/expense totals per currency for the filtered set; transfers excluded. */
+/** Income/expense totals per currency for the filtered set; transfers and balance adjustments excluded. */
 export async function totalsByCurrency(userId: string, f: Filters) {
   return getDb()
     .select({
@@ -74,6 +75,7 @@ export async function totalsByCurrency(userId: string, f: Filters) {
     .where(
       and(
         ...conditions(userId, f),
+        eq(transaction.isAdjustment, false),
         notExists(
           getDb()
             .select({ one: sql`1` })
@@ -91,7 +93,7 @@ export async function totalsByCurrency(userId: string, f: Filters) {
     .orderBy(asc(transaction.currency));
 }
 
-/** Non-transfer transactions in a date range, for the monthly summary. */
+/** Transactions in a date range, for the monthly summary: no transfers or balance adjustments. */
 export async function summaryRows(userId: string, from: string, to: string) {
   return getDb()
     .select({
@@ -106,6 +108,7 @@ export async function summaryRows(userId: string, from: string, to: string) {
         eq(transaction.userId, userId),
         gte(transaction.date, from),
         lte(transaction.date, to),
+        eq(transaction.isAdjustment, false),
         notExists(
           getDb()
             .select({ one: sql`1` })
