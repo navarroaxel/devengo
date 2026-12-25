@@ -38,6 +38,21 @@ const isTransferTx = async (id: string) => {
   return !!row;
 };
 
+/** A balance adjustment is undone by deleting it, never edited into an income or expense. */
+const isAdjustmentTx = async (userId: string, id: string) => {
+  const [row] = await getDb()
+    .select({ id: transaction.id })
+    .from(transaction)
+    .where(
+      and(
+        eq(transaction.id, id),
+        eq(transaction.userId, userId),
+        eq(transaction.isAdjustment, true),
+      ),
+    );
+  return !!row;
+};
+
 export interface TransactionInput {
   date: string;
   accountId: string;
@@ -49,7 +64,8 @@ export interface TransactionInput {
 
 /**
  * Creates or updates a transaction in the account's own currency. False when
- * the account or category is not the user's, or the row is half a transfer.
+ * the account or category is not the user's, or the row is half a transfer or
+ * a balance adjustment.
  */
 export async function saveTransactionRow(
   userId: string,
@@ -62,6 +78,7 @@ export async function saveTransactionRow(
   if (!currency) return false;
   if (v.categoryId && !(await ownsCategory(userId, v.categoryId))) return false;
   if (id && (await isTransferTx(id))) return false;
+  if (id && (await isAdjustmentTx(userId, id))) return false;
 
   const values = {
     date: v.date,

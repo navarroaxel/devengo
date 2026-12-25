@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Decimal from "decimal.js";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { notify } from "@/lib/notify";
 import { AmountInput } from "@/components/amount-input";
@@ -258,6 +258,15 @@ function AdjustForm({ row, onDone }: { row: Row; onDone: () => void }) {
   const locale = useLocale();
   const [actual, setActual] = useState("");
   const [pending, start] = useTransition();
+  // The dialog can be closed while the request is out, and another opened. Only
+  // the instance that sent it may close anything when the answer comes back.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const calculated = row.balance ?? "0";
   const diff = /^\d+(\.\d+)?$/.test(actual)
     ? adjustmentFor(calculated, actual)
@@ -270,12 +279,13 @@ function AdjustForm({ row, onDone }: { row: Row; onDone: () => void }) {
     start(async () => {
       const r = await adjustBalance({
         accountId: row.id,
+        currency: row.currency,
         calculated,
         actual,
       });
       if (r.ok) {
         notify(true, t("adjustSaved"), t("adjustFailed"));
-        onDone();
+        if (alive.current) onDone();
         return;
       }
       notify(
@@ -287,6 +297,9 @@ function AdjustForm({ row, onDone }: { row: Row; onDone: () => void }) {
             ? t("adjustUnchanged")
             : t("adjustFailed"),
       );
+      // The balance on this form is out of date: close it, so opening it
+      // again (the page has been refreshed) shows the current one.
+      if (r.error === "stale" && alive.current) onDone();
     });
   };
 

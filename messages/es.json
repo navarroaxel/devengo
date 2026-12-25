@@ -90,7 +90,7 @@
     "adjustConfirm": "Registrar ajuste",
     "adjustSaved": "Saldo ajustado",
     "adjustUnchanged": "Ese ya es el saldo",
-    "adjustStale": "El saldo cambió mientras esto estaba abierto. Revisá la nueva cifra y probá de nuevo.",
+    "adjustStale": "El saldo cambió mientras esto estaba abierto. Abrilo de nuevo para ver la nueva cifra.",
     "adjustFailed": "No se pudo ajustar el saldo",
     "adjustmentDescription": "Ajuste de saldo",
     "types": {
