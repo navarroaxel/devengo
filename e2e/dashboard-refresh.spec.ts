@@ -160,3 +160,25 @@ test("dashboard: a keyboard refresh keeps focus and restarts the age", async ({
   await expect(d.button).toBeFocused();
   await expect(label).toHaveText("Updated just now");
 });
+
+test("dashboard: a refresh does not take focus back from where the user moved it", async ({
+  page,
+}) => {
+  const d = await open(page);
+  await page.route(
+    (url) => url.pathname.includes("/dashboard"),
+    async (route) => {
+      if (route.request().headers()["rsc"] === "1")
+        await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    },
+  );
+  await d.button.focus();
+  await page.keyboard.press("Enter");
+  await expect(d.button).toBeDisabled();
+  // Moves on to another control while the data is on its way.
+  const other = page.getByRole("link", { name: "USD", exact: true });
+  await other.focus();
+  await expect(d.button).toBeEnabled();
+  await expect(other).toBeFocused();
+});

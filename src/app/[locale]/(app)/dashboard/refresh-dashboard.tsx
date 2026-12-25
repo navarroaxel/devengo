@@ -54,13 +54,16 @@ export function RefreshDashboard({
   // both would see the data as old and fetch it twice.
   const busy = useRef(false);
   // A disabled button loses focus. Give it back when the data has arrived,
-  // but only if the button had it: an automatic refresh takes nobody's focus.
+  // but only if the button had it and focus has not gone anywhere else since:
+  // an automatic refresh, or a user who moved on, are not interrupted.
   const button = useRef<HTMLButtonElement>(null);
   const hadFocus = useRef(false);
   useEffect(() => {
     if (pending) return;
     busy.current = false;
-    if (hadFocus.current) button.current?.focus();
+    const nowOn = document.activeElement;
+    if (hadFocus.current && (!nowOn || nowOn === document.body))
+      button.current?.focus();
     hadFocus.current = false;
   }, [pending]);
 
