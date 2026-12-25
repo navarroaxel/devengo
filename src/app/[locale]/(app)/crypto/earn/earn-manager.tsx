@@ -4,8 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { notify } from "@/lib/notify";
+import { accrueKind, notify, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,11 +81,10 @@ export function EarnManager({
           onClick={() =>
             start(async () => {
               const r = await accrueMyEarn();
-              if (r.ok) toast.success(t("accrued", { count: r.payouts }));
-              // Some payouts went through and some did not: a warning. Red
-              // only when nothing was added.
-              else if (r.payouts > 0) toast.warning(t("accrueFailed"));
-              else toast.error(t("accrueFailed"));
+              showToast(
+                accrueKind(r),
+                r.ok ? t("accrued", { count: r.payouts }) : t("accrueFailed"),
+              );
             })
           }
         >

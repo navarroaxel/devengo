@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { importKind, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -107,24 +108,23 @@ export function BrokerImportWizard({
         rowsTotal: results.length,
         rows: valid.map((x) => x.row),
       });
+      // Rows left out, for want of an instrument or because they could not
+      // be read, make even a finished import amber.
+      const leftOut = (r.ok ? r.unmatched : 0) + invalid.length;
+      showToast(
+        importKind(r, leftOut),
+        r.ok
+          ? t("importDone", {
+              imported: r.imported,
+              duplicates: r.duplicates,
+              unmatched: r.unmatched,
+              created: r.createdInstruments,
+            })
+          : t("importFailed"),
+      );
       if (r.ok) {
-        const text = t("importDone", {
-          imported: r.imported,
-          duplicates: r.duplicates,
-          unmatched: r.unmatched,
-          created: r.createdInstruments,
-        });
-        // Rows left out, for want of an instrument or because they could not
-        // be read: done, but not completely.
-        if (r.unmatched > 0 || invalid.length > 0) toast.warning(text);
-        else toast.success(text);
         setRows([]);
         setHeaders([]);
-      } else if ("imported" in r && (r.imported ?? 0) > 0) {
-        // Earlier chunks were saved before a later one failed.
-        toast.warning(t("importFailed"));
-      } else {
-        toast.error(t("importFailed"));
       }
     });
   }

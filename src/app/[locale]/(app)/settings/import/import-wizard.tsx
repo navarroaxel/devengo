@@ -4,7 +4,7 @@ import Papa from "papaparse";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { notify } from "@/lib/notify";
+import { importKind, notify, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -100,21 +100,16 @@ export function ImportWizard({
         rowsTotal: results.length,
         rows: valid.map((r) => r.row),
       });
+      // Only the valid rows were sent: the invalid ones were left out.
+      showToast(
+        importKind(res, invalid.length),
+        res.ok
+          ? t("done", { imported: res.imported, skipped: res.skipped })
+          : t("failed"),
+      );
       if (res.ok) {
-        const text = t("done", {
-          imported: res.imported,
-          skipped: res.skipped,
-        });
-        // Only the valid rows were sent: the invalid ones were left out.
-        if (invalid.length > 0) toast.warning(text);
-        else toast.success(text);
         setRows([]);
         setHeaders([]);
-      } else if ("imported" in res && (res.imported ?? 0) > 0) {
-        // Earlier chunks were saved before a later one failed.
-        toast.warning(t("failed"));
-      } else {
-        toast.error(t("failed"));
       }
     });
   }
