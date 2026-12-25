@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 
 // Argentine formatting: "." thousands, "," decimals; sign is a leading or
 // trailing "-". A lone "-" or "-,--" means "no amount" and never matches.
-export const AMOUNT_SOURCE = String.raw`-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}-?`;
+const AMOUNT_SOURCE = String.raw`-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}-?`;
 
 export function parseAmount(token: string): string {
   const neg = token.startsWith("-") || token.endsWith("-");

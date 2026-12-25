@@ -9,7 +9,7 @@ export interface Separators {
 }
 
 /** Decimals the schemas accept (numeric(20,8)). */
-export const MAX_DECIMALS = 8;
+const MAX_DECIMALS = 8;
 
 export function separatorsFor(locale: string): Separators {
   const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5);

@@ -9,7 +9,7 @@ import { benchmarkSeries } from "@/server/db/schema";
 import { yahooAdjustedHistory } from "@/server/providers/yahoo";
 
 /** SPY's dividend-adjusted close: the S&P 500 as someone could actually hold it. */
-export const BENCHMARK_SYMBOL = "SPY";
+const BENCHMARK_SYMBOL = "SPY";
 /** A fixed start, not anything derived from the user's own history. */
 export const BENCHMARK_FROM = "2015-01-01";
 /** How long a refresh holds the claim, and so how long a failure is not retried. */
