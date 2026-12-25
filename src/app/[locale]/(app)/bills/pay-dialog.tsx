@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -88,7 +88,7 @@ function PayForm({
         date,
         accountId,
       });
-      toast(r.ok ? t("paidToast") : t("payFailed"));
+      notify(r.ok, t("paidToast"), t("payFailed"));
       if (r.ok) onClose();
     });
 

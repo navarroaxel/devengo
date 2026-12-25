@@ -14,7 +14,7 @@ export function useLoanRun() {
     start(async () => {
       const r = await fn();
       if (r.ok) {
-        toast(t("saved"));
+        toast.success(t("saved"));
         done?.();
       } else
         toast.error(

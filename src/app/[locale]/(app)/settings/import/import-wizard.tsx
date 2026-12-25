@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { importKind, notify, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -66,7 +67,7 @@ export function ImportWizard({
         setRows(res.data);
         setCols(guessMapping(h) as Record<string, string>);
       },
-      error: () => toast(t("parseFailed")),
+      error: () => toast.error(t("parseFailed")),
     });
   }
 
@@ -99,12 +100,16 @@ export function ImportWizard({
         rowsTotal: results.length,
         rows: valid.map((r) => r.row),
       });
+      // Only the valid rows were sent: the invalid ones were left out.
+      showToast(
+        importKind(res, invalid.length),
+        res.ok
+          ? t("done", { imported: res.imported, skipped: res.skipped })
+          : t("failed"),
+      );
       if (res.ok) {
-        toast(t("done", { imported: res.imported, skipped: res.skipped }));
         setRows([]);
         setHeaders([]);
-      } else {
-        toast(t("failed"));
       }
     });
   }
@@ -286,7 +291,7 @@ export function ImportWizard({
                   if (!confirm(t("confirmUndo"))) return;
                   start(async () => {
                     const r = await undoImport(b.id);
-                    toast(r.ok ? t("undone") : t("undoFailed"));
+                    notify(r.ok, t("undone"), t("undoFailed"));
                   });
                 }}
               >

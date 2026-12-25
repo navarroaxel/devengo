@@ -17,7 +17,7 @@ export function RebuildHistory() {
       onClick={() =>
         start(async () => {
           const r = await rebuildMyHistory();
-          toast(t("rebuilt", { count: r.snapshots }));
+          toast.success(t("rebuilt", { count: r.snapshots }));
         })
       }
     >

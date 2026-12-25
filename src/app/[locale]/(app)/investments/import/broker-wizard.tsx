@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { importKind, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,7 +65,7 @@ export function BrokerImportWizard({
         setRows(res.data);
         setCols(guessBrokerMapping(h) as Record<string, string>);
       },
-      error: () => toast(t("parseFailed")),
+      error: () => toast.error(t("parseFailed")),
     });
   }
 
@@ -107,19 +108,23 @@ export function BrokerImportWizard({
         rowsTotal: results.length,
         rows: valid.map((x) => x.row),
       });
+      // Rows left out, for want of an instrument or because they could not
+      // be read, make even a finished import amber.
+      const leftOut = (r.ok ? r.unmatched : 0) + invalid.length;
+      showToast(
+        importKind(r, leftOut),
+        r.ok
+          ? t("importDone", {
+              imported: r.imported,
+              duplicates: r.duplicates,
+              unmatched: r.unmatched,
+              created: r.createdInstruments,
+            })
+          : t("importFailed"),
+      );
       if (r.ok) {
-        toast(
-          t("importDone", {
-            imported: r.imported,
-            duplicates: r.duplicates,
-            unmatched: r.unmatched,
-            created: r.createdInstruments,
-          }),
-        );
         setRows([]);
         setHeaders([]);
-      } else {
-        toast(t("importFailed"));
       }
     });
   }

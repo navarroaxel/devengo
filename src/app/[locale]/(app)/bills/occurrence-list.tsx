@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { reopenOccurrence, skipOccurrence } from "@/server/actions/bills";
@@ -44,7 +44,7 @@ export function OccurrenceList({
   const act = (fn: () => Promise<{ ok: boolean }>, ok: string) =>
     start(async () => {
       const r = await fn();
-      toast(r.ok ? ok : t("actionFailed"));
+      notify(r.ok, ok, t("actionFailed"));
     });
 
   if (items.length === 0) {

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveTransferNote } from "@/server/actions/transactions";
@@ -35,7 +35,7 @@ export function TransferNoteForm({
           } catch {
             ok = false;
           }
-          toast(ok ? t("saved") : t("saveFailed"));
+          notify(ok, t("saved"), t("saveFailed"));
           if (ok) onDone();
         });
       }}

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { accrueKind, notify, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -81,7 +81,8 @@ export function EarnManager({
           onClick={() =>
             start(async () => {
               const r = await accrueMyEarn();
-              toast(
+              showToast(
+                accrueKind(r),
                 r.ok ? t("accrued", { count: r.payouts }) : t("accrueFailed"),
               );
             })
@@ -166,7 +167,7 @@ export function EarnManager({
                       if (!confirm(t("confirmDelete"))) return;
                       start(async () => {
                         const res = await deleteEarnDeposit(r.id);
-                        toast(res.ok ? t("deleted") : t("saveFailed"));
+                        notify(res.ok, t("deleted"), t("saveFailed"));
                       });
                     }}
                   >
@@ -249,7 +250,7 @@ function EarnForm({
   const errs = form.formState.errors;
   const submit = form.handleSubmit(async (values) => {
     const r = await saveEarnDeposit(row?.id ?? null, values);
-    toast(r.ok ? t("saved") : t("saveFailed"));
+    notify(r.ok, t("saved"), t("saveFailed"));
     if (r.ok) onDone();
   });
 

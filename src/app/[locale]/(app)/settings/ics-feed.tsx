@@ -22,7 +22,7 @@ export function IcsFeed({ token }: { token: string | null }) {
             variant="outline"
             onClick={async () => {
               await navigator.clipboard.writeText(url);
-              toast(t("copied"));
+              toast.success(t("copied"));
             }}
           >
             {t("copy")}

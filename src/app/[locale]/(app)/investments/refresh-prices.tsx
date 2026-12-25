@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
-import { toast } from "sonner";
+import { refreshKind, showToast } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { refreshMyPrices } from "@/server/actions/investments";
 
@@ -17,10 +17,9 @@ export function RefreshPrices() {
       onClick={() =>
         start(async () => {
           const r = await refreshMyPrices();
-          toast(
-            r.ok
-              ? t("refreshed", { count: r.fetched })
-              : t("refreshPartial", { count: r.fetched }),
+          showToast(
+            refreshKind(r),
+            t(r.ok ? "refreshed" : "refreshPartial", { count: r.fetched }),
           );
         })
       }

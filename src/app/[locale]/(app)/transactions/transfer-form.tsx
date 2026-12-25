@@ -5,7 +5,7 @@ import Decimal from "decimal.js";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPlain, separatorsFor } from "@/lib/amount-mask";
@@ -70,7 +70,7 @@ export function TransferForm({
       ? { ...values, amountIn: values.amountOut }
       : values;
     const r = await createTransfer(payload);
-    toast(r.ok ? t("saved") : t("saveFailed"));
+    notify(r.ok, t("saved"), t("saveFailed"));
     if (r.ok) onDone();
   });
 

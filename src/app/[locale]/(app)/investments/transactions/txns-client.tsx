@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { notify } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -162,7 +163,7 @@ export function InvestmentTxnsClient({
                         if (!confirm(t("confirmDelete"))) return;
                         start(async () => {
                           const res = await deleteInvestmentTxn(r.id);
-                          toast(res.ok ? t("deleted") : t("deleteFailed"));
+                          notify(res.ok, t("deleted"), t("deleteFailed"));
                         });
                       }}
                     >
@@ -290,12 +291,10 @@ function TxnForm({
       ...values,
       instrumentId: instrumentFor(values.type, values.instrumentId),
     });
-    toast(
-      r.ok
-        ? t("saved")
-        : "reason" in r
-          ? t("saleExceedsHeld")
-          : t("saveFailed"),
+    notify(
+      r.ok,
+      t("saved"),
+      "reason" in r ? t("saleExceedsHeld") : t("saveFailed"),
     );
     if (r.ok) onDone();
   });
@@ -356,7 +355,7 @@ function TxnForm({
                         run: async (typed) => {
                           const r = await createCedear(typed);
                           if (!r.ok) {
-                            toast(
+                            toast.error(
                               r.error === "unavailable"
                                 ? t("createCedearUnavailable")
                                 : t("createCedearUnknown", {
@@ -371,7 +370,7 @@ function TxnForm({
                             ...(r.underlying ? [r.underlying] : []),
                           ]);
                           field.onChange(r.instrument.id);
-                          toast(
+                          toast.success(
                             r.underlying
                               ? t("cedearCreatedWithUnderlying", {
                                   symbol: r.instrument.symbol,
