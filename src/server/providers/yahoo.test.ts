@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { parseYahooAdjusted, parseYahooChart, parseYahooMeta } from "./yahoo";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  parseYahooAdjusted,
+  parseYahooChart,
+  parseYahooMeta,
+  yahoo,
+} from "./yahoo";
 
 const chart = (
   timestamp: number[] | undefined,
@@ -158,5 +163,41 @@ describe("parseYahooAdjusted", () => {
         }),
       ),
     ).toEqual([{ date: "2024-01-02", close: "90" }]);
+  });
+});
+
+describe("yahoo.latest", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const ref = (id: string, symbol: string) => ({
+    id,
+    symbol,
+    currency: "USD",
+    providerSymbols: { yahoo: symbol },
+  });
+
+  it("throws when every request fails, so an outage is not a quiet success", async () => {
+    vi.stubGlobal("fetch", async () => new Response("down", { status: 500 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(
+      yahoo.latest([ref("1", "SPY"), ref("2", "QQQ")], "2026-12-25"),
+    ).rejects.toThrow(/every instrument/);
+  });
+
+  it("skips one failing ticker when the others answer", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("BAD")
+        ? new Response("nope", { status: 404 })
+        : Response.json(chart([1_767_052_800], [101], 0)),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const out = await yahoo.latest(
+      [ref("1", "SPY"), ref("2", "BAD")],
+      "2026-12-25",
+    );
+    expect(out.map((q) => q.instrumentId)).toEqual(["1"]);
+  });
+
+  it("is quiet with nothing to fetch", async () => {
+    expect(await yahoo.latest([], "2026-12-25")).toEqual([]);
   });
 });

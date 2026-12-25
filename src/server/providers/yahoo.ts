@@ -187,6 +187,8 @@ export const yahoo: PriceProvider = {
   supports: (i) => !!i.providerSymbols.yahoo,
   async latest(instruments) {
     const out: PriceQuote[] = [];
+    let failures = 0;
+    let lastError = "";
     // Small batches keep us polite with an unofficial endpoint.
     for (let k = 0; k < instruments.length; k += 5) {
       const batch = instruments.slice(k, k + 5);
@@ -197,9 +199,17 @@ export const yahoo: PriceProvider = {
       );
       for (const s of settled) {
         if (s.status === "fulfilled") out.push(...s.value);
-        else console.error("yahoo latest failed:", (s.reason as Error).message);
+        else {
+          failures++;
+          lastError = (s.reason as Error).message;
+          console.error("yahoo latest failed:", lastError);
+        }
       }
     }
+    // One ticker failing (delisted, renamed) is skipped. All of them failing
+    // is an outage, which must not look like a refresh with nothing to do.
+    if (instruments.length > 0 && failures === instruments.length)
+      throw new Error(`yahoo failed for every instrument: ${lastError}`);
     return out;
   },
   async history(i) {
