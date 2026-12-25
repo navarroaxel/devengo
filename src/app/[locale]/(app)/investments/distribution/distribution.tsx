@@ -14,7 +14,7 @@ import {
 } from "@/lib/distribution";
 import type { NetWorth } from "@/lib/networth";
 import { getHoldings } from "@/server/services/investments";
-import { loadRateTable } from "@/server/services/fx-db";
+import { dbRateLookup } from "@/server/services/fx-db";
 import { performanceKey } from "@/lib/investments/performance";
 import { DonutChart, type DonutSlice } from "./distribution-donut";
 import { Rebalance } from "./rebalance";
@@ -282,8 +282,11 @@ export async function Distribution({
   );
 }
 
-/** Pesos per dollar at the MEP rate in force on `date`; null if none is stored. */
+/**
+ * Pesos per dollar at the MEP rate in force on `date`; null if none is stored.
+ * One row, not the whole history: this needs a single rate.
+ */
 async function usdToArs(date: string): Promise<Decimal | null> {
-  const rate = await (await loadRateTable("mep", date))(date, "mep");
+  const rate = await dbRateLookup(date, "mep");
   return rate == null ? null : new Decimal(rate);
 }
