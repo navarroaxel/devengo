@@ -9,7 +9,7 @@ import { configuredChannels } from "@/server/notifications";
 import { argentineHolidays } from "@/server/providers/bna";
 import { nextBusinessDay } from "@/lib/salary";
 
-export const HORIZON_DAYS = 90;
+const HORIZON_DAYS = 90;
 const LOOKBACK_DAYS = 31; // catch bills created shortly after their due date
 
 type Bill = typeof bill.$inferSelect;

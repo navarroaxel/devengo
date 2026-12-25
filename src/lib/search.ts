@@ -2,7 +2,7 @@
 export const escapeLike = (q: string) => q.replace(/[\\%_]/g, "\\$&");
 
 /** Lowercase and strip accents so "Débito" matches "debito". */
-export const normalize = (s: string) =>
+const normalize = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

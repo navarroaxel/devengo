@@ -28,7 +28,7 @@ export function periodInterest(base: Decimal.Value, t: EarnTerms): Decimal {
 }
 
 /** Hard stop so a bad date can never loop for years. */
-export const MAX_CATCHUP = 400;
+const MAX_CATCHUP = 400;
 
 /**
  * Every payout due on or before `today`, oldest first, plus the next date.

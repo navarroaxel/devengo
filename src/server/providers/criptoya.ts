@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ExchangeBid } from "@/lib/usdt-liquidity";
 
 /** Exchanges where the user sells USDT for ARS, in CriptoYa's ids. */
-export const USDT_EXCHANGES = ["fiwind", "belo", "satoshitango"] as const;
+const USDT_EXCHANGES = ["fiwind", "belo", "satoshitango"] as const;
 
 /** Where the user sells USDT for dollars (always Fiwind), so that is the USD quote. */
 export const USDT_USD_EXCHANGE = "fiwind";
