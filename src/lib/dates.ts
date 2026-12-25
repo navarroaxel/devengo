@@ -7,6 +7,12 @@ export function businessToday(now: Date = new Date()): string {
   return formatInTimeZone(now, BUSINESS_TZ, "yyyy-MM-dd");
 }
 
+/**
+ * Epoch ms of now, for a server component to stamp when it rendered. Call it
+ * after the request's data has been read, like `businessToday`.
+ */
+export const requestTime = (): number => Date.now();
+
 /** First and last day (yyyy-MM-dd) of a "yyyy-MM" month. */
 export function monthRange(month: string): { from: string; to: string } {
   const [y, m] = month.split("-").map(Number);
