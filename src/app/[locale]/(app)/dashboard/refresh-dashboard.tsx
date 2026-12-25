@@ -2,10 +2,11 @@
 
 import { RefreshCwIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { BUSINESS_TZ } from "@/lib/dates";
+import { age } from "@/lib/relative-time";
 import { isStale } from "@/lib/stale";
 
 /**
@@ -27,6 +28,9 @@ export function RefreshDashboard({
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
+  // Only the label depends on it: the minutes it shows move on their own, with
+  // no request. It starts at the render time, which is what the server used.
+  const [now, setNow] = useState(updatedAt);
   // Set the moment a refresh starts, before `pending` shows it: coming back
   // from another window fires visibilitychange and focus almost together, and
   // both would see the data as old and fetch it twice.
@@ -44,29 +48,42 @@ export function RefreshDashboard({
   useEffect(() => {
     const onReturn = () => {
       if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
       if (isStale(updatedAt, Date.now())) refresh();
     };
+    const tick = setInterval(() => setNow(Date.now()), 30_000);
     // Visibility covers switching tabs; focus covers coming back from
     // another window while the tab stayed visible.
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("focus", onReturn);
     return () => {
+      clearInterval(tick);
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
     };
   }, [updatedAt, refresh]);
 
-  // A fixed timezone, so the server and the browser render the same text.
+  // The exact time, for the tooltip, in a fixed timezone so the server and
+  // the browser render the same text.
   const time = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: BUSINESS_TZ,
   }).format(updatedAt);
+  const ago = age(now - updatedAt);
+  const when = ago
+    ? new Intl.RelativeTimeFormat(locale, { numeric: "always" }).format(
+        -ago.value,
+        ago.unit,
+      )
+    : t("updatedNow");
 
   return (
     <>
-      <span className="text-xs text-muted-foreground" aria-live="polite">
-        {t("updatedAt", { time })}
+      {/* Not a live region: it changes every minute, which a screen reader
+          should not announce each time. */}
+      <span className="text-xs text-muted-foreground" title={time}>
+        {t("updatedAt", { when })}
       </span>
       <Button
         size="icon"

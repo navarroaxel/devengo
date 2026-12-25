@@ -73,10 +73,43 @@ test("dashboard: the refresh button fetches once and shows it is busy", async ({
   page,
 }) => {
   const d = await open(page);
+  // Hold the refresh back, so the busy state is there to be seen.
+  await page.route(
+    (url) => url.pathname.endsWith("/dashboard"),
+    async (route) => {
+      if (route.request().headers()["rsc"] === "1")
+        await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    },
+  );
   const before = d.count();
   await d.button.click();
-  await expect.poll(d.count).toBe(before + 1);
+  // While the data is on its way: disabled, marked busy, icon turning.
+  await expect(d.button).toBeDisabled();
+  await expect(d.button).toHaveAttribute("aria-busy", "true");
+  await expect(d.button.locator("svg")).toHaveClass(/animate-spin/);
+  // And back to normal once it has arrived.
   await expect(d.button).toBeEnabled();
+  await expect(d.button).not.toHaveAttribute("aria-busy", "true");
+  await expect(d.button.locator("svg")).not.toHaveClass(/animate-spin/);
   await page.waitForTimeout(500);
   expect(d.count()).toBe(before + 1);
+});
+
+test("dashboard: the label says how long ago, and moves on by itself", async ({
+  page,
+}) => {
+  const d = await open(page);
+  const label = page.getByText(/^Updated /);
+  await expect(label).toHaveText("Updated just now");
+  // The exact time stays in the tooltip.
+  await expect(label).toHaveAttribute("title", /^\d{2}:\d{2} (AM|PM)$/);
+  // Three minutes on is under the five that trigger a refresh: only the text
+  // moves, and nothing is fetched.
+  const before = d.count();
+  await d.skewBy(3);
+  await d.comeBack();
+  await expect(label).toHaveText("Updated 3 minutes ago");
+  await page.waitForTimeout(500);
+  expect(d.count()).toBe(before);
 });
