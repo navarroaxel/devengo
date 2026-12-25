@@ -142,3 +142,21 @@ test("dashboard: a browser clock an hour behind still refreshes after five minut
   await d.comeBack();
   await expect.poll(d.count).toBe(before + 1);
 });
+
+test("dashboard: a keyboard refresh keeps focus and restarts the age", async ({
+  page,
+}) => {
+  const d = await open(page);
+  await d.skewBy(3);
+  await d.comeBack();
+  const label = page.getByText(/^Updated /);
+  await expect(label).toHaveText("Updated 3 minutes ago");
+  await d.button.focus();
+  const before = d.count();
+  await page.keyboard.press("Enter");
+  await expect.poll(d.count).toBe(before + 1);
+  await expect(d.button).toBeEnabled();
+  // The same button, still focused, and the data counted as new.
+  await expect(d.button).toBeFocused();
+  await expect(label).toHaveText("Updated just now");
+});

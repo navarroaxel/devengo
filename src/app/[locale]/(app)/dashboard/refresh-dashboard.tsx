@@ -21,8 +21,9 @@ import { isStale } from "@/lib/stale";
  * How old the data is, is measured with this browser's clock alone, from the
  * moment it arrived: the server's render time is only shown as the exact time.
  * Comparing the two clocks would make a browser a few minutes ahead refresh
- * on every return, and one an hour behind wait an hour. The page keys this
- * component by the render, so each new data starts a new count.
+ * on every return, and one an hour behind wait an hour. The count restarts
+ * whenever new data arrives, with the button kept mounted so a keyboard
+ * user does not lose focus on it.
  */
 export function RefreshDashboard({
   updatedAt,
@@ -36,19 +37,37 @@ export function RefreshDashboard({
   const [pending, start] = useTransition();
   // When this data reached the browser, and the time now on the same clock.
   // The label's minutes move on by themselves, with no request.
-  const [arrivedAt] = useState(() => Date.now());
+  const [arrivedAt, setArrivedAt] = useState(() => Date.now());
   const [now, setNow] = useState(arrivedAt);
+  // New data from the server: count its age again from now. The first run is
+  // the initial render, whose count has just started.
+  const seen = useRef(updatedAt);
+  useEffect(() => {
+    if (seen.current === updatedAt) return;
+    seen.current = updatedAt;
+    const at = Date.now();
+    setArrivedAt(at);
+    setNow(at);
+  }, [updatedAt]);
   // Set the moment a refresh starts, before `pending` shows it: coming back
   // from another window fires visibilitychange and focus almost together, and
   // both would see the data as old and fetch it twice.
   const busy = useRef(false);
+  // A disabled button loses focus. Give it back when the data has arrived,
+  // but only if the button had it: an automatic refresh takes nobody's focus.
+  const button = useRef<HTMLButtonElement>(null);
+  const hadFocus = useRef(false);
   useEffect(() => {
-    if (!pending) busy.current = false;
+    if (pending) return;
+    busy.current = false;
+    if (hadFocus.current) button.current?.focus();
+    hadFocus.current = false;
   }, [pending]);
 
   const refresh = useCallback(() => {
     if (busy.current) return;
     busy.current = true;
+    hadFocus.current = document.activeElement === button.current;
     start(() => router.refresh());
   }, [router]);
 
@@ -93,6 +112,7 @@ export function RefreshDashboard({
         {t("updatedAt", { when })}
       </span>
       <Button
+        ref={button}
         size="icon"
         variant="outline"
         aria-label={t("refresh")}
