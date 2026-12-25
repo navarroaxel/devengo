@@ -17,9 +17,11 @@ export function RefreshPrices() {
       onClick={() =>
         start(async () => {
           const r = await refreshMyPrices();
-          // Some prices came in: a warning, not a failure.
           if (r.ok) toast.success(t("refreshed", { count: r.fetched }));
-          else toast.warning(t("refreshPartial", { count: r.fetched }));
+          // Some prices came in: a warning. None at all is a failure.
+          else if (r.fetched > 0)
+            toast.warning(t("refreshPartial", { count: r.fetched }));
+          else toast.error(t("refreshPartial", { count: r.fetched }));
         })
       }
     >

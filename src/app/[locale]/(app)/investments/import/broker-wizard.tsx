@@ -108,14 +108,15 @@ export function BrokerImportWizard({
         rows: valid.map((x) => x.row),
       });
       if (r.ok) {
-        toast.success(
-          t("importDone", {
-            imported: r.imported,
-            duplicates: r.duplicates,
-            unmatched: r.unmatched,
-            created: r.createdInstruments,
-          }),
-        );
+        const text = t("importDone", {
+          imported: r.imported,
+          duplicates: r.duplicates,
+          unmatched: r.unmatched,
+          created: r.createdInstruments,
+        });
+        // Rows left out for want of an instrument: done, but not completely.
+        if (r.unmatched > 0) toast.warning(text);
+        else toast.success(text);
         setRows([]);
         setHeaders([]);
       } else {

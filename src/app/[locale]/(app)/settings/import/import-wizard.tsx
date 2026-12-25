@@ -101,9 +101,13 @@ export function ImportWizard({
         rows: valid.map((r) => r.row),
       });
       if (res.ok) {
-        toast.success(
-          t("done", { imported: res.imported, skipped: res.skipped }),
-        );
+        const text = t("done", {
+          imported: res.imported,
+          skipped: res.skipped,
+        });
+        // Only the valid rows were sent: the invalid ones were left out.
+        if (invalid.length > 0) toast.warning(text);
+        else toast.success(text);
         setRows([]);
         setHeaders([]);
       } else {

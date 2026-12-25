@@ -76,6 +76,10 @@
   --toast-warning-bg: oklch(0.962 0.059 95.617); /* amber-100 */
   --toast-warning-text: oklch(0.473 0.137 46.201); /* amber-800 */
   --toast-warning-border: oklch(0.879 0.169 91.605); /* amber-300 */
+  /* Sonner's own light info colours are 4.35:1, under the 4.5:1 minimum. */
+  --toast-info-bg: oklch(0.932 0.032 255.585); /* blue-100 */
+  --toast-info-text: oklch(0.424 0.199 265.638); /* blue-800 */
+  --toast-info-border: oklch(0.809 0.105 251.813); /* blue-300 */
   --border: oklch(0.922 0 0); /* neutral-200 */
   --input: oklch(0.87 0 0); /* neutral-300 */
   --ring: oklch(0.623 0.214 259.815); /* blue-500 */
@@ -121,6 +125,9 @@
   --toast-warning-bg: oklch(0.414 0.112 45.904); /* amber-900 */
   --toast-warning-text: oklch(0.962 0.059 95.617); /* amber-100 */
   --toast-warning-border: oklch(0.666 0.179 58.318); /* amber-600 */
+  --toast-info-bg: oklch(0.379 0.146 265.522); /* blue-900 */
+  --toast-info-text: oklch(0.932 0.032 255.585); /* blue-100 */
+  --toast-info-border: oklch(0.546 0.245 262.881); /* blue-600 */
   --border: oklch(0.269 0 0); /* neutral-800 */
   --input: oklch(0.371 0 0); /* neutral-700 */
   --ring: oklch(0.623 0.214 259.815);
