@@ -2,7 +2,7 @@
 
 import { RefreshCwIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useTransition } from "react";
+import { useCallback, useEffect, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { BUSINESS_TZ } from "@/lib/dates";
@@ -27,11 +27,24 @@ export function RefreshDashboard({
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
+  // Set the moment a refresh starts, before `pending` shows it: coming back
+  // from another window fires visibilitychange and focus almost together, and
+  // both would see the data as old and fetch it twice.
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!pending) busy.current = false;
+  }, [pending]);
+
+  const refresh = useCallback(() => {
+    if (busy.current) return;
+    busy.current = true;
+    start(() => router.refresh());
+  }, [router]);
 
   useEffect(() => {
     const onReturn = () => {
       if (document.visibilityState !== "visible") return;
-      if (isStale(updatedAt, Date.now())) start(() => router.refresh());
+      if (isStale(updatedAt, Date.now())) refresh();
     };
     // Visibility covers switching tabs; focus covers coming back from
     // another window while the tab stayed visible.
@@ -41,7 +54,7 @@ export function RefreshDashboard({
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
     };
-  }, [updatedAt, router]);
+  }, [updatedAt, refresh]);
 
   // A fixed timezone, so the server and the browser render the same text.
   const time = new Intl.DateTimeFormat(locale, {
@@ -65,7 +78,7 @@ export function RefreshDashboard({
         // icon itself turns.
         disabled={pending}
         className="disabled:opacity-100"
-        onClick={() => start(() => router.refresh())}
+        onClick={refresh}
       >
         <RefreshCwIcon className={pending ? "animate-spin" : undefined} />
       </Button>
