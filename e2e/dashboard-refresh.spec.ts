@@ -13,12 +13,12 @@ test.afterEach(async () => {
  * Counts the RSC fetches of the dashboard: what `router.refresh()` sends. The
  * browser clock can be moved forward to make what is on screen look old.
  */
-async function open(page: Page) {
-  await page.addInitScript(() => {
+async function open(page: Page, clockOffsetMinutes = 0) {
+  await page.addInitScript((offset) => {
     const real = Date.now.bind(Date);
-    (window as unknown as { __skew: number }).__skew = 0;
+    (window as unknown as { __skew: number }).__skew = offset * 60_000;
     Date.now = () => real() + (window as unknown as { __skew: number }).__skew;
-  });
+  }, clockOffsetMinutes);
   let refreshes = 0;
   page.on("request", (r) => {
     if (r.url().includes("/dashboard") && r.headers()["rsc"] === "1")
@@ -96,20 +96,49 @@ test("dashboard: the refresh button fetches once and shows it is busy", async ({
   expect(d.count()).toBe(before + 1);
 });
 
-test("dashboard: the label says how long ago, and moves on by itself", async ({
+test("dashboard: the label moves on by itself, with no event and no request", async ({
   page,
 }) => {
-  const d = await open(page);
+  // A fake clock, so the 30-second timer can be reached without waiting.
+  await page.clock.install();
+  let refreshes = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/dashboard") && r.headers()["rsc"] === "1")
+      refreshes++;
+  });
+  await page.goto("/en/dashboard");
   const label = page.getByText(/^Updated /);
   await expect(label).toHaveText("Updated just now");
   // The exact time stays in the tooltip.
   await expect(label).toHaveAttribute("title", /^\d{2}:\d{2} (AM|PM)$/);
-  // Three minutes on is under the five that trigger a refresh: only the text
-  // moves, and nothing is fetched.
-  const before = d.count();
-  await d.skewBy(3);
-  await d.comeBack();
+  await page.waitForTimeout(500);
+  const before = refreshes;
+  // Three minutes on, under the five that trigger a refresh. Only the
+  // interval can move the text: no focus or visibility event is sent.
+  await page.clock.fastForward("03:00");
   await expect(label).toHaveText("Updated 3 minutes ago");
   await page.waitForTimeout(500);
+  expect(refreshes).toBe(before);
+});
+
+test("dashboard: a browser clock an hour ahead does not refresh fresh data", async ({
+  page,
+}) => {
+  // Age is counted on this browser's clock from when the data arrived, not
+  // against the server's render time.
+  const d = await open(page, 60);
+  const before = d.count();
+  await d.comeBack();
+  await page.waitForTimeout(1000);
   expect(d.count()).toBe(before);
+});
+
+test("dashboard: a browser clock an hour behind still refreshes after five minutes", async ({
+  page,
+}) => {
+  const d = await open(page, -60);
+  const before = d.count();
+  await d.skewBy(-60 + 6);
+  await d.comeBack();
+  await expect.poll(d.count).toBe(before + 1);
 });

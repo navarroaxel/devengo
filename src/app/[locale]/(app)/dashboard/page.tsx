@@ -140,7 +140,9 @@ export default async function DashboardPage({
               </Link>
             ))}
           </div>
-          <RefreshDashboard updatedAt={renderedAt} />
+          {/* Keyed by the render: new data starts a new instance, which starts
+              counting its age from the moment it arrived. */}
+          <RefreshDashboard key={renderedAt} updatedAt={renderedAt} />
         </div>
       </div>
 

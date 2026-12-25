@@ -15,22 +15,29 @@ import { isStale } from "@/lib/stale";
  * stay as they are. The icon spins until the new data has arrived.
  *
  * Also refreshes on its own when the tab is looked at again after a while,
- * so a dashboard left open does not show an hour-old dollar. No timer: the
- * rates come from free third-party APIs, not worth polling on an idle tab.
+ * so a dashboard left open does not show an hour-old dollar. No timer fetches:
+ * the rates come from free third-party APIs, not worth polling on an idle tab.
+ *
+ * How old the data is, is measured with this browser's clock alone, from the
+ * moment it arrived: the server's render time is only shown as the exact time.
+ * Comparing the two clocks would make a browser a few minutes ahead refresh
+ * on every return, and one an hour behind wait an hour. The page keys this
+ * component by the render, so each new data starts a new count.
  */
 export function RefreshDashboard({
   updatedAt,
 }: {
-  /** When the server rendered what is on screen (epoch ms). */
+  /** When the server rendered what is on screen (epoch ms): for display. */
   updatedAt: number;
 }) {
   const t = useTranslations("Dashboard");
   const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
-  // Only the label depends on it: the minutes it shows move on their own, with
-  // no request. It starts at the render time, which is what the server used.
-  const [now, setNow] = useState(updatedAt);
+  // When this data reached the browser, and the time now on the same clock.
+  // The label's minutes move on by themselves, with no request.
+  const [arrivedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(arrivedAt);
   // Set the moment a refresh starts, before `pending` shows it: coming back
   // from another window fires visibilitychange and focus almost together, and
   // both would see the data as old and fetch it twice.
@@ -49,7 +56,7 @@ export function RefreshDashboard({
     const onReturn = () => {
       if (document.visibilityState !== "visible") return;
       setNow(Date.now());
-      if (isStale(updatedAt, Date.now())) refresh();
+      if (isStale(arrivedAt, Date.now())) refresh();
     };
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     // Visibility covers switching tabs; focus covers coming back from
@@ -61,7 +68,7 @@ export function RefreshDashboard({
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
     };
-  }, [updatedAt, refresh]);
+  }, [arrivedAt, refresh]);
 
   // The exact time, for the tooltip, in a fixed timezone so the server and
   // the browser render the same text.
@@ -70,7 +77,7 @@ export function RefreshDashboard({
     minute: "2-digit",
     timeZone: BUSINESS_TZ,
   }).format(updatedAt);
-  const ago = age(now - updatedAt);
+  const ago = age(now - arrivedAt);
   const when = ago
     ? new Intl.RelativeTimeFormat(locale, { numeric: "always" }).format(
         -ago.value,
