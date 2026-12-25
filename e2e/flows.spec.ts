@@ -795,17 +795,19 @@ async function withBenchmarkRow(
       [],
     )
   )[0];
-  await query(`delete from benchmark_series where symbol='SPY'`, []);
-  await query(
-    `insert into benchmark_series(symbol,from_date,fetched_on,closes,retry_after) values('SPY',$1,$2,$3::jsonb,$4)`,
-    [
-      fixture.from_date,
-      fixture.fetched_on,
-      JSON.stringify(fixture.closes),
-      fixture.retry_after,
-    ],
-  );
+  // Inside the try: if the fixture cannot be inserted, the real row still
+  // goes back.
   try {
+    await query(`delete from benchmark_series where symbol='SPY'`, []);
+    await query(
+      `insert into benchmark_series(symbol,from_date,fetched_on,closes,retry_after) values('SPY',$1,$2,$3::jsonb,$4)`,
+      [
+        fixture.from_date,
+        fixture.fetched_on,
+        JSON.stringify(fixture.closes),
+        fixture.retry_after,
+      ],
+    );
     await run(async () => {
       const [r] = await query<Record<string, string | null>>(
         `select fetched_on::text f, retry_after::text r, updated_at::text u, jsonb_array_length(closes)::text n from benchmark_series where symbol='SPY'`,
@@ -863,6 +865,14 @@ const SERIES = [
 ];
 
 test.describe("benchmark series store", () => {
+  // The row is shared by every session on this database for the length of a
+  // test, and a hard kill mid-run would leave the fixture in its place: only
+  // ever do that on a local database, never a shared or remote one.
+  test.skip(
+    !/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? ""),
+    "replaces the global SPY row: needs a local database",
+  );
+
   const view = async (page: Page) => {
     await page.goto("/en/investments/performance");
     await expect(
