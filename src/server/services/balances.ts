@@ -55,6 +55,25 @@ export async function accountBalances(userId: string, today: string) {
   return out;
 }
 
+/**
+ * What an observation of an account is made of: its balance and a mark of the
+ * movements behind it (how many, and when the latest was written). Two
+ * requests that saw the same account in the same state share the mark; any
+ * movement added or removed since changes it.
+ */
+async function accountMark(userId: string, accountId: string) {
+  const [row] = await getDb()
+    .select({
+      n: sql<string>`count(*)`,
+      latest: sql<string>`coalesce(max(${transaction.createdAt})::text, '')`,
+    })
+    .from(transaction)
+    .where(
+      and(eq(transaction.userId, userId), eq(transaction.accountId, accountId)),
+    );
+  return `${row.n}:${row.latest}`;
+}
+
 export type AdjustResult =
   | { ok: true; difference: string }
   | { ok: false; error: "notFound" | "notAdjustable" | "stale" | "unchanged" };
@@ -62,13 +81,19 @@ export type AdjustResult =
 /**
  * Records the difference between the balance the user was shown and the one
  * the account really holds, as a movement flagged as an adjustment. If the
- * balance moved since it was shown, nothing is written: the user must see the
- * new figure before correcting it.
+ * balance (or the account's currency) moved since it was shown, nothing is
+ * written: the user must see the new figure before correcting it.
+ *
+ * Two requests that saw the same state would both pass that check. Neon over
+ * HTTP has no transaction to serialize them, so the movement carries a
+ * reference built from what was observed, and the unique (user, reference)
+ * index lets only the first through: the other reports `stale`.
  */
 export async function adjustBalanceRow(
   userId: string,
   v: {
     accountId: string;
+    currency: string;
     calculated: Decimal.Value;
     actual: Decimal.Value;
     date: string;
@@ -87,7 +112,11 @@ export async function adjustBalanceRow(
     );
   if (!account) return { ok: false, error: "notFound" };
   if (!isAdjustable(account.type)) return { ok: false, error: "notAdjustable" };
+  // An empty account has a zero balance in any currency: the figure the user
+  // typed was in the one they were shown.
+  if (account.currency !== v.currency) return { ok: false, error: "stale" };
 
+  const mark = await accountMark(userId, account.id);
   const current = (await accountBalances(userId, v.date)).get(account.id);
   if (!new Decimal(v.calculated).eq(current ?? 0))
     return { ok: false, error: "stale" };
@@ -95,15 +124,21 @@ export async function adjustBalanceRow(
   const diff = adjustmentFor(current ?? 0, v.actual);
   if (!diff) return { ok: false, error: "unchanged" };
 
-  await db.insert(transaction).values({
-    userId,
-    date: v.date,
-    accountId: account.id,
-    categoryId: null,
-    amount: diff.toFixed(),
-    currency: account.currency,
-    description: v.description,
-    isAdjustment: true,
-  });
+  const inserted = await db
+    .insert(transaction)
+    .values({
+      userId,
+      date: v.date,
+      accountId: account.id,
+      categoryId: null,
+      amount: diff.toFixed(),
+      currency: account.currency,
+      description: v.description,
+      isAdjustment: true,
+      externalRef: `adjust:${account.id}:${new Decimal(v.calculated).toFixed()}:${mark}`,
+    })
+    .onConflictDoNothing()
+    .returning({ id: transaction.id });
+  if (inserted.length === 0) return { ok: false, error: "stale" };
   return { ok: true, difference: diff.toFixed() };
 }

@@ -5,6 +5,7 @@ const id = "3b9b0762-9783-4e8f-8bbb-a838e1f93d0b";
 const ok = (o: object) =>
   balanceAdjustSchema.safeParse({
     accountId: id,
+    currency: "ARS",
     calculated: "10",
     actual: "5",
     ...o,
@@ -28,7 +29,8 @@ describe("balanceAdjustSchema", () => {
     expect(ok({ actual: "1.123456789" })).toBe(false);
   });
 
-  it("needs an account id", () => {
+  it("needs an account id and the currency that was shown", () => {
     expect(ok({ accountId: "nope" })).toBe(false);
+    expect(ok({ currency: undefined })).toBe(false);
   });
 });

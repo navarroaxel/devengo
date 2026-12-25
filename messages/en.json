@@ -90,7 +90,7 @@
     "adjustConfirm": "Record adjustment",
     "adjustSaved": "Balance adjusted",
     "adjustUnchanged": "That is already the balance",
-    "adjustStale": "The balance changed while this was open. Review the new figure and try again.",
+    "adjustStale": "The balance changed while this was open. Open it again to see the new figure.",
     "adjustFailed": "Could not adjust the balance",
     "adjustmentDescription": "Balance adjustment",
     "types": {

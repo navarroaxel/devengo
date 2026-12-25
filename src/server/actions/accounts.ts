@@ -50,15 +50,17 @@ export async function adjustBalance(input: unknown) {
   try {
     const r = await adjustBalanceRow(session.user.id, {
       accountId: parsed.data.accountId,
+      currency: parsed.data.currency,
       calculated: parsed.data.calculated.replace(",", "."),
       actual: parsed.data.actual.replace(",", "."),
       date: businessToday(),
       description: t("adjustmentDescription"),
     });
-    if (!r.ok) return r;
+    // Revalidated on every outcome: after "stale" the page must hold the new
+    // balance, so reopening the dialog shows what changed.
+    revalidatePath("/", "layout");
+    return r;
   } catch {
     return { ok: false as const, error: "failed" as const };
   }
-  revalidatePath("/", "layout");
-  return { ok: true as const };
 }

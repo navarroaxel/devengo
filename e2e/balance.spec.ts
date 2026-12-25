@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { loginAsTestUser, query, type TestUser } from "./helpers";
 
 let u: TestUser;
@@ -21,6 +21,18 @@ async function move(amount: number, description: string) {
   );
 }
 
+// A click right after load can land before React has attached its handler, so
+// retry until the dialog is really open.
+async function openAdjustDialog(page: Page) {
+  const row = page.getByRole("row", { name: /E2E Bank/ });
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    await row.getByRole("button", { name: "Adjust balance" }).click();
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  return dialog;
+}
+
 const adjustments = () =>
   query<{ amount: string; category_id: string | null; is_adjustment: boolean }>(
     `select amount::text, category_id, is_adjustment from transaction where user_id=$1 and is_adjustment`,
@@ -36,8 +48,7 @@ test("adjusting a balance records the difference and leaves reports alone", asyn
   const row = page.getByRole("row", { name: /E2E Bank/ });
   await expect(row).toContainText("ARS 900.00");
 
-  await row.getByRole("button", { name: "Adjust balance" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = await openAdjustDialog(page);
   await expect(dialog.getByTestId("calculated")).toHaveText("ARS 900.00");
   // Typed before hydration can be lost: retry until the difference shows.
   await expect(async () => {
@@ -72,8 +83,7 @@ test("a balance that moved while the dialog was open is not adjusted", async ({
   await move(500, "salary");
   await page.goto("/en/settings/accounts");
   const row = page.getByRole("row", { name: /E2E Bank/ });
-  await row.getByRole("button", { name: "Adjust balance" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = await openAdjustDialog(page);
   await expect(dialog.getByTestId("calculated")).toHaveText("ARS 500.00");
 
   await move(-50, "coffee"); // elsewhere, meanwhile
@@ -85,10 +95,57 @@ test("a balance that moved while the dialog was open is not adjusted", async ({
   }).toPass();
   await dialog.getByRole("button", { name: "Record adjustment" }).click();
 
+  // Refused, and the dialog closes: what it showed is out of date.
   await expect(
     page.getByText(/The balance changed while this was open/),
   ).toBeVisible();
+  await expect(dialog).toBeHidden();
   expect(await adjustments()).toHaveLength(0);
+
+  // Reopened, it shows the balance as it is now, and the correction goes through.
+  await expect(row).toContainText("ARS 450.00");
+  await openAdjustDialog(page);
+  await expect(dialog.getByTestId("calculated")).toHaveText("ARS 450.00");
+  await expect(async () => {
+    await dialog.getByLabel("Real balance").fill("800");
+    await expect(dialog.getByTestId("difference")).toHaveText("ARS 350.00", {
+      timeout: 1_000,
+    });
+  }).toPass();
+  await dialog.getByRole("button", { name: "Record adjustment" }).click();
+  await expect(row).toContainText("ARS 800.00");
+  expect(await adjustments()).toHaveLength(1);
+});
+
+test("the same adjustment sent from two tabs is recorded once", async ({
+  page,
+  context,
+}) => {
+  await move(100, "salary");
+  const other = await context.newPage();
+  const open = async (p: typeof page) => {
+    await p.goto("/en/settings/accounts");
+    const dialog = await openAdjustDialog(p);
+    await expect(dialog.getByTestId("calculated")).toHaveText("ARS 100.00");
+    await expect(async () => {
+      await dialog.getByLabel("Real balance").fill("300");
+      await expect(dialog.getByTestId("difference")).toHaveText("ARS 200.00", {
+        timeout: 1_000,
+      });
+    }).toPass();
+    return dialog.getByRole("button", { name: "Record adjustment" });
+  };
+  const [a, b] = [await open(page), await open(other)];
+  await Promise.all([a.click(), b.click()]);
+
+  // One adds 200; the other is refused (stale) and nothing doubles.
+  await expect
+    .poll(async () => (await adjustments()).length)
+    .toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  const rows = await adjustments();
+  expect(rows).toHaveLength(1);
+  expect(Number(rows[0].amount)).toBe(200);
 });
 
 test("deleting the adjustment puts the balance back", async ({ page }) => {
