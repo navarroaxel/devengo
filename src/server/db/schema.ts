@@ -255,6 +255,9 @@ export const transaction = pgTable(
     }),
     // Dedup key for imports.
     externalRef: text("external_ref"),
+    // Brings the balance to what the account really holds. It counts for the
+    // balance and net worth but is not income or spending, so reports skip it.
+    isAdjustment: boolean("is_adjustment").notNull().default(false),
     ...timestamps,
   },
   (t) => [
