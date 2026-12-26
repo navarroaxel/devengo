@@ -41,6 +41,16 @@
 - New DB changes: `npm run db:generate` then review the SQL migration.
 - One phase of plan.md at a time; update the checklist there.
 
+## Git, PRs and production
+
+- Commits are GPG-signed: never `--no-gpg-sign`. After every commit check it was
+  created (`git log --oneline -1`); signing can time out.
+- Open PRs against `main` with `--reviewer @copilot`. The owner merges; agents
+  never do.
+- Production is read-only unless the owner explicitly authorizes a write. Never
+  print or store connection strings or session tokens; `.env*` files hold
+  secrets.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
