@@ -6,8 +6,17 @@ export function addAmounts(a: Decimal.Value, b: Decimal.Value): Decimal {
 }
 
 /**
+ * Intl accepts any three letters as a currency and gives it two decimals, so
+ * 0.001 BTC would read "BTC 0.00". Only real ISO 4217 codes get the currency
+ * style; everything else keeps up to eight decimals, as stored.
+ */
+let isoCodes: Set<string> | undefined;
+const isIso = (code: string) =>
+  (isoCodes ??= new Set(Intl.supportedValuesOf("currency"))).has(code);
+
+/**
  * Format an amount for display using the active locale. Falls back to
- * "1,234.50 CODE" for codes Intl rejects (e.g. USDT).
+ * "1,234.50 CODE" for codes that are not ISO currencies (e.g. USDT, BTC).
  */
 export function formatMoney(
   amount: Decimal.Value,
@@ -15,14 +24,17 @@ export function formatMoney(
   locale: string,
 ): string {
   const n = new Decimal(amount).toNumber(); // display only, never for math
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-    }).format(n);
-  } catch {
-    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(n)} ${currency}`;
+  if (isIso(currency)) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+      }).format(n);
+    } catch {
+      // fall through to the plain format
+    }
   }
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(n)} ${currency}`;
 }
 
 export type NumberFormat = "es" | "en";
