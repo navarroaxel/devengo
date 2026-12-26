@@ -143,14 +143,59 @@ describe("fci provider (listings stubbed)", () => {
   });
 
   it("returns nothing, without failing, for a fund no category lists", async () => {
-    stub({
-      "rentaFija/ultimo": [],
-      "mercadoDinero/ultimo": [],
-      "rentaMixta/ultimo": [],
-      "rentaVariable/ultimo": [],
-    });
+    stub(
+      Object.fromEntries(
+        ["rentaFija", "mercadoDinero", "rentaMixta", "rentaVariable"].flatMap(
+          (c) => [
+            [`${c}/ultimo`, []],
+            [`${c}/penultimo`, []],
+          ],
+        ),
+      ),
+    );
     expect(await fci.latest([ref("a", "Nope")], "2026-12-25")).toEqual([]);
     expect(await fci.history(ref("a", "Nope"))).toEqual([]);
+  });
+
+  it("prices a fund that is only in the previous listing", async () => {
+    stub({
+      "rentaFija/ultimo": [],
+      "rentaFija/penultimo": [fund("Fund A", "2026-12-22", 9)],
+    });
+    const q = await fci.latest([ref("a", "Fund A")], "2026-12-25");
+    expect(q.map((x) => [x.date, x.close])).toEqual([["2026-12-22", "9"]]);
+  });
+
+  it("falls back on the previous value when the latest one is a zero", async () => {
+    stub({
+      "rentaFija/ultimo": [fund("Fund A", "2026-12-23", 0)],
+      "rentaFija/penultimo": [fund("Fund A", "2026-12-22", 9)],
+    });
+    const q = await fci.latest([ref("a", "Fund A")], "2026-12-25");
+    expect(q.map((x) => x.close)).toEqual(["9"]);
+  });
+
+  describe("when a listing fails", () => {
+    const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {});
+
+    it("keeps what the other listings gave", async () => {
+      const log = quiet();
+      stub({
+        // rentaFija is down in both listings; mercadoDinero answers.
+        "mercadoDinero/ultimo": [fund("Fund B", "2026-12-23", 500)],
+        "mercadoDinero/penultimo": [fund("Fund B", "2026-12-22", 499)],
+      });
+      const q = await fci.latest([ref("b", "Fund B")], "2026-12-25");
+      expect(q.map((x) => x.close)).toEqual(["499", "500"]);
+      expect(log).toHaveBeenCalled();
+    });
+
+    it("keeps the latest value when only the previous listing fails", async () => {
+      quiet();
+      stub({ "rentaFija/ultimo": [fund("Fund A", "2026-12-23", 10)] });
+      const q = await fci.latest([ref("a", "Fund A")], "2026-12-25");
+      expect(q.map((x) => x.close)).toEqual(["10"]);
+    });
   });
 
   it("fails loudly when the feed is down, so the run reports it", async () => {

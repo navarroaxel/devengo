@@ -67,23 +67,59 @@ async function listing(category: string, which: "ultimo" | "penultimo") {
  * per fund, so the series builds up with the daily run; the second-to-last
  * listing covers a day that was missed. Categories are tried in turn and the
  * search stops once every fund was found.
+ *
+ * Both listings of a category are read independently: a fund can be absent
+ * from the latest one (not published yet, or a zero) and still have a value in
+ * the previous. One listing failing is skipped, as one ticker is at Yahoo; only
+ * every listing failing is an outage, which must not look like "nothing to do".
  */
 async function recent(instruments: InstrumentRef[]) {
   const wanted = new Set(
     instruments.map((i) => normalizeFundName(i.providerSymbols.fci!)),
   );
   const found = new Map<string, FundRow[]>();
+  let attempts = 0;
+  let failures = 0;
+  let lastError = "";
+  const read = async (
+    category: string,
+    which: "ultimo" | "penultimo",
+    missing: ReadonlySet<string>,
+  ) => {
+    attempts++;
+    try {
+      return parseFunds(await listing(category, which), missing);
+    } catch (e) {
+      failures++;
+      lastError = (e as Error).message;
+      console.error(`fci ${category}/${which} failed:`, lastError);
+      return new Map<string, FundRow>();
+    }
+  };
   for (const category of CATEGORIES) {
     if (found.size === wanted.size) break;
     const missing = new Set([...wanted].filter((k) => !found.has(k)));
-    const last = parseFunds(await listing(category, "ultimo"), missing);
-    if (!last.size) continue;
-    const before = parseFunds(await listing(category, "penultimo"), missing);
-    for (const [k, row] of last) {
+    const [last, before] = await Promise.all([
+      read(category, "ultimo", missing),
+      read(category, "penultimo", missing),
+    ]);
+    for (const k of new Set([...last.keys(), ...before.keys()])) {
       const prev = before.get(k);
-      found.set(k, prev && prev.date !== row.date ? [prev, row] : [row]);
+      const row = last.get(k);
+      found.set(
+        k,
+        // Oldest first; the same day listed twice counts once.
+        [prev, row].filter(
+          (r, n, all): r is FundRow =>
+            !!r && !(n === 0 && all[1] && all[1].date === r.date),
+        ),
+      );
     }
   }
+  if (attempts > 0 && failures === attempts)
+    throw new Error(
+      `argentinadatos fci failed for every listing: ${lastError}`,
+    );
   return found;
 }
 
