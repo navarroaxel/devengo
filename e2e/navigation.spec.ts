@@ -1,6 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { loginAsTestUser, type TestUser } from "./helpers";
 
+// A link clicked while Next is still prefetching its routes can change the URL
+// and never swap the page (seen ~1 in 100 runs; 0 in 300 once the network is
+// quiet). Phone users can hit it too: the fix, if any, is upstream.
+async function settle(page: Page) {
+  await page.waitForLoadState("networkidle");
+}
+
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
   u = await loginAsTestUser(context);
@@ -14,7 +21,9 @@ test("phone quick-add menu opens the expense form from any page", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/bills");
+  await settle(page);
   await page.getByRole("button", { name: "Quick add" }).click();
+  await settle(page);
   await page.getByRole("link", { name: "Transaction", exact: true }).click();
   await expect(page.getByLabel(/^Amount/)).toBeVisible();
   // The flag is dropped from the URL so a refresh doesn't reopen the form.
@@ -24,7 +33,9 @@ test("phone quick-add menu opens the expense form from any page", async ({
 test("phone quick-add menu opens the investment form", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/bills");
+  await settle(page);
   await page.getByRole("button", { name: "Quick add" }).click();
+  await settle(page);
   await page.getByRole("link", { name: "Investment", exact: true }).click();
   await expect(page).toHaveURL(/\/investments\/transactions/);
   // The page has an always-visible "Instrument" filter, so look inside the dialog.
@@ -38,11 +49,13 @@ test("phone quick-add goes straight to the form where the intent is clear", asyn
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/en/transactions");
+  await settle(page);
   await page.getByRole("link", { name: "Transaction", exact: true }).click();
   await expect(page.getByLabel(/^Amount/)).toBeVisible();
 
   // Crypto: a deposit, so the type starts as deposit and not buy.
   await page.goto("/en/crypto");
+  await settle(page);
   await page.getByRole("link", { name: "Crypto deposit" }).click();
   await expect(page.getByLabel("Type")).toHaveValue("deposit");
   await expect(page).not.toHaveURL(/new=/);
