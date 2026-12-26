@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
 import type {
   InstrumentRef,
@@ -16,9 +17,30 @@ const CATEGORIES = [
   "rentaVariable",
 ] as const;
 
+// `vcp` arrives as a string: see parseListing.
 const rowsSchema = z.array(
-  z.object({ fondo: z.string(), fecha: z.string(), vcp: z.number() }),
+  z.object({
+    fondo: z.string(),
+    fecha: z.string(),
+    // null: the fund has no value that day; the row is skipped, not the listing.
+    vcp: z
+      .string()
+      .regex(/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/)
+      .nullable(),
+  }),
 );
+
+/**
+ * Pure: the response body -> JSON, with every `vcp` kept as the digits that
+ * were published. JSON.parse would round it to a double (about 15 significant
+ * digits) before it is ever turned back into a string, and unit values are
+ * money: they are never a `number` here.
+ */
+export function parseListing(body: string): unknown {
+  return JSON.parse(
+    body.replace(/("vcp"\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, '$1"$2"'),
+  );
+}
 
 /** Names compare without case, accents or stray spaces ("Dólares" = "dolares"). */
 export const normalizeFundName = (s: string) =>
@@ -47,8 +69,11 @@ export function parseFunds(
   const out = new Map<string, FundRow>();
   for (const r of rowsSchema.parse(json)) {
     const key = normalizeFundName(r.fondo);
-    if (wanted.has(key) && r.vcp > 0)
-      out.set(key, { name: r.fondo, date: r.fecha, vcp: String(r.vcp) });
+    if (r.vcp === null) continue;
+    const vcp = new Decimal(r.vcp);
+    // toFixed: a plain decimal, which the numeric column takes (no exponent).
+    if (wanted.has(key) && vcp.gt(0))
+      out.set(key, { name: r.fondo, date: r.fecha, vcp: vcp.toFixed() });
   }
   return out;
 }
@@ -59,7 +84,7 @@ async function listing(category: string, which: "ultimo" | "penultimo") {
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) throw new Error(`argentinadatos fci responded ${res.status}`);
-  return res.json();
+  return parseListing(await res.text());
 }
 
 /**

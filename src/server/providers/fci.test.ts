@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fci, normalizeFundName, parseFunds } from "./fci";
+import { fci, normalizeFundName, parseFunds, parseListing } from "./fci";
 
 const rows = [
   {
@@ -17,6 +17,8 @@ const rows = [
   },
   { fondo: "Hole Fund", fecha: "2026-12-23", vcp: 0 },
 ];
+// What the provider really feeds parseFunds: the body parsed by parseListing.
+const wire = (r: unknown) => parseListing(JSON.stringify(r));
 const want = (...names: string[]) => new Set(names.map(normalizeFundName));
 
 describe("normalizeFundName", () => {
@@ -27,9 +29,33 @@ describe("normalizeFundName", () => {
   });
 });
 
+describe("parseListing", () => {
+  it("keeps the published digits of a unit value as a string", () => {
+    expect(
+      parseListing('[{"fondo":"A","vcp":326792190.12345678,"ccp":1.5}]'),
+    ).toEqual([{ fondo: "A", vcp: "326792190.12345678", ccp: 1.5 }]);
+  });
+
+  it("only touches vcp, and tolerates spaces and exponents", () => {
+    expect(parseListing('[{"vcp" : 1e-7,"patrimonio":42}]')).toEqual([
+      { vcp: "1e-7", patrimonio: 42 },
+    ]);
+  });
+
+  it("skips a row without a unit value instead of failing the listing", () => {
+    const m = parseFunds(
+      parseListing(
+        '[{"fondo":"A","fecha":"2026-12-23","vcp":null},{"fondo":"B","fecha":"2026-12-23","vcp":2}]',
+      ),
+      want("A", "B"),
+    );
+    expect([...m.values()].map((r) => r.name)).toEqual(["B"]);
+  });
+});
+
 describe("parseFunds", () => {
   it("finds a fund by name regardless of accents and case", () => {
-    const m = parseFunds(rows, want("cocos ahorro dolares - clase a"));
+    const m = parseFunds(wire(rows), want("cocos ahorro dolares - clase a"));
     expect([...m.values()]).toEqual([
       {
         name: "Cocos Ahorro Dólares - Clase A",
@@ -40,28 +66,28 @@ describe("parseFunds", () => {
   });
 
   it("does not mix up share classes of the same fund", () => {
-    const m = parseFunds(rows, want("Cocos Ahorro Dólares - Clase B"));
+    const m = parseFunds(wire(rows), want("Cocos Ahorro Dólares - Clase B"));
     expect([...m.values()].map((r) => r.vcp)).toEqual(["1087.105"]);
   });
 
   it("returns nothing for funds that were not asked for", () => {
-    expect(parseFunds(rows, want("Other Fund")).size).toBe(0);
+    expect(parseFunds(wire(rows), want("Other Fund")).size).toBe(0);
   });
 
   it("drops a zero unit value: it is a gap in the feed, not a price", () => {
-    expect(parseFunds(rows, want("Hole Fund")).size).toBe(0);
+    expect(parseFunds(wire(rows), want("Hole Fund")).size).toBe(0);
   });
 
   it("keeps the unit value as a string, without float noise", () => {
     const [r] = parseFunds(
-      [{ fondo: "X", fecha: "2026-12-23", vcp: 32679.219 }],
+      wire([{ fondo: "X", fecha: "2026-12-23", vcp: 32679.219 }]),
       want("X"),
     ).values();
     expect(r.vcp).toBe("32679.219");
   });
 
   it("throws on a payload that is not a listing", () => {
-    expect(() => parseFunds({ fondo: "X" }, want("X"))).toThrow();
+    expect(() => parseFunds(wire({ fondo: "X" }), want("X"))).toThrow();
   });
 });
 
@@ -79,9 +105,12 @@ describe("fci provider (listings stubbed)", () => {
       vi.fn(async (url: string) => {
         const key = url.replace(/^.*\/fci\//, "");
         calls.push(key);
-        return key in listings
-          ? new Response(JSON.stringify(listings[key]))
-          : new Response("", { status: 404 });
+        if (!(key in listings)) return new Response("", { status: 404 });
+        const body = listings[key];
+        // A string is the raw body, to control how numbers are written.
+        return new Response(
+          typeof body === "string" ? body : JSON.stringify(body),
+        );
       }),
     );
     return calls;
@@ -155,6 +184,26 @@ describe("fci provider (listings stubbed)", () => {
     );
     expect(await fci.latest([ref("a", "Nope")], "2026-12-25")).toEqual([]);
     expect(await fci.history(ref("a", "Nope"))).toEqual([]);
+  });
+
+  it("keeps every digit of a unit value, which a double would round", async () => {
+    stub({
+      "rentaFija/ultimo":
+        '[{"fondo":"Fund A","fecha":"2026-12-23","vcp":326792190.12345678}]',
+      "rentaFija/penultimo": "[]",
+    });
+    const q = await fci.latest([ref("a", "Fund A")], "2026-12-25");
+    expect(q.map((x) => x.close)).toEqual(["326792190.12345678"]);
+  });
+
+  it("writes an exponent unit value as a plain decimal", async () => {
+    stub({
+      "rentaFija/ultimo":
+        '[{"fondo":"Fund A","fecha":"2026-12-23","vcp":1.5e-7}]',
+      "rentaFija/penultimo": "[]",
+    });
+    const q = await fci.latest([ref("a", "Fund A")], "2026-12-25");
+    expect(q.map((x) => x.close)).toEqual(["0.00000015"]);
   });
 
   it("prices a fund that is only in the previous listing", async () => {
