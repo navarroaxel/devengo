@@ -30,6 +30,32 @@ jobs:
       - name: Format
         run: npx prettier --check .
 
+      # A schema.ts change without its migration would pass every other step
+      # and then break production (migrations are applied by hand, not on
+      # deploy). `generate` needs no database: if it has anything to write, the
+      # migration is missing.
+      - name: Migrations match the schema
+        run: |
+          npx drizzle-kit generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::src/server/db/schema.ts changed without a migration. Run npm run db:generate and commit drizzle/."
+            git status --porcelain drizzle
+            exit 1
+          fi
+
+      # Not a failure: a reminder that these statements lose data or lock a
+      # table, so they deserve a look before they reach production.
+      - name: Flag destructive migrations
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          added=$(git diff --name-only --diff-filter=A "origin/${{ github.base_ref }}" HEAD -- 'drizzle/*.sql')
+          for f in $added; do
+            grep -nEi 'DROP (TABLE|COLUMN)|TRUNCATE|DELETE FROM|ALTER COLUMN .* (TYPE|SET NOT NULL)|RENAME' "$f" | while IFS= read -r hit; do
+              echo "::warning file=$f::Destructive or locking statement: $hit"
+            done
+          done
+
       - name: Lint
         run: npm run lint
 
@@ -55,3 +81,67 @@ jobs:
           GOOGLE_CLIENT_SECRET: ci
           ALLOWED_EMAIL: ci@example.com
           CRON_SECRET: ci
+
+  # The browser suite against a throwaway Postgres, so it never touches a
+  # developer or production database. It also proves that every migration
+  # applies cleanly to an empty database, in order.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: devengo_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d devengo_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://ci:ci@localhost:5432/devengo_e2e
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-0000
+      BETTER_AUTH_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ci
+      GOOGLE_CLIENT_SECRET: ci
+      ALLOWED_EMAIL: ci@example.com
+      CRON_SECRET: ci
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Apply migrations
+        run: npm run db:migrate
+
+      # Reference data (currencies) is seeded by a script, not by a migration;
+      # the specs create accounts that point at it.
+      - name: Seed reference data
+        run: npm run db:seed
+
+      # A production server, not `next dev`: no on-demand compilation to race.
+      - name: Build
+        run: npm run build
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npx playwright test
+
+      - name: Keep the traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

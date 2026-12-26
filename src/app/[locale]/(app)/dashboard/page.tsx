@@ -27,6 +27,7 @@ import { RebuildHistory } from "./rebuild-history";
 import { RefreshDashboard } from "./refresh-dashboard";
 import { FxMajors } from "./fx-majors";
 import { UsdtLiquidity } from "./usdt-liquidity";
+import { HealthNotice } from "./health-notice";
 
 export default async function DashboardPage({
   params,
@@ -143,6 +144,10 @@ export default async function DashboardPage({
           <RefreshDashboard updatedAt={renderedAt} />
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <HealthNotice userId={userId} today={today} />
+      </Suspense>
 
       <div className="flex flex-wrap items-start gap-4">
         <Suspense fallback={null}>

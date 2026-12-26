@@ -36,6 +36,7 @@
   },
   "Settings": {
     "title": "Settings",
+    "health": "Data health",
     "language": "Language",
     "theme": "Theme",
     "theme_light": "Light",
@@ -643,6 +644,28 @@
     "categories": "Categories",
     "instruments": "Instruments",
     "import": "Import data"
+  },
+  "Health": {
+    "title": "Data health",
+    "intro": "Things in your movements of the last {days} days that look like typing mistakes. They are suggestions: nothing is changed for you.",
+    "empty": "Nothing to review. Your recent movements look consistent.",
+    "notice": "{count, plural, one {# thing to review in your data} other {# things to review in your data}}",
+    "review": "Review",
+    "openInMovements": "Open in movements",
+    "paysCard": "Looks like a payment of {card}",
+    "involves": "{count, plural, one {# movement} other {# movements}}",
+    "currencyMismatch": {
+      "title": "Recorded in another currency than its account",
+      "help": "An account's balance only adds movements in its own currency, so these count for nothing there. Move them to an account in their currency, or fix the currency."
+    },
+    "possibleDuplicate": {
+      "title": "Possible duplicates",
+      "help": "Same account, day and amount, with different descriptions or only one of them imported. If it is the same purchase, delete one."
+    },
+    "cardPaymentAsExpense": {
+      "title": "Card payment recorded as an expense",
+      "help": "Paying a card statement is a transfer to the card's account. As an expense it counts as spending twice and the card's debt does not go down. Delete it and record a transfer instead."
+    }
   },
   "Common": {
     "errorTitle": "Something went wrong",

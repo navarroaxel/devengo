@@ -36,6 +36,7 @@
   },
   "Settings": {
     "title": "Ajustes",
+    "health": "Salud de los datos",
     "language": "Idioma",
     "theme": "Tema",
     "theme_light": "Claro",
@@ -643,6 +644,28 @@
     "categories": "Categorías",
     "instruments": "Instrumentos",
     "import": "Importar datos"
+  },
+  "Health": {
+    "title": "Salud de los datos",
+    "intro": "Cosas de tus movimientos de los últimos {days} días que parecen errores de carga. Son sugerencias: no se cambia nada por vos.",
+    "empty": "Nada para revisar. Tus movimientos recientes se ven consistentes.",
+    "notice": "{count, plural, one {# cosa para revisar en tus datos} other {# cosas para revisar en tus datos}}",
+    "review": "Revisar",
+    "openInMovements": "Abrir en movimientos",
+    "paysCard": "Parece el pago de {card}",
+    "involves": "{count, plural, one {# movimiento} other {# movimientos}}",
+    "currencyMismatch": {
+      "title": "Cargados en otra moneda que su cuenta",
+      "help": "El saldo de una cuenta solo suma movimientos en su propia moneda, así que estos no cuentan para nada ahí. Pasalos a una cuenta en esa moneda, o corregí la moneda."
+    },
+    "possibleDuplicate": {
+      "title": "Posibles duplicados",
+      "help": "Misma cuenta, día e importe, con descripciones distintas o con solo uno importado. Si es la misma compra, borrá uno."
+    },
+    "cardPaymentAsExpense": {
+      "title": "Pago de tarjeta cargado como gasto",
+      "help": "Pagar el resumen de una tarjeta es una transferencia a la cuenta de la tarjeta. Como gasto cuenta dos veces y la deuda de la tarjeta no baja. Borralo y cargá una transferencia."
+    }
   },
   "Common": {
     "errorTitle": "Algo salió mal",

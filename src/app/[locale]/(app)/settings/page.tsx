@@ -28,6 +28,7 @@ export default async function SettingsPage({
         <Link href="/settings/categories">{t("categories")}</Link>
         <Link href="/settings/instruments">{ti("nav.instruments")}</Link>
         <Link href="/settings/import">{t("import")}</Link>
+        <Link href="/settings/health">{t("health")}</Link>
       </nav>
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">{t("language")}</h2>
