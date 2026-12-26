@@ -133,16 +133,21 @@ test("the same adjustment sent from two tabs is recorded once", async ({
         timeout: 1_000,
       });
     }).toPass();
-    return dialog.getByRole("button", { name: "Record adjustment" });
+    return {
+      dialog,
+      record: dialog.getByRole("button", { name: "Record adjustment" }),
+    };
   };
   const [a, b] = [await open(page), await open(other)];
-  await Promise.all([a.click(), b.click()]);
+  await Promise.all([a.record.click(), b.record.click()]);
 
-  // One adds 200; the other is refused (stale) and nothing doubles.
-  await expect
-    .poll(async () => (await adjustments()).length)
-    .toBeGreaterThan(0);
-  await page.waitForTimeout(1000);
+  // Both answers are in when both dialogs have closed: the winner on success,
+  // the loser on its "stale" refusal. Only then is it safe to count rows, so a
+  // slow second insert cannot land after the assertion.
+  await Promise.all([
+    expect(a.dialog).toBeHidden(),
+    expect(b.dialog).toBeHidden(),
+  ]);
   const rows = await adjustments();
   expect(rows).toHaveLength(1);
   expect(Number(rows[0].amount)).toBe(200);
