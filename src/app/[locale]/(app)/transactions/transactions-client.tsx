@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { notify } from "@/lib/notify";
@@ -69,6 +70,7 @@ export function TransactionsClient({
   autoOpenAdd: boolean;
 }) {
   const t = useTranslations("Transactions");
+  const ask = useConfirm();
   const [mode, setMode] = useState<Mode | null>(null);
   const [pending, start] = useTransition();
   useOpenOnNewFlag(autoOpenAdd ? "1" : undefined, () => {
@@ -149,15 +151,15 @@ export function TransactionsClient({
                       size="sm"
                       variant="outline"
                       disabled={pending}
-                      onClick={() => {
-                        if (
-                          !confirm(
-                            r.isTransfer
-                              ? t("confirmDeleteTransfer")
-                              : t("confirmDelete"),
-                          )
-                        )
-                          return;
+                      onClick={async () => {
+                        const ok = await ask({
+                          title: r.isTransfer
+                            ? t("confirmDeleteTransfer")
+                            : t("confirmDelete"),
+                          confirmLabel: t("delete"),
+                          destructive: true,
+                        });
+                        if (!ok) return;
                         start(async () => {
                           const res = await deleteTransaction(r.id);
                           notify(res.ok, t("deleted"), t("deleteFailed"));

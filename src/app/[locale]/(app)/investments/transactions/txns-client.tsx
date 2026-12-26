@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import Decimal from "decimal.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
@@ -84,6 +85,7 @@ export function InvestmentTxnsClient({
   newFlag?: string;
 }) {
   const t = useTranslations("Investments");
+  const ask = useConfirm();
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [pending, start] = useTransition();
   // What a new row starts as; `?new=deposit` is the crypto quick-add.
@@ -159,8 +161,15 @@ export function InvestmentTxnsClient({
                       size="sm"
                       variant="outline"
                       disabled={pending}
-                      onClick={() => {
-                        if (!confirm(t("confirmDelete"))) return;
+                      onClick={async () => {
+                        if (
+                          !(await ask({
+                            title: t("confirmDelete"),
+                            confirmLabel: t("delete"),
+                            destructive: true,
+                          }))
+                        )
+                          return;
                         start(async () => {
                           const res = await deleteInvestmentTxn(r.id);
                           notify(res.ok, t("deleted"), t("deleteFailed"));

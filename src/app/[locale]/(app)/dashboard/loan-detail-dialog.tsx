@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -60,6 +61,7 @@ function LoanDetail({
   onClose: () => void;
 }) {
   const t = useTranslations("Loans");
+  const ask = useConfirm();
   const { pending, run } = useLoanRun();
   const money = (v: string) => formatMoney(v, l.currency, locale);
   const label = (key: string) => t(loanKey(key, l.direction));
@@ -166,9 +168,13 @@ function LoanDetail({
           type="button"
           className="self-start text-xs text-muted-foreground underline"
           disabled={pending}
-          onClick={() => {
-            if (window.confirm(label("deleteConfirm")))
-              run(() => deleteLoan(l.id), onClose);
+          onClick={async () => {
+            const ok = await ask({
+              title: label("deleteConfirm"),
+              confirmLabel: label("deleteLoan"),
+              destructive: true,
+            });
+            if (ok) run(() => deleteLoan(l.id), onClose);
           }}
         >
           {label("deleteLoan")}

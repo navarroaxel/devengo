@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -41,6 +42,7 @@ export function CategoriesManager({
   locale: string;
 }) {
   const t = useTranslations("Categories");
+  const ask = useConfirm();
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [pending, start] = useTransition();
   const name = (c: Row) => (locale === "es" ? c.nameEs : c.nameEn);
@@ -104,8 +106,15 @@ export function CategoriesManager({
                     size="sm"
                     variant="outline"
                     disabled={pending}
-                    onClick={() => {
-                      if (!confirm(t("confirmDelete"))) return;
+                    onClick={async () => {
+                      if (
+                        !(await ask({
+                          title: t("confirmDelete"),
+                          confirmLabel: t("delete"),
+                          destructive: true,
+                        }))
+                      )
+                        return;
                       start(async () => {
                         const r = await deleteCategory(row.id);
                         notify(r.ok, t("deleted"), t("deleteFailed"));
