@@ -46,6 +46,7 @@ export interface TxRow {
   currency: string;
   description: string;
   isTransfer: boolean;
+  isAdjustment: boolean;
 }
 
 type Mode =
@@ -119,11 +120,13 @@ export function TransactionsClient({
                   <TableCell className="whitespace-nowrap">{r.date}</TableCell>
                   <TableCell>{r.description}</TableCell>
                   <TableCell>
-                    {r.isTransfer
-                      ? t("transferLabel")
-                      : r.categoryId
-                        ? catById.get(r.categoryId)
-                        : "—"}
+                    {r.isAdjustment
+                      ? t("adjustmentLabel")
+                      : r.isTransfer
+                        ? t("transferLabel")
+                        : r.categoryId
+                          ? catById.get(r.categoryId)
+                          : "—"}
                   </TableCell>
                   <TableCell>{r.accountName}</TableCell>
                   <TableCell
@@ -132,19 +135,23 @@ export function TransactionsClient({
                     {formatMoney(r.amount, r.currency, locale)}
                   </TableCell>
                   <TableCell className="space-x-2 text-right whitespace-nowrap">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setMode(
-                          r.isTransfer
-                            ? { kind: "transferNote", row: r }
-                            : { kind: "edit", row: r },
-                        )
-                      }
-                    >
-                      {t("edit")}
-                    </Button>
+                    {/* An adjustment is undone by deleting it: the form only
+                        knows income and expenses. */}
+                    {!r.isAdjustment && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setMode(
+                            r.isTransfer
+                              ? { kind: "transferNote", row: r }
+                              : { kind: "edit", row: r },
+                          )
+                        }
+                      >
+                        {t("edit")}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"

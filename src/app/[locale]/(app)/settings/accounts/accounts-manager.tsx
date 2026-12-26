@@ -1,10 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import Decimal from "decimal.js";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { notify } from "@/lib/notify";
+import { AmountInput } from "@/components/amount-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,12 +28,20 @@ import {
   accountSchema,
   type AccountInput,
 } from "@/lib/schemas/account";
-import { deleteAccount, saveAccount } from "@/server/actions/accounts";
+import { adjustmentFor } from "@/lib/balance";
+import { formatMoney } from "@/lib/money";
+import {
+  adjustBalance,
+  deleteAccount,
+  saveAccount,
+} from "@/server/actions/accounts";
 import { NativeSelect } from "@/components/ui/native-select";
 
 interface Row extends Omit<AccountInput, "institution"> {
   id: string;
   institution: string | null;
+  /** The balance to check against the real one; null where it cannot be. */
+  balance: string | null;
 }
 
 export function AccountsManager({
@@ -42,7 +52,9 @@ export function AccountsManager({
   currencies: string[];
 }) {
   const t = useTranslations("Accounts");
+  const locale = useLocale();
   const [editing, setEditing] = useState<Row | "new" | null>(null);
+  const [adjusting, setAdjusting] = useState<Row | null>(null);
   const [pending, start] = useTransition();
 
   return (
@@ -57,9 +69,18 @@ export function AccountsManager({
           <TableHeader>
             <TableRow>
               <TableHead>{t("name")}</TableHead>
-              <TableHead>{t("type")}</TableHead>
-              <TableHead>{t("currency")}</TableHead>
-              <TableHead>{t("institution")}</TableHead>
+              {/* On a phone the balance matters more than these: it already
+                  carries the currency. */}
+              <TableHead className="hidden sm:table-cell">
+                {t("type")}
+              </TableHead>
+              <TableHead className="hidden sm:table-cell">
+                {t("currency")}
+              </TableHead>
+              <TableHead className="hidden sm:table-cell">
+                {t("institution")}
+              </TableHead>
+              <TableHead className="text-right">{t("balance")}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -67,10 +88,30 @@ export function AccountsManager({
             {accounts.map((a) => (
               <TableRow key={a.id} className={a.isActive ? "" : "opacity-50"}>
                 <TableCell>{a.name}</TableCell>
-                <TableCell>{t(`types.${a.type}`)}</TableCell>
-                <TableCell>{a.currency}</TableCell>
-                <TableCell>{a.institution}</TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {t(`types.${a.type}`)}
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {a.currency}
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  {a.institution}
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums">
+                  {a.balance === null
+                    ? "—"
+                    : formatMoney(a.balance, a.currency, locale)}
+                </TableCell>
                 <TableCell className="space-x-2 text-right">
+                  {a.balance !== null && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setAdjusting(a)}
+                    >
+                      {t("adjust")}
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -98,6 +139,25 @@ export function AccountsManager({
           </TableBody>
         </Table>
       )}
+      <Dialog
+        open={adjusting !== null}
+        onOpenChange={(o) => !o && setAdjusting(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {adjusting && t("adjustTitle", { name: adjusting.name })}
+            </DialogTitle>
+          </DialogHeader>
+          {adjusting && (
+            <AdjustForm
+              key={adjusting.id}
+              row={adjusting}
+              onDone={() => setAdjusting(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={editing !== null}
         onOpenChange={(o) => !o && setEditing(null)}
@@ -188,6 +248,87 @@ function AccountForm({
       </label>
       <Button type="submit" loading={form.formState.isSubmitting}>
         {t("save")}
+      </Button>
+    </form>
+  );
+}
+
+function AdjustForm({ row, onDone }: { row: Row; onDone: () => void }) {
+  const t = useTranslations("Accounts");
+  const locale = useLocale();
+  const [actual, setActual] = useState("");
+  const [pending, start] = useTransition();
+  // The dialog can be closed while the request is out, and another opened. Only
+  // the instance that sent it may close anything when the answer comes back.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const calculated = row.balance ?? "0";
+  const diff = /^\d+(\.\d+)?$/.test(actual)
+    ? adjustmentFor(calculated, actual)
+    : null;
+  const money = (v: Decimal.Value) => formatMoney(v, row.currency, locale);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!diff) return;
+    start(async () => {
+      const r = await adjustBalance({
+        accountId: row.id,
+        currency: row.currency,
+        calculated,
+        actual,
+      });
+      if (r.ok) {
+        notify(true, t("adjustSaved"), t("adjustFailed"));
+        if (alive.current) onDone();
+        return;
+      }
+      notify(
+        false,
+        "",
+        r.error === "stale"
+          ? t("adjustStale")
+          : r.error === "unchanged"
+            ? t("adjustUnchanged")
+            : t("adjustFailed"),
+      );
+      // The balance on this form is out of date: close it, so opening it
+      // again (the page has been refreshed) shows the current one.
+      if (r.error === "stale" && alive.current) onDone();
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">{t("adjustHelp")}</p>
+      <div className="flex justify-between text-sm">
+        <span>{t("calculated")}</span>
+        <span className="tabular-nums" data-testid="calculated">
+          {money(calculated)}
+        </span>
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        {t("actual")}
+        <AmountInput
+          name="actual"
+          value={actual}
+          onValueChange={setActual}
+          autoFocus
+        />
+      </label>
+      <div className="flex justify-between text-sm">
+        <span>{t("difference")}</span>
+        <span className="tabular-nums" data-testid="difference">
+          {diff ? money(diff) : "—"}
+        </span>
+      </div>
+      <Button type="submit" disabled={!diff} loading={pending}>
+        {t("adjustConfirm")}
       </Button>
     </form>
   );
