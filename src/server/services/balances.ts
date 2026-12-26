@@ -58,20 +58,42 @@ export async function accountBalances(userId: string, today: string) {
 /**
  * What an observation of an account is made of: its balance and a mark of the
  * movements behind it (how many, and when the latest was written). Two
- * requests that saw the same account in the same state share the mark; any
- * movement added or removed since changes it.
+ * requests that saw the account in the same state share the mark; any movement
+ * that counts towards today's balance, added or removed since, changes it.
+ * Movements dated after `today` do not count: they leave the balance alone, so
+ * they must not make two requests that saw the same balance look different.
  */
-async function accountMark(userId: string, accountId: string) {
-  const [row] = await getDb()
-    .select({
-      n: sql<string>`count(*)`,
-      latest: sql<string>`coalesce(max(${transaction.createdAt})::text, '')`,
-    })
-    .from(transaction)
-    .where(
-      and(eq(transaction.userId, userId), eq(transaction.accountId, accountId)),
-    );
-  return `${row.n}:${row.latest}`;
+async function accountMark(userId: string, accountId: string, today: string) {
+  const db = getDb();
+  const [[moves], [invested]] = await Promise.all([
+    db
+      .select({
+        n: sql<string>`count(*)`,
+        latest: sql<string>`coalesce(max(${transaction.createdAt})::text, '')`,
+      })
+      .from(transaction)
+      .where(
+        and(
+          eq(transaction.userId, userId),
+          eq(transaction.accountId, accountId),
+          lte(transaction.date, today),
+        ),
+      ),
+    db
+      .select({
+        n: sql<string>`count(*)`,
+        latest: sql<string>`coalesce(max(${investmentTxn.createdAt})::text, '')`,
+      })
+      .from(investmentTxn)
+      .where(
+        and(
+          eq(investmentTxn.userId, userId),
+          eq(investmentTxn.accountId, accountId),
+          lte(investmentTxn.date, today),
+        ),
+      ),
+  ]);
+  return `${moves.n}:${moves.latest}:${invested.n}:${invested.latest}`;
 }
 
 export type AdjustResult =
@@ -116,7 +138,7 @@ export async function adjustBalanceRow(
   // typed was in the one they were shown.
   if (account.currency !== v.currency) return { ok: false, error: "stale" };
 
-  const mark = await accountMark(userId, account.id);
+  const mark = await accountMark(userId, account.id, v.date);
   const current = (await accountBalances(userId, v.date)).get(account.id);
   if (!new Decimal(v.calculated).eq(current ?? 0))
     return { ok: false, error: "stale" };
