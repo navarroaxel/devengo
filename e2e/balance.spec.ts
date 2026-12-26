@@ -66,7 +66,7 @@ test("adjusting a balance records the difference and leaves reports alone", asyn
   expect(adj.category_id).toBeNull();
 
   // The movements list shows it as an adjustment, not editable.
-  await page.goto("/en/transactions");
+  await page.goto("/en/transactions?from=&to=");
   const line = page.getByRole("row", { name: /Balance adjustment/ });
   await expect(line).toContainText("Adjustment");
   await expect(line.getByRole("button", { name: "Edit" })).toHaveCount(0);
@@ -159,7 +159,7 @@ test("deleting the adjustment puts the balance back", async ({ page }) => {
     "ARS 275.00",
   );
 
-  await page.goto("/en/transactions");
+  await page.goto("/en/transactions?from=&to=");
   const adjustmentRow = page.getByRole("row", { name: /Balance adjustment/ });
   const dialog = page.getByRole("dialog");
   // The click can land before hydration and do nothing: retry until the dialog opens.

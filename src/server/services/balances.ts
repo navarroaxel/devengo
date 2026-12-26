@@ -60,10 +60,16 @@ export async function accountBalances(userId: string, today: string) {
  * movements behind it (how many, and when the latest was written). Two
  * requests that saw the account in the same state share the mark; any movement
  * that counts towards today's balance, added or removed since, changes it.
- * Movements dated after `today` do not count: they leave the balance alone, so
- * they must not make two requests that saw the same balance look different.
+ * Movements dated after `today`, or in another currency than the account's, do
+ * not count: they leave the balance alone, so they must not make two requests
+ * that saw the same balance look different.
  */
-async function accountMark(userId: string, accountId: string, today: string) {
+async function accountMark(
+  userId: string,
+  accountId: string,
+  currency: string,
+  today: string,
+) {
   const db = getDb();
   const [[moves], [invested]] = await Promise.all([
     db
@@ -76,6 +82,7 @@ async function accountMark(userId: string, accountId: string, today: string) {
         and(
           eq(transaction.userId, userId),
           eq(transaction.accountId, accountId),
+          eq(transaction.currency, currency),
           lte(transaction.date, today),
         ),
       ),
@@ -89,6 +96,7 @@ async function accountMark(userId: string, accountId: string, today: string) {
         and(
           eq(investmentTxn.userId, userId),
           eq(investmentTxn.accountId, accountId),
+          eq(investmentTxn.currency, currency),
           lte(investmentTxn.date, today),
         ),
       ),
@@ -138,7 +146,7 @@ export async function adjustBalanceRow(
   // typed was in the one they were shown.
   if (account.currency !== v.currency) return { ok: false, error: "stale" };
 
-  const mark = await accountMark(userId, account.id, v.date);
+  const mark = await accountMark(userId, account.id, account.currency, v.date);
   const current = (await accountBalances(userId, v.date)).get(account.id);
   if (!new Decimal(v.calculated).eq(current ?? 0))
     return { ok: false, error: "stale" };
