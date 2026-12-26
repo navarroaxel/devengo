@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsTestUser, query, type TestUser } from "./helpers";
+import { loginAsTestUser, query, type TestUser, openDialog } from "./helpers";
 
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
@@ -44,7 +44,7 @@ test("holdings: close a position at the last price, warned when it is old", asyn
     await expect(
       fresh.getByRole("button", { name: "More actions for E2EFRESH" }),
     ).toHaveCSS("cursor", "pointer");
-    await cross.click();
+    await openDialog(page, cross);
     await expect(dialog.getByText(/may not match the market/)).toHaveCount(0);
 
     // Selling more than held is announced and tied to the field.
@@ -80,10 +80,12 @@ test("holdings: close a position at the last price, warned when it is old", asyn
     expect(sale).toEqual({ q: "10.00000000", a: "1500.00000000" });
 
     // Old price: still offered, with the warning.
-    await page
-      .getByRole("row", { name: /E2EOLD/ })
-      .getByRole("button", { name: "Close E2EOLD position" })
-      .click();
+    await openDialog(
+      page,
+      page
+        .getByRole("row", { name: /E2EOLD/ })
+        .getByRole("button", { name: "Close E2EOLD position" }),
+    );
     await expect(dialog.getByText(/may not match the market/)).toBeVisible();
     await expect(dialog.getByLabel(/^Price/)).toHaveAccessibleDescription(
       /may not match the market/,
@@ -182,11 +184,12 @@ test("an edited sale is held to the position too, and the holdings dialog says w
 
     // Editing the sale of 3 up to 11 would sell more than the 10 bought.
     await page.goto("/en/investments/transactions");
-    await page
-      .getByRole("row", { name: /Sell.*E2EEDIT/ })
-      .getByRole("button", { name: "Edit" })
-      .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = await openDialog(
+      page,
+      page
+        .getByRole("row", { name: /Sell.*E2EEDIT/ })
+        .getByRole("button", { name: "Edit" }),
+    );
     await dialog.getByLabel("Quantity").fill("11");
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(/you hold less than that now/)).toBeVisible();
@@ -195,10 +198,12 @@ test("an edited sale is held to the position too, and the holdings dialog says w
     // The holdings dialog loaded with 7 held; a sale from another tab lands
     // first, so the server refuses this one with the same reason.
     await page.goto("/en/investments");
-    await page
-      .getByRole("row", { name: /E2EEDIT/ })
-      .getByRole("button", { name: "Close E2EEDIT position" })
-      .click();
+    await openDialog(
+      page,
+      page
+        .getByRole("row", { name: /E2EEDIT/ })
+        .getByRole("button", { name: "Close E2EEDIT position" }),
+    );
     await add("sell", 5);
     await dialog.getByLabel(/^Price/).fill("100");
     await dialog.getByRole("button", { name: "Sell", exact: true }).click();
@@ -254,11 +259,14 @@ test("moving a sale to another instrument keeps the original until it fits", asy
 
     const move = async (to: string) => {
       await page.goto("/en/investments/transactions");
-      await page
-        .getByRole("row", { name: /Sell.*E2EFROM|Sell.*E2EFULL|Sell.*E2EROOM/ })
-        .getByRole("button", { name: "Edit" })
-        .click();
-      const dialog = page.getByRole("dialog");
+      const dialog = await openDialog(
+        page,
+        page
+          .getByRole("row", {
+            name: /Sell.*E2EFROM|Sell.*E2EFULL|Sell.*E2EROOM/,
+          })
+          .getByRole("button", { name: "Edit" }),
+      );
       await dialog.getByPlaceholder(/^Search/).fill(to);
       await page.getByRole("option", { name: new RegExp(to) }).click();
       await dialog.getByRole("button", { name: "Save" }).click();
@@ -311,11 +319,12 @@ test("fixing the price of a sale in an already short position is allowed", async
     await add("sell", 7, "2026-01-07");
 
     await page.goto("/en/investments/transactions");
-    await page
-      .getByRole("row", { name: /2026-01-07.*Sell.*E2ESHORT/ })
-      .getByRole("button", { name: "Edit" })
-      .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = await openDialog(
+      page,
+      page
+        .getByRole("row", { name: /2026-01-07.*Sell.*E2ESHORT/ })
+        .getByRole("button", { name: "Edit" }),
+    );
     await dialog.getByLabel(/^Price/).fill("120");
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
@@ -348,11 +357,12 @@ test("saving an edit of a sale that no longer exists says so", async ({
       );
     }
     await page.goto("/en/investments/transactions");
-    await page
-      .getByRole("row", { name: /Sell.*E2EGONE/ })
-      .getByRole("button", { name: "Edit" })
-      .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = await openDialog(
+      page,
+      page
+        .getByRole("row", { name: /Sell.*E2EGONE/ })
+        .getByRole("button", { name: "Edit" }),
+    );
     // Another tab moved or deleted it while this editor stayed open.
     await query(`delete from investment_txn where user_id=$1 and type='sell'`, [
       user.id,

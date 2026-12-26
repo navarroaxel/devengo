@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsTestUser, query, type TestUser } from "./helpers";
+import { loginAsTestUser, query, type TestUser, openDialog } from "./helpers";
 
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
@@ -11,7 +11,10 @@ test.afterEach(async () => {
 
 test("add an expense", async ({ page }) => {
   await page.goto("/en/transactions");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await openDialog(
+    page,
+    page.getByRole("button", { name: "Add", exact: true }),
+  );
   await page.getByLabel(/^Amount/).fill("1234.50");
   await page.getByLabel("Description").fill("e2e lunch");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -27,7 +30,10 @@ test("add an expense", async ({ page }) => {
 test("pay a bill creates the expense and marks it paid", async ({ page }) => {
   await page.goto("/en/bills");
   await expect(page.getByText("E2E Electricity").first()).toBeVisible();
-  await page.getByRole("button", { name: "Pay", exact: true }).first().click();
+  await openDialog(
+    page,
+    page.getByRole("button", { name: "Pay", exact: true }).first(),
+  );
   await page.getByRole("button", { name: "Confirm payment" }).click();
   await expect(page.getByText("Marked as paid")).toBeVisible();
 
@@ -86,11 +92,13 @@ test("a transfer can only have its description edited, on both legs", async ({
   );
 
   await page.goto("/en/transactions");
-  await page
-    .getByRole("row", { name: /e2e move/ })
-    .first()
-    .getByRole("button", { name: "Edit", exact: true })
-    .click();
+  await openDialog(
+    page,
+    page
+      .getByRole("row", { name: /e2e move/ })
+      .first()
+      .getByRole("button", { name: "Edit", exact: true }),
+  );
   await expect(
     page.getByRole("heading", { name: "Edit transfer" }),
   ).toBeVisible();

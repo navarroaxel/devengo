@@ -1,7 +1,12 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { config } from "dotenv";
 import { Client } from "pg";
-import type { BrowserContext } from "@playwright/test";
+import {
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 config({ path: ".env.local", quiet: true });
 
@@ -88,4 +93,19 @@ export async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
   } finally {
     await db.end();
   }
+}
+
+/**
+ * Clicks `trigger` until a dialog is on screen. The pages are server-rendered:
+ * a click that lands before React hydrates does nothing, and waiting for the
+ * dialog after it would just time out. Never clicks while a dialog is open,
+ * so a slow one cannot be opened twice.
+ */
+export async function openDialog(page: Page, trigger: Locator) {
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await trigger.click();
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  return dialog;
 }
