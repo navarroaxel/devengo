@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 
+import { usePathname } from "@/i18n/navigation";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,14 +35,39 @@ const ConfirmContext = React.createContext<Ask | null>(null);
  */
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Common");
-  const [options, setOptions] = React.useState<ConfirmOptions | null>(null);
+  const pathname = usePathname();
+  // The route is stored with the question: the provider outlives every page,
+  // so without it an open question would survive Back/Forward and later run
+  // the handler of a page the user already left.
+  const [request, setRequest] = React.useState<{
+    options: ConfirmOptions;
+    path: string;
+  } | null>(null);
   const resolver = React.useRef<((ok: boolean) => void) | null>(null);
+  const options = request?.path === pathname ? request.options : null;
 
   const settle = React.useCallback((ok: boolean) => {
     resolver.current?.(ok);
     resolver.current = null;
-    setOptions(null);
+    setRequest(null);
   }, []);
+
+  // Route changed: answer "no" so the caller's promise does not hang. The
+  // dialog itself is already hidden because the stored path no longer matches.
+  React.useEffect(() => {
+    return () => {
+      resolver.current?.(false);
+      resolver.current = null;
+      setRequest(null);
+    };
+  }, [pathname]);
+
+  // Back/Forward that only changes the query string keeps the same pathname.
+  React.useEffect(() => {
+    const cancel = () => settle(false);
+    window.addEventListener("popstate", cancel);
+    return () => window.removeEventListener("popstate", cancel);
+  }, [settle]);
 
   const ask = React.useCallback<Ask>(
     (next) =>
@@ -48,9 +75,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         // A second request while one is open means the first was abandoned.
         resolver.current?.(false);
         resolver.current = resolve;
-        setOptions(next);
+        setRequest({ options: next, path: pathname });
       }),
-    [],
+    [pathname],
   );
 
   return (
