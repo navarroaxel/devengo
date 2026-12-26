@@ -29,6 +29,7 @@ export const instrumentSchema = z.object({
   coingeckoId: z.string().trim().max(60),
   data912Kind: z.enum(["", ...DATA912_KINDS]),
   data912Symbol: z.string().trim().max(30),
+  fciName: z.string().trim().max(120),
 });
 export type InstrumentInput = z.infer<typeof instrumentSchema>;
 
