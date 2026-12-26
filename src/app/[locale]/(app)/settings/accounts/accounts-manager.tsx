@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -42,6 +43,7 @@ export function AccountsManager({
   currencies: string[];
 }) {
   const t = useTranslations("Accounts");
+  const ask = useConfirm();
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [pending, start] = useTransition();
 
@@ -82,8 +84,15 @@ export function AccountsManager({
                     size="sm"
                     variant="outline"
                     disabled={pending}
-                    onClick={() => {
-                      if (!confirm(t("confirmDelete"))) return;
+                    onClick={async () => {
+                      if (
+                        !(await ask({
+                          title: t("confirmDelete"),
+                          confirmLabel: t("delete"),
+                          destructive: true,
+                        }))
+                      )
+                        return;
                       start(async () => {
                         const r = await deleteAccount(a.id);
                         notify(r.ok, t("deleted"), t("deleteFailed"));

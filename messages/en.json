@@ -635,7 +635,9 @@
     "errorBody": "The page couldn't load. Your data is safe. Try again.",
     "retry": "Try again",
     "notFoundTitle": "Page not found",
-    "backHome": "Back to the dashboard"
+    "backHome": "Back to the dashboard",
+    "cancel": "Cancel",
+    "confirm": "Confirm"
   },
   "Earn": {
     "title": "Earn deposits",

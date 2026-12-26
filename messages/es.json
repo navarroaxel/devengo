@@ -635,7 +635,9 @@
     "errorBody": "No se pudo cargar la página. Tus datos están a salvo. Probá de nuevo.",
     "retry": "Reintentar",
     "notFoundTitle": "Página no encontrada",
-    "backHome": "Volver al panel"
+    "backHome": "Volver al panel",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
   },
   "Earn": {
     "title": "Depósitos Earn",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import Papa from "papaparse";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
@@ -45,6 +46,7 @@ export function ImportWizard({
   batches: Batch[];
 }) {
   const t = useTranslations("Import");
+  const ask = useConfirm();
   const [filename, setFilename] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, string>[]>([]);
@@ -287,8 +289,15 @@ export function ImportWizard({
                 size="sm"
                 variant="outline"
                 disabled={pending}
-                onClick={() => {
-                  if (!confirm(t("confirmUndo"))) return;
+                onClick={async () => {
+                  if (
+                    !(await ask({
+                      title: t("confirmUndo"),
+                      confirmLabel: t("undo"),
+                      destructive: true,
+                    }))
+                  )
+                    return;
                   start(async () => {
                     const r = await undoImport(b.id);
                     notify(r.ok, t("undone"), t("undoFailed"));

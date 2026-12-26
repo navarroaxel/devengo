@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/confirm-dialog";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { rotateIcsToken } from "@/server/actions/bills";
 
 export function IcsFeed({ token }: { token: string | null }) {
   const t = useTranslations("Settings");
+  const ask = useConfirm();
   const [pending, start] = useTransition();
   const url = token ? `${window.location.origin}/api/calendar/${token}` : "";
 
@@ -34,8 +36,16 @@ export function IcsFeed({ token }: { token: string | null }) {
           size="sm"
           variant="outline"
           loading={pending}
-          onClick={() => {
-            if (token && !confirm(t("icsRotateConfirm"))) return;
+          onClick={async () => {
+            if (
+              token &&
+              !(await ask({
+                title: t("icsRotateConfirm"),
+                confirmLabel: t("icsRotate"),
+                destructive: true,
+              }))
+            )
+              return;
             start(async () => {
               await rotateIcsToken();
             });
