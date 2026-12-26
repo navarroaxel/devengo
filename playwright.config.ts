@@ -4,6 +4,9 @@ const ci = !!process.env.CI;
 
 export default defineConfig({
   testDir: "./e2e",
+  // A hosted runner is several times slower than a laptop, and an assertion
+  // that waits for a server-rendered page should not fail because of that.
+  expect: { timeout: ci ? 15_000 : 5_000 },
   reporter: ci ? [["list"], ["github"]] : "list",
   webServer: {
     // CI builds first and serves the production bundle; locally `next dev`

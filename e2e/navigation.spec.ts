@@ -81,21 +81,26 @@ test("global search finds a bill and jumps to a page", async ({ page }) => {
   await expect(page.getByLabel(/^Amount/)).toBeVisible();
 });
 
-test("global search actions open the investment and crypto deposit forms", async ({
+// One check per test, each from a fresh page: a second action in the same page
+// started while the first one was still tidying its `?new=` parameter with
+// another navigation, and the two raced (seen once on a slow CI runner).
+async function runAction(page: Page, text: string) {
+  await page.goto("/en/dashboard");
+  const box = await openPalette(page);
+  await box.fill(text);
+  await page.keyboard.press("Enter");
+}
+
+test("global search: add investment opens the investment form", async ({
   page,
 }) => {
-  const run = async (text: string) => {
-    await page.goto("/en/dashboard");
-    const box = await openPalette(page);
-    await box.fill(text);
-    await page.keyboard.press("Enter");
-  };
-
-  await run("add invest");
+  await runAction(page, "add invest");
   await expect(page).toHaveURL(/\/investments\/transactions/);
   await expect(page.getByRole("dialog").getByLabel("Quantity")).toBeVisible();
+});
 
-  await run("add crypto");
+test("global search: add crypto opens the deposit form", async ({ page }) => {
+  await runAction(page, "add crypto");
   await expect(page).toHaveURL(/\/crypto/);
   await expect(page.getByRole("dialog").getByLabel("Type")).toHaveValue(
     "deposit",
