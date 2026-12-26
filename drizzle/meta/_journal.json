@@ -176,6 +176,13 @@
       "when": 1797536240687,
       "tag": "0024_flat_ronan",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798235996456,
+      "tag": "0025_useful_star_brand",
+      "breakpoints": true
     }
   ]
 }

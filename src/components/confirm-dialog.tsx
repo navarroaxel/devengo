@@ -44,7 +44,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     path: string;
   } | null>(null);
   const resolver = React.useRef<((ok: boolean) => void) | null>(null);
+  // Kept after closing so the dialog does not blank out during its exit
+  // animation (title gone, red button turning grey).
+  const [last, setLast] = React.useState<ConfirmOptions | null>(null);
   const options = request?.path === pathname ? request.options : null;
+  const view = options ?? last;
 
   const settle = React.useCallback((ok: boolean) => {
     resolver.current?.(ok);
@@ -75,6 +79,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         // A second request while one is open means the first was abandoned.
         resolver.current?.(false);
         resolver.current = resolve;
+        setLast(next);
         setRequest({ options: next, path: pathname });
       }),
     [pathname],
@@ -86,9 +91,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       <Dialog open={options !== null} onOpenChange={(o) => !o && settle(false)}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>{options?.title}</DialogTitle>
-            {options?.description && (
-              <DialogDescription>{options.description}</DialogDescription>
+            <DialogTitle>{view?.title}</DialogTitle>
+            {view?.description && (
+              <DialogDescription>{view.description}</DialogDescription>
             )}
           </DialogHeader>
           <DialogFooter>
@@ -96,10 +101,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               {t("cancel")}
             </Button>
             <Button
-              variant={options?.destructive ? "destructive" : "default"}
+              variant={view?.destructive ? "destructive" : "default"}
               onClick={() => settle(true)}
             >
-              {options?.confirmLabel ?? t("confirm")}
+              {view?.confirmLabel ?? t("confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsTestUser, query, type TestUser } from "./helpers";
+import { loginAsTestUser, openDialog, query, type TestUser } from "./helpers";
 
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
@@ -13,7 +13,10 @@ test("amount field masks thousands and saves the plain value", async ({
   page,
 }) => {
   await page.goto("/es/transactions");
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await openDialog(
+    page,
+    page.getByRole("button", { name: "Agregar", exact: true }),
+  );
   const amount = page.getByLabel(/^Monto/);
   await amount.pressSequentially("1234567,5");
   await expect(amount).toHaveValue("1.234.567,5");
@@ -33,7 +36,10 @@ test("amount field keeps the caret and ignores bad input while editing", async (
   page,
 }) => {
   await page.goto("/es/transactions");
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await openDialog(
+    page,
+    page.getByRole("button", { name: "Agregar", exact: true }),
+  );
   const amount = page.getByLabel(/^Monto/);
   const caret = () =>
     amount.evaluate((el: HTMLInputElement) => el.selectionStart);
@@ -76,7 +82,10 @@ test("amount field reads pasted amounts without changing their value", async ({
   page,
 }) => {
   await page.goto("/es/transactions");
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await openDialog(
+    page,
+    page.getByRole("button", { name: "Agregar", exact: true }),
+  );
   const amount = page.getByLabel(/^Monto/);
   const paste = (text: string) =>
     amount.evaluate((el: HTMLInputElement, t) => {

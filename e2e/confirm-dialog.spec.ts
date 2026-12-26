@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { loginAsTestUser, query, type TestUser } from "./helpers";
 
+// The page filters to the current month in the business timezone, so a fixture
+// dated with the database's UTC date can fall outside it near month end.
+const businessToday = () =>
+  new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
+
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
   u = await loginAsTestUser(context);
@@ -35,8 +42,8 @@ test("deleting asks in an in-page dialog, never a native prompt", async ({
 }) => {
   await query(
     `insert into transaction (user_id, account_id, date, amount, currency, description)
-     values ($1, $2, current_date, -10, 'ARS', 'e2e confirm me')`,
-    [u.id, u.accountId],
+     values ($1, $2, $3, -10, 'ARS', 'e2e confirm me')`,
+    [u.id, u.accountId, businessToday()],
   );
   // A native confirm() would fire this handler; the test fails if it does.
   page.on("dialog", () => {
@@ -71,8 +78,8 @@ test("a pending confirmation is cancelled when the user navigates back", async (
 }) => {
   await query(
     `insert into transaction (user_id, account_id, date, amount, currency, description)
-     values ($1, $2, current_date, -10, 'ARS', 'e2e stale confirm')`,
-    [u.id, u.accountId],
+     values ($1, $2, $3, -10, 'ARS', 'e2e stale confirm')`,
+    [u.id, u.accountId, businessToday()],
   );
   // Client-side navigation keeps the provider mounted, as in real use.
   await page.goto("/en/dashboard");
@@ -100,8 +107,8 @@ test("leaving by link drops the pending confirmation for good", async ({
 }) => {
   await query(
     `insert into transaction (user_id, account_id, date, amount, currency, description)
-     values ($1, $2, current_date, -10, 'ARS', 'e2e link confirm')`,
-    [u.id, u.accountId],
+     values ($1, $2, $3, -10, 'ARS', 'e2e link confirm')`,
+    [u.id, u.accountId, businessToday()],
   );
   await page.goto("/en/transactions");
   const row = page.getByRole("row", { name: /e2e link confirm/ });
