@@ -95,17 +95,34 @@ test("rebalancing: a holding with no price hides the plan", async ({
 test("rebalancing: in pesos the amounts use the MEP rate, not net worth", async ({
   page,
 }) => {
-  const [rate] = await query<{ rate: string }>(
-    `select rate from fx_rate where base='USD' and quote='ARS' and rate_type='mep' and date <= $1 order by date desc limit 1`,
-    [businessToday()],
-  );
-  test.skip(!rate, "no MEP rate stored in this database");
-  await hold("E2EAAA", 10);
-  await hold("E2EBBB", 5);
-  await page.goto("/en/investments/distribution?cur=ars");
-  const pesos = (600 * Number(rate.rate)).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  await expect(card(page)).toContainText(`Sell ARS ${pesos} of variable`);
+  const latestMep = async () =>
+    (
+      await query<{ rate: string }>(
+        `select rate from fx_rate where base='USD' and quote='ARS' and rate_type='mep' and date <= $1 order by date desc limit 1`,
+        [businessToday()],
+      )
+    )[0];
+  // A database without rates (a fresh CI one) gets one for the length of the
+  // test; a real one keeps its own, which is what the page will read.
+  let seeded: string | undefined;
+  let rate = await latestMep();
+  if (!rate) {
+    [{ id: seeded }] = await query<{ id: string }>(
+      `insert into fx_rate(date,base,quote,rate_type,rate,source) values($1,'USD','ARS','mep',1200,'e2e') returning id`,
+      [businessToday()],
+    );
+    rate = await latestMep();
+  }
+  try {
+    await hold("E2EAAA", 10);
+    await hold("E2EBBB", 5);
+    await page.goto("/en/investments/distribution?cur=ars");
+    const pesos = (600 * Number(rate.rate)).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    await expect(card(page)).toContainText(`Sell ARS ${pesos} of variable`);
+  } finally {
+    if (seeded) await query(`delete from fx_rate where id=$1`, [seeded]);
+  }
 });

@@ -1,5 +1,20 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { loginAsTestUser, type TestUser } from "./helpers";
+
+/**
+ * A refresh is an RSC request for the dashboard. `next start` also prefetches
+ * links (and re-prefetches them after a refresh) with the same header plus
+ * `next-router-prefetch` (values 1 and 3); `next dev` does not. A real refresh
+ * never carries that header, so anything that does is not counted.
+ */
+const isRefresh = (r: Request) => {
+  const h = r.headers();
+  return (
+    r.url().includes("/dashboard") &&
+    h["rsc"] === "1" &&
+    h["next-router-prefetch"] === undefined
+  );
+};
 
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
@@ -21,8 +36,7 @@ async function open(page: Page, clockOffsetMinutes = 0) {
   }, clockOffsetMinutes);
   let refreshes = 0;
   page.on("request", (r) => {
-    if (r.url().includes("/dashboard") && r.headers()["rsc"] === "1")
-      refreshes++;
+    if (isRefresh(r)) refreshes++;
   });
   await page.goto("/en/dashboard");
   const button = page.getByRole("button", { name: "Refresh", exact: true });
@@ -103,8 +117,7 @@ test("dashboard: the label moves on by itself, with no event and no request", as
   await page.clock.install();
   let refreshes = 0;
   page.on("request", (r) => {
-    if (r.url().includes("/dashboard") && r.headers()["rsc"] === "1")
-      refreshes++;
+    if (isRefresh(r)) refreshes++;
   });
   await page.goto("/en/dashboard");
   const label = page.getByText(/^Updated /);

@@ -10,6 +10,18 @@ import {
 
 config({ path: ".env.local", quiet: true });
 
+// The suite creates and deletes users directly in the database it is pointed
+// at, so it must never run against a remote one (production is on Neon).
+function testDatabaseUrl() {
+  const url = process.env.DATABASE_URL ?? "";
+  if (!/@(localhost|127\.0\.0\.1|host\.docker\.internal)[:/]/.test(url)) {
+    throw new Error(
+      "e2e refuses to run: DATABASE_URL is not a local database.",
+    );
+  }
+  return url;
+}
+
 export interface TestUser {
   id: string;
   accountId: string;
@@ -26,7 +38,7 @@ export interface TestUser {
 export async function loginAsTestUser(
   context: BrowserContext,
 ): Promise<TestUser> {
-  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  const db = new Client({ connectionString: testDatabaseUrl() });
   await db.connect();
   const id = `e2e-${randomUUID()}`;
   const token = randomUUID().replace(/-/g, "");
@@ -86,7 +98,7 @@ export async function loginAsTestUser(
 }
 
 export async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
-  const db = new Client({ connectionString: process.env.DATABASE_URL });
+  const db = new Client({ connectionString: testDatabaseUrl() });
   await db.connect();
   try {
     return (await db.query(sql, params)).rows as T[];
