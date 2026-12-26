@@ -8,18 +8,12 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { assertLocalDatabase } from "./local-database";
+
 config({ path: ".env.local", quiet: true });
 
-// The suite creates and deletes users directly in the database it is pointed
-// at, so it must never run against a remote one (production is on Neon).
 function testDatabaseUrl() {
-  const url = process.env.DATABASE_URL ?? "";
-  if (!/@(localhost|127\.0\.0\.1|host\.docker\.internal)[:/]/.test(url)) {
-    throw new Error(
-      "e2e refuses to run: DATABASE_URL is not a local database.",
-    );
-  }
-  return url;
+  return assertLocalDatabase(process.env.DATABASE_URL ?? "");
 }
 
 export interface TestUser {

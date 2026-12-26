@@ -105,15 +105,15 @@ test("rebalancing: in pesos the amounts use the MEP rate, not net worth", async 
   // A database without rates (a fresh CI one) gets one for the length of the
   // test; a real one keeps its own, which is what the page will read.
   let seeded: string | undefined;
-  let rate = await latestMep();
-  if (!rate) {
-    [{ id: seeded }] = await query<{ id: string }>(
-      `insert into fx_rate(date,base,quote,rate_type,rate,source) values($1,'USD','ARS','mep',1200,'e2e') returning id`,
-      [businessToday()],
-    );
-    rate = await latestMep();
-  }
   try {
+    let rate = await latestMep();
+    if (!rate) {
+      [{ id: seeded }] = await query<{ id: string }>(
+        `insert into fx_rate(date,base,quote,rate_type,rate,source) values($1,'USD','ARS','mep',1200,'e2e') returning id`,
+        [businessToday()],
+      );
+      rate = { rate: "1200" };
+    }
     await hold("E2EAAA", 10);
     await hold("E2EBBB", 5);
     await page.goto("/en/investments/distribution?cur=ars");

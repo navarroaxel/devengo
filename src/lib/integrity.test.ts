@@ -214,3 +214,28 @@ describe("ordering", () => {
     ]);
   });
 });
+
+describe("card names match whole words only", () => {
+  const visa = [
+    { id: "v", name: "Visa", type: "credit_card", currency: "ARS" },
+  ];
+  const bank = {
+    id: "b",
+    name: "Bank",
+    type: "bank",
+    currency: "ARS",
+  };
+  const spend = (description: string) =>
+    checkLedger([txn({ accountId: "b", description })], [
+      bank,
+      ...visa,
+    ] as never);
+
+  it("does not read 'divisas' as the card Visa", () => {
+    expect(spend("Compra de divisas")).toEqual([]);
+  });
+  it("still finds the card as a word, with punctuation and accents", () => {
+    expect(spend("Pago VISA")).toHaveLength(1);
+    expect(spend("pago-visa, resumen")).toHaveLength(1);
+  });
+});

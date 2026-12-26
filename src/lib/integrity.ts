@@ -129,10 +129,11 @@ function cardPaymentsAsExpenses(
     if (t.isTransferLeg || t.isAdjustment) continue;
     if (new Decimal(t.amount).gte(0)) continue;
     if (byId.get(t.accountId)?.type === "credit_card") continue;
-    const text = normalizeText(t.description);
+    // Padded so a name only matches whole words: "divisas" is not "visa".
+    const text = ` ${normalizeText(t.description)} `;
     // The longest name wins, so "Visa Banco Macro" is not read as "Visa".
     const card = cards
-      .filter((c) => text.includes(c.text))
+      .filter((c) => text.includes(` ${c.text} `))
       .sort((a, b) => b.text.length - a.text.length)[0];
     if (card)
       out.push({

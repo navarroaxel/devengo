@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const ci = !!process.env.CI;
+// CI=false or CI=0 means "not CI": some shells and tools export it that way.
+const ci = !!process.env.CI && !["false", "0"].includes(process.env.CI);
 
 export default defineConfig({
   testDir: "./e2e",

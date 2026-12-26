@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, lte } from "drizzle-orm";
 import { addDays } from "@/lib/bills/recurrence";
 import { checkLedger, type Finding } from "@/lib/integrity";
 import { getDb } from "@/server/db";
@@ -11,7 +11,7 @@ export const HEALTH_WINDOW_DAYS = 120;
 /** Findings over the recent ledger, newest first, with the accounts they name. */
 export async function ledgerHealth(userId: string, today: string) {
   const db = getDb();
-  const [accounts, txns] = await Promise.all([
+  const [accounts, txns, legs] = await Promise.all([
     db
       .select({
         id: financeAccount.id,
@@ -31,19 +31,30 @@ export async function ledgerHealth(userId: string, today: string) {
         description: transaction.description,
         externalRef: transaction.externalRef,
         isAdjustment: transaction.isAdjustment,
-        // `"transaction"."id"` is written out: in a one-table select Drizzle drops
-        // the qualifier from `${transaction.id}`, and inside the subquery a bare
-        // "id" would mean transfer.id.
-        isTransferLeg: sql<boolean>`exists (select 1 from ${transfer} where ${transfer.fromTransactionId} = "transaction"."id" or ${transfer.toTransactionId} = "transaction"."id")`,
       })
       .from(transaction)
       .where(
         and(
           eq(transaction.userId, userId),
           gte(transaction.date, addDays(today, -HEALTH_WINDOW_DAYS)),
+          // Future-dated entries (a planned expense) are not "recent".
+          lte(transaction.date, today),
         ),
       ),
+    // The user's transfer legs, read once: an EXISTS per movement would scan
+    // the transfer table, which has no index on its leg columns.
+    db
+      .select({
+        from: transfer.fromTransactionId,
+        to: transfer.toTransactionId,
+      })
+      .from(transfer)
+      .where(eq(transfer.userId, userId)),
   ]);
-  const findings: Finding[] = checkLedger(txns, accounts);
+  const legIds = new Set(legs.flatMap((l) => [l.from, l.to]));
+  const findings: Finding[] = checkLedger(
+    txns.map((t) => ({ ...t, isTransferLeg: legIds.has(t.id) })),
+    accounts,
+  );
   return { findings, accounts };
 }

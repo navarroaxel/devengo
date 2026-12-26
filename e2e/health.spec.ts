@@ -107,3 +107,14 @@ test("the notice and the page read in Spanish, with the plural right", async ({
     "Cargados en otra moneda que su cuenta",
   );
 });
+
+test("a mistake dated in the future is not part of the last 120 days", async ({
+  page,
+}) => {
+  await query(
+    `insert into transaction(user_id,account_id,date,amount,currency,description) values($1,$2,(now() + interval '40 days')::date,-20,'USD','e2e planned dollars')`,
+    [u.id, u.accountId],
+  );
+  await page.goto("/en/settings/health");
+  await expect(page.getByTestId("health-empty")).toBeVisible();
+});
