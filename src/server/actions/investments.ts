@@ -32,6 +32,7 @@ export async function saveInstrument(id: string | null, input: unknown) {
   const providerSymbols: Record<string, unknown> = {};
   if (v.yahooSymbol) providerSymbols.yahoo = v.yahooSymbol;
   if (v.coingeckoId) providerSymbols.coingecko = v.coingeckoId;
+  if (v.fciName) providerSymbols.fci = v.fciName;
   if (v.data912Kind && v.data912Symbol)
     providerSymbols.data912 = { kind: v.data912Kind, symbol: v.data912Symbol };
 

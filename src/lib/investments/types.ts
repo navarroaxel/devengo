@@ -40,6 +40,8 @@ export interface ProviderSymbols {
   /** CoinGecko coin id, e.g. "bitcoin" (not the ticker). */
   coingecko?: string;
   data912?: { kind: Data912Kind; symbol: string };
+  /** Fund name as ArgentinaDatos lists it, e.g. "Cocos Ahorro Dólares - Clase A". */
+  fci?: string;
 }
 
 /** Types whose quote is per 100 nominal by market convention. */

@@ -88,7 +88,17 @@ describe("instrumentSchema", () => {
     coingeckoId: "",
     data912Kind: "",
     data912Symbol: "",
+    fciName: "",
   };
+
+  it("keeps a fund name as typed, trimmed", () => {
+    expect(
+      instrumentSchema.parse({
+        ...valid,
+        fciName: "  Cocos Ahorro Dólares - Clase A ",
+      }).fciName,
+    ).toBe("Cocos Ahorro Dólares - Clase A");
+  });
 
   it("trims and upper-cases the symbol", () => {
     expect(instrumentSchema.parse(valid).symbol).toBe("AAPL");

@@ -158,6 +158,7 @@ function InstrumentForm({
           coingeckoId: row.providerSymbols.coingecko ?? "",
           data912Kind: row.providerSymbols.data912?.kind ?? "",
           data912Symbol: row.providerSymbols.data912?.symbol ?? "",
+          fciName: row.providerSymbols.fci ?? "",
         }
       : {
           symbol: "",
@@ -170,6 +171,7 @@ function InstrumentForm({
           coingeckoId: "",
           data912Kind: "",
           data912Symbol: "",
+          fciName: "",
         },
   });
 
@@ -310,6 +312,13 @@ function InstrumentForm({
             <Input {...form.register("data912Symbol")} placeholder="AL30" />
           </label>
         </div>
+        <label className="flex flex-col gap-1 text-sm">
+          {t("fciName")}
+          <Input
+            {...form.register("fciName")}
+            placeholder="Cocos Ahorro Dólares - Clase A"
+          />
+        </label>
         <p className="text-xs text-muted-foreground">{t("providersHelp")}</p>
       </fieldset>
       <Button type="submit" loading={form.formState.isSubmitting}>
