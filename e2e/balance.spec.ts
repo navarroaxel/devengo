@@ -160,11 +160,16 @@ test("deleting the adjustment puts the balance back", async ({ page }) => {
   );
 
   await page.goto("/en/transactions");
-  page.once("dialog", (d) => d.accept());
-  await page
-    .getByRole("row", { name: /Balance adjustment/ })
-    .getByRole("button", { name: "Delete" })
-    .click();
+  const adjustmentRow = page.getByRole("row", { name: /Balance adjustment/ });
+  const dialog = page.getByRole("dialog");
+  // The click can land before hydration and do nothing: retry until the dialog opens.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) {
+      await adjustmentRow.getByRole("button", { name: "Delete" }).click();
+    }
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(
     page.getByRole("row", { name: /Balance adjustment/ }),
   ).toHaveCount(0);
