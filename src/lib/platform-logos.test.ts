@@ -17,6 +17,13 @@ describe("platformLogo", () => {
     expect(platformLogo("XTB")?.src).toBe("/exchanges/xtb.png");
   });
 
+  it("shows Bybit's wordmark as a rounded square, not cropped into a circle", () => {
+    expect(platformLogo("Bybit")).toEqual({
+      src: "/exchanges/bybit.png",
+      shape: "square",
+    });
+  });
+
   it("has no logo for other accounts", () => {
     expect(platformLogo("Sueldo")).toBeNull();
   });
