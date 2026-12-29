@@ -21,6 +21,7 @@ const LOGOS = new Map<string, PlatformLogoSrc>(
     uala: { src: "/exchanges/uala.png", shape: "square" },
     wise: { src: "/exchanges/wise.png", shape: "square" },
     xtb: { src: "/exchanges/xtb.png", shape: "square" },
+    bybit: { src: "/exchanges/bybit.png", shape: "square" },
   } satisfies Record<string, PlatformLogoSrc>),
 );
 
