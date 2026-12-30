@@ -798,7 +798,7 @@
     "historyTotal": "Total, closed months",
     "historyAverage": "Monthly average, closed months",
     "historyEmpty": "No income recorded in this range.",
-    "historyNote": "Actual income by month, converted at the MEP rate of each payment date. The current month only counts what has been received so far.",
+    "historyNote": "Historical income by month, converted at the MEP rate of each payment date. The current month only counts what has been received so far.",
     "netGross": "{amount} gross"
   },
   "Cashflow": {

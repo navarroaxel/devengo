@@ -798,7 +798,7 @@
     "historyTotal": "Total, meses cerrados",
     "historyAverage": "Promedio mensual, meses cerrados",
     "historyEmpty": "No hay ingresos registrados en este rango.",
-    "historyNote": "Ingresos reales por mes, convertidos al MEP de la fecha de cada cobro. El mes en curso solo cuenta lo cobrado hasta hoy.",
+    "historyNote": "Ingresos históricos por mes, convertidos al MEP de la fecha de cada cobro. El mes en curso solo cuenta lo cobrado hasta hoy.",
     "netGross": "{amount} bruto"
   },
   "Cashflow": {
