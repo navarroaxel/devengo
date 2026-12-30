@@ -15,7 +15,8 @@ export function ProjectionTable({
   view: (ars: Decimal) => Decimal;
   money: (v: Decimal.Value) => string;
   monthLabel: (m: string) => string;
-  salaryRate: string;
+  /** Null: no recorded pay yet, the salary uses the MEP like the investments. */
+  salaryRate: string | null;
   mep: string;
 }) {
   const t = useTranslations("Income");
@@ -79,10 +80,12 @@ export function ProjectionTable({
         </table>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        {t("assumptions", {
-          salaryRate: salaryRate,
-          mep,
-        })}
+        {salaryRate
+          ? t("assumptions", {
+              salaryRate: Number(salaryRate),
+              mep: Number(mep),
+            })
+          : t("assumptionsMep", { mep: Number(mep) })}
       </p>
     </section>
   );

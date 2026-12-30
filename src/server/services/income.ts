@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, min } from "drizzle-orm";
 import { rentType } from "@/lib/distribution";
 import { payroll } from "@/lib/salary";
 import { invoiceAmount } from "@/lib/invoice-plan";
@@ -26,6 +26,22 @@ const empty = (): Record<IncomeSource, Decimal> => ({
   salary: new Decimal(0),
   billing: new Decimal(0),
 });
+
+/** Month (YYYY-MM) of the user's first income, or null when there is none. */
+export async function firstIncomeMonth(userId: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ first: min(transaction.date) })
+    .from(transaction)
+    .innerJoin(category, eq(category.id, transaction.categoryId))
+    .where(
+      and(
+        eq(transaction.userId, userId),
+        eq(category.kind, "income"),
+        gt(transaction.amount, "0"),
+      ),
+    );
+  return row?.first?.slice(0, 7) ?? null;
+}
 
 /** Real income of the last `months` months, split into salary and invoicing. */
 export async function incomeHistory(
@@ -58,7 +74,8 @@ export async function incomeHistory(
     months.map((m) => [m, { month: m, ars: empty(), usd: empty() }]),
   );
   for (const r of rows) {
-    if (r.date < from) continue;
+    // A payment dated later than today has not arrived yet.
+    if (r.date < from || r.date > today) continue;
     const m = out.get(r.date.slice(0, 7));
     if (!m) continue;
     // Automated pay and imported payslips are salary; the rest is invoicing.
@@ -90,7 +107,12 @@ export async function incomePlans(
   mepNow: Decimal,
   /** What-if monthly income tax (ARS) instead of the one saved on the plan. */
   incomeTaxOverride?: Decimal,
-): Promise<{ plans: IncomePlan[]; salaryRate: Decimal }> {
+): Promise<{
+  plans: IncomePlan[];
+  salaryRate: Decimal;
+  /** The rate comes from a recorded pay, not from the MEP fallback. */
+  salaryRateFromPay: boolean;
+}> {
   const db = getDb();
   const [salaries, invoices, lastPay] = await Promise.all([
     db
@@ -111,8 +133,9 @@ export async function incomePlans(
   ]);
   const paid = lastPay.filter((t) => t.ref?.startsWith("salary:")).at(-1);
   const gross = salaries[0] ? new Decimal(salaries[0].grossUsd) : null;
+  const salaryRateFromPay = !!paid && !!gross && !gross.isZero();
   const salaryRate =
-    paid && gross && !gross.isZero()
+    paid && gross && salaryRateFromPay
       ? new Decimal(paid.amount).div(gross)
       : mepNow;
 
@@ -136,7 +159,7 @@ export async function incomePlans(
       startMonth: p.startMonth,
     })),
   ];
-  return { plans, salaryRate };
+  return { plans, salaryRate, salaryRateFromPay };
 }
 
 /**

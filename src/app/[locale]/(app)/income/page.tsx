@@ -3,19 +3,27 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { decimalParam, displayCurrency } from "@/lib/display-currency";
 import { businessToday } from "@/lib/dates";
-import { nextMonths, pastMonths, projectMonths } from "@/lib/income-projection";
+import { historyMonths } from "@/lib/income-history";
+import {
+  monthSettled,
+  nextMonths,
+  pastMonths,
+  projectMonths,
+} from "@/lib/income-projection";
 import { formatMoney } from "@/lib/money";
 import { netWorthAt } from "@/lib/networth";
 import { requireSession } from "@/server/auth";
 import { convert } from "@/server/services/fx";
 import { loadRateTable } from "@/server/services/fx-db";
 import {
+  firstIncomeMonth,
   incomeHistory,
   incomePlans,
   investmentSnapshot,
 } from "@/server/services/income";
 import { loadNwData } from "@/server/services/networth";
 import { nextYearResult } from "@/server/services/income-estimate";
+import { HistoryTable } from "./history-table";
 import { IncomeCharts } from "./income-charts";
 import { NetResult } from "./net-result";
 import { ProjectionTable } from "./projection-table";
@@ -48,17 +56,37 @@ export default async function IncomePage({
   const rates = await loadRateTable("mep", today);
   const mepNow = await convert(1, "USD", "ARS", today, "mep", rates);
   const thisMonth = today.slice(0, 7);
-  const future = nextMonths(thisMonth, HORIZON);
+  // One extra month so the projection can start next month when this one is done.
+  const horizon = nextMonths(thisMonth, HORIZON + 1);
   // Real months end before the current one, which is still being projected.
   const past = pastMonths(thisMonth, HISTORY + 1).slice(0, -1);
+  // One query feeds the chart (last six closed months) and the history table,
+  // which holds every month and lets the browser pick the range.
+  const firstMonth = await firstIncomeMonth(userId);
+  const tableMonths = historyMonths("all", thisMonth, firstMonth);
 
-  const [history, { plans, salaryRate }, snap, nwData] = await Promise.all([
-    incomeHistory(userId, today, past),
-    incomePlans(userId, mepNow, taxOverride),
-    investmentSnapshot(userId, today, mepNow, future),
-    loadNwData(userId, today),
-  ]);
+  const [fullHistory, { plans, salaryRate, salaryRateFromPay }, snap, nwData] =
+    await Promise.all([
+      incomeHistory(userId, today, tableMonths),
+      incomePlans(userId, mepNow, taxOverride),
+      investmentSnapshot(userId, today, mepNow, horizon),
+      loadNwData(userId, today),
+    ]);
   const nw = await netWorthAt(nwData, today);
+
+  // This month is projected until its pay and invoice have arrived; after
+  // that it is real income (shown in the history) and the projection starts
+  // with the next month.
+  const plannedNow = projectMonths({
+    months: [thisMonth],
+    plans,
+    investedMonthly: 0,
+    bondInterestByMonth: new Map(),
+    startingCapital: 0,
+  })[0].bySource;
+  const receivedNow = fullHistory.find((h) => h.month === thisMonth)?.ars;
+  const settled = !!receivedNow && monthSettled(plannedNow, receivedNow);
+  const future = settled ? horizon.slice(1) : horizon.slice(0, HORIZON);
 
   const result = await nextYearResult(userId, today, rates, plans, mepNow);
 
@@ -67,12 +95,18 @@ export default async function IncomePage({
     .filter(([k]) => k !== "cash" && k !== "debt" && k !== "receivable")
     .reduce((s, [, v]) => s.plus(v.ars), new Decimal(0));
 
+  // A coupon still due this month is not in today's holdings; when the month
+  // is dropped from the projection it would otherwise be lost.
+  const dueThisMonth = settled
+    ? (snap.interest.get(thisMonth) ?? new Decimal(0))
+    : new Decimal(0);
+
   const projection = projectMonths({
     months: future,
     plans,
     investedMonthly: investUsd.mul(mepNow),
     bondInterestByMonth: snap.interest,
-    startingCapital: startingArs,
+    startingCapital: startingArs.plus(dueThisMonth),
   });
 
   // The projection is in ARS at today's rates; USD view divides by the same rate.
@@ -87,8 +121,19 @@ export default async function IncomePage({
       .format(new Date(`${m}-01T00:00:00Z`))
       .replace(".", "");
 
-  const pickHist = (h: (typeof history)[number], s: "salary" | "billing") =>
+  const pickHist = (h: (typeof fullHistory)[number], s: "salary" | "billing") =>
     (cur === "ARS" ? h.ars : h.usd)[s];
+  const history = fullHistory.filter(
+    (h) => past.includes(h.month) || (settled && h.month === thisMonth),
+  );
+  // The chart is padded to six months; the table starts at the first income.
+  const tableRows = fullHistory
+    .filter((h) => !!firstMonth && h.month >= firstMonth)
+    .map((h) => ({
+      month: h.month,
+      salary: pickHist(h, "salary").toFixed(),
+      billing: pickHist(h, "billing").toFixed(),
+    }));
   const actual = history.filter((h) => h.month < thisMonth);
   const avgActual = actual.length
     ? actual
@@ -242,12 +287,19 @@ export default async function IncomePage({
         }}
       />
 
+      <HistoryTable
+        rows={tableRows}
+        thisMonth={thisMonth}
+        currency={cur}
+        locale={locale}
+      />
+
       <ProjectionTable
         projection={projection}
         view={view}
         money={money}
         monthLabel={monthLabel}
-        salaryRate={salaryRate.toFixed(0)}
+        salaryRate={salaryRateFromPay ? salaryRate.toFixed(0) : null}
         mep={mepNow.toFixed(0)}
       />
     </div>

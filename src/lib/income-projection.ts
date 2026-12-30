@@ -70,6 +70,24 @@ export function projectMonths(opts: {
   });
 }
 
+/**
+ * Whether the current month has nothing left to project: the pay has arrived
+ * (any amount: deposits are net, the plan is gross) and the invoice is in
+ * full. With no income planned at all the month is never settled.
+ */
+export function monthSettled(
+  planned: Record<IncomeSource, Decimal.Value>,
+  received: Record<IncomeSource, Decimal.Value>,
+): boolean {
+  const plan = (s: IncomeSource) => new Decimal(planned[s]);
+  const got = (s: IncomeSource) => new Decimal(received[s]);
+  if (plan("salary").isZero() && plan("billing").isZero()) return false;
+  return (
+    (plan("salary").isZero() || got("salary").gt(0)) &&
+    (plan("billing").isZero() || got("billing").gte(plan("billing")))
+  );
+}
+
 /** `n` months ending at (and including) `to`, oldest first. */
 export function pastMonths(to: string, n: number): string[] {
   const [y, m] = to.split("-").map(Number);
