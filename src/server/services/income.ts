@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, min } from "drizzle-orm";
 import { rentType } from "@/lib/distribution";
 import { payroll } from "@/lib/salary";
 import { invoiceAmount } from "@/lib/invoice-plan";
@@ -26,6 +26,22 @@ const empty = (): Record<IncomeSource, Decimal> => ({
   salary: new Decimal(0),
   billing: new Decimal(0),
 });
+
+/** Month (YYYY-MM) of the user's first income, or null when there is none. */
+export async function firstIncomeMonth(userId: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ first: min(transaction.date) })
+    .from(transaction)
+    .innerJoin(category, eq(category.id, transaction.categoryId))
+    .where(
+      and(
+        eq(transaction.userId, userId),
+        eq(category.kind, "income"),
+        gt(transaction.amount, "0"),
+      ),
+    );
+  return row?.first?.slice(0, 7) ?? null;
+}
 
 /** Real income of the last `months` months, split into salary and invoicing. */
 export async function incomeHistory(

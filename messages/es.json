@@ -789,6 +789,16 @@
     "netExcluded": "Excluido de los gastos (categorías marcadas así, por año al mismo ritmo): {amount}.",
     "taxLabel": "Ganancias por mes",
     "taxDefault": "valor guardado",
+    "historyTitle": "Historial de ingresos",
+    "historyRange": "Rango",
+    "range6": "6 meses",
+    "range12": "12 meses",
+    "rangeAll": "Todo",
+    "inProgress": "hasta hoy",
+    "historyTotal": "Total, meses cerrados",
+    "historyAverage": "Promedio mensual, meses cerrados",
+    "historyEmpty": "No hay ingresos registrados en este rango.",
+    "historyNote": "Ingresos reales por mes, convertidos al MEP de la fecha de cada cobro. El mes en curso solo cuenta lo cobrado hasta hoy.",
     "netGross": "{amount} bruto"
   },
   "Cashflow": {

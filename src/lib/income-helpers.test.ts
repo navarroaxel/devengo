@@ -1,6 +1,11 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { pastMonths, sumPlans, yearlySpending } from "./income-projection";
+import {
+  monthSettled,
+  pastMonths,
+  sumPlans,
+  yearlySpending,
+} from "./income-projection";
 
 describe("pastMonths", () => {
   it("ends at the given month, oldest first, across a year boundary", () => {
@@ -34,5 +39,37 @@ describe("yearlySpending", () => {
     );
     expect(r.spending.toNumber()).toBe(2400);
     expect(r.excluded.toNumber()).toBe(480);
+  });
+});
+
+describe("monthSettled", () => {
+  const zero = { salary: 0, billing: 0 };
+
+  it("is settled once the pay arrived and the invoice is in full", () => {
+    expect(
+      monthSettled(
+        { salary: 9000, billing: 3589699.61 },
+        { salary: 7375887, billing: 3589699.61 },
+      ),
+    ).toBe(true);
+  });
+
+  it("is not while the pay or the invoice is still missing", () => {
+    const planned = { salary: 9000, billing: 3000 };
+    expect(monthSettled(planned, { salary: 0, billing: 3000 })).toBe(false);
+    expect(monthSettled(planned, { salary: 500, billing: 2999 })).toBe(false);
+  });
+
+  it("ignores a source with no plan this month", () => {
+    expect(
+      monthSettled({ salary: 0, billing: 3000 }, { ...zero, billing: 3000 }),
+    ).toBe(true);
+    expect(
+      monthSettled({ salary: 9000, billing: 0 }, { ...zero, salary: 1 }),
+    ).toBe(true);
+  });
+
+  it("never settles a month with nothing planned", () => {
+    expect(monthSettled(zero, { salary: 100, billing: 100 })).toBe(false);
   });
 });
