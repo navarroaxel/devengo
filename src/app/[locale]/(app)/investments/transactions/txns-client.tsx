@@ -27,7 +27,7 @@ import {
 import { businessToday } from "@/lib/dates";
 import { cashAmount } from "@/lib/investments/amount";
 import { TXN_TYPES, type TxnType } from "@/lib/investments/types";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatPrice } from "@/lib/money";
 import {
   investmentTxnSchema,
   type InvestmentTxnInput,
@@ -141,7 +141,7 @@ export function InvestmentTxnsClient({
                     {trim(r.quantity) || "—"}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {trim(r.price) || "—"}
+                    {r.price ? formatPrice(r.price, r.currency, locale) : "—"}
                   </TableCell>
                   <TableCell>{r.accountName}</TableCell>
                   <TableCell
