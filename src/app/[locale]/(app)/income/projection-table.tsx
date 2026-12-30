@@ -81,8 +81,11 @@ export function ProjectionTable({
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         {salaryRate
-          ? t("assumptions", { salaryRate, mep })
-          : t("assumptionsMep", { mep })}
+          ? t("assumptions", {
+              salaryRate: Number(salaryRate),
+              mep: Number(mep),
+            })
+          : t("assumptionsMep", { mep: Number(mep) })}
       </p>
     </section>
   );
