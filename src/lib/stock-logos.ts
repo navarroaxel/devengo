@@ -118,6 +118,7 @@ export const STOCK_LOGOS: ReadonlySet<string> = new Set([
   "DE",
   "DECK",
   "DEO",
+  "DESP",
   "DGCU2",
   "DHR",
   "DIA",

@@ -37,6 +37,32 @@ export function formatMoney(
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(n)} ${currency}`;
 }
 
+/**
+ * A unit price for display: grouped, at least two decimals and up to the eight
+ * stored, so 12241.66666667 and 0.00001234 keep their precision where
+ * formatMoney would round both to cents.
+ */
+export function formatPrice(
+  price: Decimal.Value,
+  currency: string,
+  locale: string,
+): string {
+  const n = new Decimal(price).toNumber(); // display only, never for math
+  const digits = { minimumFractionDigits: 2, maximumFractionDigits: 8 };
+  if (isIso(currency)) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        ...digits,
+      }).format(n);
+    } catch {
+      // fall through to the plain format
+    }
+  }
+  return `${new Intl.NumberFormat(locale, digits).format(n)} ${currency}`;
+}
+
 export type NumberFormat = "es" | "en";
 
 /**

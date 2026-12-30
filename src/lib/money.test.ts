@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addAmounts, formatMoney, parseAmount } from "./money";
+import { addAmounts, formatMoney, formatPrice, parseAmount } from "./money";
 
 describe("addAmounts", () => {
   it("avoids float error", () => {
@@ -42,5 +42,32 @@ describe("formatMoney", () => {
       "ARS 1,234.50",
     );
     expect(formatMoney("1234.5", "USD", "en")).toBe("$1,234.50");
+  });
+});
+
+describe("formatPrice", () => {
+  const sp = (s: string) => s.replace(/\s/g, " ");
+
+  it("groups thousands and keeps at least two decimals", () => {
+    expect(formatPrice("20170", "ARS", "en").replace(/\s/g, " ")).toBe(
+      "ARS 20,170.00",
+    );
+    expect(formatPrice("1.5", "USD", "en")).toBe("$1.50");
+  });
+
+  it("keeps the stored precision instead of rounding to cents", () => {
+    expect(sp(formatPrice("12241.66666667", "ARS", "en"))).toBe(
+      "ARS 12,241.66666667",
+    );
+    expect(formatPrice("0.00001234", "USD", "en")).toBe("$0.00001234");
+    expect(formatPrice("84911.42010504", "USD", "en")).toBe("$84,911.42010504");
+  });
+
+  it("uses the locale's separators", () => {
+    expect(sp(formatPrice("22506.9", "ARS", "es"))).toBe("22.506,90 ARS");
+  });
+
+  it("does not take a crypto code for a currency", () => {
+    expect(formatPrice("1.5", "USDT", "en")).toBe("1.50 USDT");
   });
 });

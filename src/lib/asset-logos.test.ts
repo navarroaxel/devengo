@@ -21,6 +21,13 @@ describe("assetLogo", () => {
     expect(assetLogo("AAPL.AR")?.src).toBe("/stocks/AAPL.png");
   });
 
+  it("has the mark of Despegar's CEDEAR", () => {
+    expect(assetLogo("DESP.AR")).toEqual({
+      src: "/stocks/DESP.png",
+      shape: "square",
+    });
+  });
+
   it("finds tickers filed without their dot", () => {
     expect(assetLogo("BRK.B")?.src).toBe("/stocks/BRKB.png");
   });
