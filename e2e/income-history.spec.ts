@@ -130,5 +130,7 @@ test("All starts at the first income, not at the chart's six-month padding", asy
     // Last month plus the current one; the average is that one month's 600.
     await expect(history.locator("tbody tr")).toHaveCount(2);
     await expect(history.locator("tfoot")).toContainText("600");
+    // No recorded pay yet: the note says the salary uses the MEP, not "the last pay".
+    await expect(page.getByText("until a pay is recorded")).toBeVisible();
   });
 });

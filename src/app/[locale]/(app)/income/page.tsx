@@ -65,12 +65,13 @@ export default async function IncomePage({
   const firstMonth = await firstIncomeMonth(userId);
   const tableMonths = historyMonths("all", thisMonth, firstMonth);
 
-  const [fullHistory, { plans, salaryRate }, snap, nwData] = await Promise.all([
-    incomeHistory(userId, today, tableMonths),
-    incomePlans(userId, mepNow, taxOverride),
-    investmentSnapshot(userId, today, mepNow, horizon),
-    loadNwData(userId, today),
-  ]);
+  const [fullHistory, { plans, salaryRate, salaryRateFromPay }, snap, nwData] =
+    await Promise.all([
+      incomeHistory(userId, today, tableMonths),
+      incomePlans(userId, mepNow, taxOverride),
+      investmentSnapshot(userId, today, mepNow, horizon),
+      loadNwData(userId, today),
+    ]);
   const nw = await netWorthAt(nwData, today);
 
   // This month is projected until its pay and invoice have arrived; after
@@ -298,7 +299,7 @@ export default async function IncomePage({
         view={view}
         money={money}
         monthLabel={monthLabel}
-        salaryRate={salaryRate.toFixed(0)}
+        salaryRate={salaryRateFromPay ? salaryRate.toFixed(0) : null}
         mep={mepNow.toFixed(0)}
       />
     </div>

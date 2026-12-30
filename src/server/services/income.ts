@@ -107,7 +107,12 @@ export async function incomePlans(
   mepNow: Decimal,
   /** What-if monthly income tax (ARS) instead of the one saved on the plan. */
   incomeTaxOverride?: Decimal,
-): Promise<{ plans: IncomePlan[]; salaryRate: Decimal }> {
+): Promise<{
+  plans: IncomePlan[];
+  salaryRate: Decimal;
+  /** The rate comes from a recorded pay, not from the MEP fallback. */
+  salaryRateFromPay: boolean;
+}> {
   const db = getDb();
   const [salaries, invoices, lastPay] = await Promise.all([
     db
@@ -128,8 +133,9 @@ export async function incomePlans(
   ]);
   const paid = lastPay.filter((t) => t.ref?.startsWith("salary:")).at(-1);
   const gross = salaries[0] ? new Decimal(salaries[0].grossUsd) : null;
+  const salaryRateFromPay = !!paid && !!gross && !gross.isZero();
   const salaryRate =
-    paid && gross && !gross.isZero()
+    paid && gross && salaryRateFromPay
       ? new Decimal(paid.amount).div(gross)
       : mepNow;
 
@@ -153,7 +159,7 @@ export async function incomePlans(
       startMonth: p.startMonth,
     })),
   ];
-  return { plans, salaryRate };
+  return { plans, salaryRate, salaryRateFromPay };
 }
 
 /**
