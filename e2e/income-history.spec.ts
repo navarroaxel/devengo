@@ -58,6 +58,7 @@ async function seedIncome(
       `insert into transaction(user_id,account_id,category_id,date,amount,currency,description) values($1,$2,$3,$4,$5,'ARS','E2E invoice')`,
       [u.id, account, category, monthStart(back), amount],
     );
+  return { account, category };
 }
 
 test("the income history lists the real months and widens with the range", async ({
@@ -124,4 +125,48 @@ test("All starts at the first income, not at the chart's six-month padding", asy
   const note = page.getByText("until a pay is recorded");
   await expect(note).toBeVisible();
   await expect(note).toContainText(/\d,\d{3} ARS\/USD/);
+});
+
+// "Jan 27" for the month `ahead` months from the current one, as the page prints it.
+function monthLabel(ahead: number) {
+  const [y, m] = monthStart(0).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + ahead, 1)).toLocaleDateString("en-US", {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+async function firstProjectedMonth(
+  page: import("@playwright/test").Page,
+  received: string,
+) {
+  const { account, category } = await seedIncome([[0, received]]);
+  // Plan: one unit of 1,000 a month, from the current month.
+  await query(
+    `insert into invoice_plan(user_id,name,unit_name,units,unit_value_ars,account_id,category_id,ref_prefix,start_month) values($1,'E2E plan','unit','1','1000',$2,$3,'e2e',$4)`,
+    [u.id, account, category, monthStart(0).slice(0, 7)],
+  );
+  await ensureOldMepRate();
+  await page.goto("/en/income?cur=ars");
+  const projection = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Projection by month" }),
+  });
+  return projection.locator("tbody tr").first().locator("td").first();
+}
+
+test("the projection starts next month once the invoice of this month is in", async ({
+  page,
+}) => {
+  await expect(await firstProjectedMonth(page, "1000")).toHaveText(
+    monthLabel(1),
+  );
+});
+
+test("the projection keeps this month while the invoice is incomplete", async ({
+  page,
+}) => {
+  await expect(await firstProjectedMonth(page, "400")).toHaveText(
+    monthLabel(0),
+  );
 });
