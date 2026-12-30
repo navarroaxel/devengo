@@ -74,7 +74,8 @@ export async function incomeHistory(
     months.map((m) => [m, { month: m, ars: empty(), usd: empty() }]),
   );
   for (const r of rows) {
-    if (r.date < from) continue;
+    // A payment dated later than today has not arrived yet.
+    if (r.date < from || r.date > today) continue;
     const m = out.get(r.date.slice(0, 7));
     if (!m) continue;
     // Automated pay and imported payslips are salary; the rest is invoicing.

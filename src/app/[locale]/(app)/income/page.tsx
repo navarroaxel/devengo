@@ -62,11 +62,8 @@ export default async function IncomePage({
   const past = pastMonths(thisMonth, HISTORY + 1).slice(0, -1);
   // One query feeds the chart (last six closed months) and the history table,
   // which holds every month and lets the browser pick the range.
-  const tableMonths = historyMonths(
-    "all",
-    thisMonth,
-    await firstIncomeMonth(userId),
-  );
+  const firstMonth = await firstIncomeMonth(userId);
+  const tableMonths = historyMonths("all", thisMonth, firstMonth);
 
   const [fullHistory, { plans, salaryRate }, snap, nwData] = await Promise.all([
     incomeHistory(userId, today, tableMonths),
@@ -97,12 +94,18 @@ export default async function IncomePage({
     .filter(([k]) => k !== "cash" && k !== "debt" && k !== "receivable")
     .reduce((s, [, v]) => s.plus(v.ars), new Decimal(0));
 
+  // A coupon still due this month is not in today's holdings; when the month
+  // is dropped from the projection it would otherwise be lost.
+  const dueThisMonth = settled
+    ? (snap.interest.get(thisMonth) ?? new Decimal(0))
+    : new Decimal(0);
+
   const projection = projectMonths({
     months: future,
     plans,
     investedMonthly: investUsd.mul(mepNow),
     bondInterestByMonth: snap.interest,
-    startingCapital: startingArs,
+    startingCapital: startingArs.plus(dueThisMonth),
   });
 
   // The projection is in ARS at today's rates; USD view divides by the same rate.
@@ -119,12 +122,17 @@ export default async function IncomePage({
 
   const pickHist = (h: (typeof fullHistory)[number], s: "salary" | "billing") =>
     (cur === "ARS" ? h.ars : h.usd)[s];
-  const history = fullHistory.filter((h) => past.includes(h.month));
-  const tableRows = fullHistory.map((h) => ({
-    month: h.month,
-    salary: pickHist(h, "salary").toFixed(),
-    billing: pickHist(h, "billing").toFixed(),
-  }));
+  const history = fullHistory.filter(
+    (h) => past.includes(h.month) || (settled && h.month === thisMonth),
+  );
+  // The chart is padded to six months; the table starts at the first income.
+  const tableRows = fullHistory
+    .filter((h) => !!firstMonth && h.month >= firstMonth)
+    .map((h) => ({
+      month: h.month,
+      salary: pickHist(h, "salary").toFixed(),
+      billing: pickHist(h, "billing").toFixed(),
+    }));
   const actual = history.filter((h) => h.month < thisMonth);
   const avgActual = actual.length
     ? actual
