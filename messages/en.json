@@ -686,18 +686,17 @@
     "confirm": "Confirm"
   },
   "Loyalty": {
-    "title": "Nexo loyalty tier",
+    "title": "Nexo loyalty",
     "tier": {
       "base": "Base",
       "silver": "Silver",
       "gold": "Gold",
       "platinum": "Platinum"
     },
-    "share": "NEXO token is {pct}% of your assets ({nexo} against {others} in everything else; total {total}).",
     "incomplete": "Some of the Nexo holdings have no price or exchange rate yet, so the tier cannot be worked out. Refresh prices or add the missing rate.",
     "tooltip": "{tier} · NEXO token is {pct}% of your assets",
     "belowMin": "The portfolio is under the {min} minimum balance, so the loyalty benefits do not apply yet.",
-    "cushion": "You keep the tier while NEXO stays at {min}% or more: its value can fall {amount} before dropping below {tier}.",
+    "cushion": "NEXO can lose {amount} before you drop below {tier}.",
     "toNext": "Add about {amount} in NEXO to reach {tier}."
   },
   "Earn": {

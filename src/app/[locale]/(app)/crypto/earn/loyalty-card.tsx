@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
 import { getLocale, getTranslations } from "next-intl/server";
+import { NexoLoyaltyIcon } from "@/components/nexo-loyalty-icon";
 import { businessToday } from "@/lib/dates";
-import { LOYALTY_MIN_BALANCE_USD, LOYALTY_TIERS } from "@/lib/nexo-loyalty";
+import { LOYALTY_MIN_BALANCE_USD } from "@/lib/nexo-loyalty";
 import { getNexoLoyalty } from "@/server/services/nexo-loyalty";
 
 /** Nexo loyalty tier from the NEXO share of the Nexo account's holdings. */
@@ -20,7 +21,7 @@ export async function LoyaltyCard({
     return (
       <section
         data-testid="nexo-loyalty"
-        className="flex flex-col gap-1 rounded-lg border p-4 text-sm"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-1.5 text-sm"
       >
         <h2 className="font-semibold">{t("title")}</h2>
         <p className="text-amber-700 dark:text-amber-400">{t("incomplete")}</p>
@@ -34,57 +35,39 @@ export async function LoyaltyCard({
       style: "currency",
       currency: "USD",
     }).format(d.toDecimalPlaces(2, mode).toNumber());
-  const pct = (d: Decimal) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(
-      d.toNumber(),
-    );
-  const min = LOYALTY_TIERS.find((x) => x.tier === s.tier)!.minSharePct;
-
   return (
     <section
       data-testid="nexo-loyalty"
-      className="flex flex-col gap-1 rounded-lg border p-4 text-sm"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-1.5 text-sm"
     >
       <h2 className="flex items-center gap-2 font-semibold">
-        {/* Decorative: the tier name is right beside it. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/loyalty/nexo-${s.tier}.svg`}
-          alt=""
-          width={28}
-          height={28}
-        />
-        {t("title")}: {t(`tier.${s.tier}`)}
+        <NexoLoyaltyIcon status={s} size={24} />
+        {t(`tier.${s.tier}`)}
+        <span className="font-normal text-muted-foreground">{t("title")}</span>
       </h2>
-      <p className="text-muted-foreground">
-        {t("share", {
-          pct: pct(s.sharePct),
-          nexo: usd(s.nexoUsd),
-          total: usd(s.portfolioUsd),
-          others: usd(s.portfolioUsd.minus(s.nexoUsd)),
-        })}
-      </p>
       {!s.eligible && (
         <p className="text-amber-700 dark:text-amber-400">
           {t("belowMin", { min: usd(new Decimal(LOYALTY_MIN_BALANCE_USD)) })}
         </p>
       )}
-      {s.cushionUsd && (
-        <p className="text-muted-foreground">
-          {t("cushion", {
-            min,
-            amount: usd(s.cushionUsd, Decimal.ROUND_DOWN),
-            tier: t(`tier.${s.tier}`),
-          })}
-        </p>
-      )}
-      {s.next && s.toNextUsd && (
+      {/* What matters to decide: what is missing to go up, or, at the top,
+          how much can be lost. The share is in the icon's tooltip. */}
+      {s.next && s.toNextUsd ? (
         <p className="text-muted-foreground">
           {t("toNext", {
             amount: usd(s.toNextUsd, Decimal.ROUND_UP),
             tier: t(`tier.${s.next}`),
           })}
         </p>
+      ) : (
+        s.cushionUsd && (
+          <p className="text-muted-foreground">
+            {t("cushion", {
+              amount: usd(s.cushionUsd, Decimal.ROUND_DOWN),
+              tier: t(`tier.${s.tier}`),
+            })}
+          </p>
+        )
       )}
     </section>
   );

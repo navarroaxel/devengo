@@ -153,3 +153,95 @@ test("earn: editing a paused deposit keeps its place in the list", async ({
     "E2E paused old",
   ]);
 });
+
+// A second platform with its own deposit, next to the test account's.
+async function twoPlatforms() {
+  await query(`update finance_account set name='E2E Alpha' where id=$1`, [
+    u.accountId,
+  ]);
+  const [{ id: beta }] = await query<{ id: string }>(
+    `insert into finance_account(user_id,name,type,currency) values($1,'E2E Beta','exchange','USD') returning id`,
+    [u.id],
+  );
+  const id = await instrument();
+  await deposit(id, "E2E alpha one", "2030-01-01", true);
+  await deposit(id, "E2E alpha two", "2030-01-02", true);
+  await query(
+    `insert into earn_deposit(user_id,name,account_id,instrument_id,principal,rate_pct,every_days,next_payout_date,is_active) values($1,'E2E beta one',$2,$3,'100','10',30,'2030-01-03',true)`,
+    [u.id, beta, id],
+  );
+  return beta;
+}
+
+const platform = (page: Page) =>
+  page.getByRole("combobox", { name: "Platform" });
+
+test("earn: the platform dropdown filters the deposits", async ({ page }) => {
+  const beta = await twoPlatforms();
+  await page.goto("/en/crypto/earn");
+  await expect(namesOf(page)).toHaveCount(3);
+
+  // The platform with more deposits comes first.
+  await platform(page).click();
+  await expect(page.getByRole("option")).toHaveText([
+    /All platforms/,
+    /E2E Alpha\s*2/,
+    /E2E Beta\s*1/,
+  ]);
+  await page.getByRole("option", { name: /E2E Beta/ }).click();
+  await expect(page).toHaveURL(new RegExp(`accounts=${beta}`));
+  await expect(namesOf(page)).toHaveText(["E2E beta one"]);
+
+  await platform(page).click();
+  await page.getByRole("option", { name: /All platforms/ }).click();
+  await expect(page).not.toHaveURL(/accounts=/);
+  await expect(namesOf(page)).toHaveCount(3);
+});
+
+test("earn: a link with several platforms shows both", async ({ page }) => {
+  const beta = await twoPlatforms();
+  await page.goto(`/en/crypto/earn?accounts=${u.accountId},${beta}`);
+  await expect(namesOf(page)).toHaveCount(3);
+  await expect(platform(page)).toContainText("2 platforms");
+});
+
+test("earn: bad or foreign platform ids mean no filter", async ({ page }) => {
+  await twoPlatforms();
+  for (const v of [
+    "-".repeat(36),
+    "00000000-0000-0000-0000-000000000000",
+    "nope",
+  ]) {
+    const res = await page.goto(`/en/crypto/earn?accounts=${v}`);
+    expect(res!.status()).toBe(200);
+    await expect(namesOf(page)).toHaveCount(3);
+    await expect(platform(page)).toContainText("All platforms");
+  }
+});
+
+test("earn: no dropdown with a single platform", async ({ page }) => {
+  const id = await instrument();
+  await deposit(id, "E2E only", "2030-01-01", true);
+  await page.goto("/en/crypto/earn");
+  await expect(namesOf(page)).toHaveCount(1);
+  await expect(platform(page)).toHaveCount(0);
+});
+
+test("earn: a new deposit starts on the platform being filtered", async ({
+  page,
+}) => {
+  const beta = await twoPlatforms();
+  await page.goto(`/en/crypto/earn?accounts=${beta}`);
+  await page.getByRole("button", { name: "Add deposit" }).click();
+  await expect(
+    page.getByRole("dialog").locator("select[name=accountId]"),
+  ).toHaveValue(beta);
+  await page.keyboard.press("Escape");
+
+  // With no filter it is the first account, as before.
+  await page.goto("/en/crypto/earn");
+  await page.getByRole("button", { name: "Add deposit" }).click();
+  await expect(
+    page.getByRole("dialog").locator("select[name=accountId]"),
+  ).not.toHaveValue(beta);
+});

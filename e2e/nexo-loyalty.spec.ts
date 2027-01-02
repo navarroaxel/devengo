@@ -36,12 +36,18 @@ test("nexo loyalty: tier, cushion and next tier from the NEXO share", async ({
   await hold("E2EOTHER", 1900);
   await page.goto("/en/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
-  await expect(card).toContainText("Nexo loyalty tier: Gold");
-  await expect(card).toContainText("NEXO token is 5.26% of your assets");
+  await expect(card.getByRole("heading")).toHaveText("GoldNexo loyalty");
+  // The share is in the icon's tooltip, not repeated in the card.
+  await expect(card).not.toContainText("5.26%");
+  await expect(card.locator("img")).toHaveAttribute(
+    "title",
+    "Gold · NEXO token is 5.26% of your assets",
+  );
   await expect(card).toContainText(
     "Add about $90.00 in NEXO to reach Platinum",
   );
-  await expect(card).toContainText("before dropping below Gold");
+  // Below the top it is what is missing that matters, not what can be lost.
+  await expect(card).not.toContainText("NEXO can lose");
   await expect(card).not.toContainText("minimum balance");
 });
 
@@ -79,11 +85,10 @@ test("nexo loyalty: base tier shows what is missing for silver", async ({
   await hold("E2EOTHER", 2000);
   await page.goto("/en/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
-  await expect(card).toContainText("Nexo loyalty tier: Base");
-  await expect(card).toContainText("NEXO token is 0% of your assets");
+  await expect(card.getByRole("heading")).toHaveText("BaseNexo loyalty");
   await expect(card).toContainText("Add about $20.00 in NEXO to reach Silver");
   // Nothing to lose at the lowest tier.
-  await expect(card).not.toContainText("before dropping below");
+  await expect(card).not.toContainText("NEXO can lose");
   await expect(card.locator("img")).toHaveAttribute(
     "src",
     "/loyalty/nexo-base.svg",
@@ -95,7 +100,7 @@ test("nexo loyalty: silver tier", async ({ page }) => {
   await hold("E2EOTHER", 1960); // 2.04%
   await page.goto("/en/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
-  await expect(card).toContainText("Nexo loyalty tier: Silver");
+  await expect(card.getByRole("heading")).toHaveText("SilverNexo loyalty");
   await expect(card).toContainText("Add about $58.00 in NEXO to reach Gold");
   await expect(card.locator("img")).toHaveAttribute(
     "src",
@@ -110,8 +115,10 @@ test("nexo loyalty: platinum has no next tier, only the cushion", async ({
   await hold("E2EOTHER", 1700); // 17.6% against the rest
   await page.goto("/en/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
-  await expect(card).toContainText("Nexo loyalty tier: Platinum");
-  await expect(card).toContainText("its value can fall $130.00 before");
+  await expect(card.getByRole("heading")).toHaveText("PlatinumNexo loyalty");
+  await expect(card).toContainText(
+    "NEXO can lose $130.00 before you drop below Platinum",
+  );
   await expect(card).not.toContainText("to reach");
 });
 
@@ -150,8 +157,10 @@ test("nexo loyalty: only counts what is held in the Nexo account", async ({
     [u.id, other, ins],
   );
   await page.goto("/en/crypto/earn");
-  await expect(page.getByTestId("nexo-loyalty")).toContainText(
-    "5.26% of your assets",
+  // A huge position elsewhere must not move the share: 100 against 1900.
+  await expect(page.getByTestId("nexo-loyalty").locator("img")).toHaveAttribute(
+    "title",
+    /5\.26% of your assets/,
   );
 });
 
@@ -160,8 +169,8 @@ test("nexo loyalty: spanish copy", async ({ page }) => {
   await hold("E2EOTHER", 1800);
   await page.goto("/es/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
-  await expect(card).toContainText("Nivel de lealtad de Nexo: Platinum");
-  await expect(card).toContainText("de tus activos");
+  await expect(card.getByRole("heading")).toHaveText("PlatinumLealtad de Nexo");
+  await expect(card).toContainText("El NEXO puede perder");
   await expect(card).toContainText("antes de bajar de Platinum");
 });
 
@@ -233,7 +242,7 @@ test("nexo loyalty: small amounts keep their cents and round the safe way", asyn
   await hold("E2EOTHER", 1000);
   await page.goto("/en/crypto/earn");
   await expect(page.getByTestId("nexo-loyalty")).toContainText(
-    "its value can fall $0.60 before",
+    "NEXO can lose $0.60 before",
   );
 });
 
@@ -328,4 +337,74 @@ test("nexo loyalty: no icon on /investments with an incomplete valuation", async
   await holdType("E2ENOPRICE", "crypto", 9000, 0);
   await page.goto("/en/investments");
   await expect(page.getByTestId("nexo-loyalty-icon")).toHaveCount(0);
+});
+
+test("nexo loyalty: the Earn card follows the platform filter", async ({
+  page,
+}) => {
+  await hold("NEXO", 200);
+  await hold("E2EOTHER", 1800);
+  const [{ id: ins }] = await query<{ id: string }>(
+    `select id from instrument where user_id=$1 and symbol='NEXO'`,
+    [u.id],
+  );
+  const [{ id: other }] = await query<{ id: string }>(
+    `insert into finance_account(user_id,name,type,currency) values($1,'E2E Other','exchange','USD') returning id`,
+    [u.id],
+  );
+  for (const acc of [u.accountId, other])
+    await query(
+      `insert into earn_deposit(user_id,name,account_id,instrument_id,principal,rate_pct,every_days,next_payout_date,is_active) values($1,'E2E dep',$2,$3,'1','5',30,'2030-01-01',true)`,
+      [u.id, acc, ins],
+    );
+  const card = page.getByTestId("nexo-loyalty");
+
+  await page.goto("/en/crypto/earn");
+  await expect(card).toBeVisible();
+  await page.goto(`/en/crypto/earn?accounts=${other}`);
+  await expect(page.getByText("E2E dep")).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.goto(`/en/crypto/earn?accounts=${u.accountId}`);
+  await expect(card).toBeVisible();
+});
+
+test("nexo loyalty: the Earn card sits on the same row as the platform filter", async ({
+  page,
+}) => {
+  await hold("NEXO", 200);
+  await hold("E2EOTHER", 1800);
+  const [{ id: ins }] = await query<{ id: string }>(
+    `select id from instrument where user_id=$1 and symbol='NEXO'`,
+    [u.id],
+  );
+  const [{ id: other }] = await query<{ id: string }>(
+    `insert into finance_account(user_id,name,type,currency) values($1,'E2E Other','exchange','USD') returning id`,
+    [u.id],
+  );
+  for (const acc of [u.accountId, other])
+    await query(
+      `insert into earn_deposit(user_id,name,account_id,instrument_id,principal,rate_pct,every_days,next_payout_date,is_active) values($1,'E2E dep',$2,$3,'1','5',30,'2030-01-01',true)`,
+      [u.id, acc, ins],
+    );
+  await page.goto("/en/crypto/earn");
+  const [f, c] = await Promise.all([
+    page.getByRole("combobox", { name: "Platform" }).boundingBox(),
+    page.getByTestId("nexo-loyalty").boundingBox(),
+  ]);
+  // Same row, the card to the right of the filter.
+  expect(Math.abs(f!.y + f!.height / 2 - (c!.y + c!.height / 2))).toBeLessThan(
+    30,
+  );
+  expect(c!.x).toBeGreaterThan(f!.x + f!.width - 1);
+});
+
+test("nexo loyalty: no empty row on Earn without platforms to filter or a Nexo account", async ({
+  page,
+}) => {
+  await query(`update finance_account set name='Other' where id=$1`, [
+    u.accountId,
+  ]);
+  await page.goto("/en/crypto/earn");
+  await expect(page.getByTestId("nexo-loyalty")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Platform" })).toHaveCount(0);
 });
