@@ -494,15 +494,14 @@
     "clearFilters": "Limpiar filtros"
   },
   "Crypto": {
-    "title": "Cripto",
+    "title": "Crypto",
     "setup": "Primero agregá tus monedas (Bitcoin, Ethereum, USDT…) con un clic y después cargá tus compras.",
     "setupLink": "Agregar instrumentos",
     "nav": {
-      "holdings": "Posiciones",
-      "transactions": "Transacciones",
+      "holdings": "Tenencias",
+      "transactions": "Operaciones",
       "earn": "Earn"
     },
-    "transactionsTitle": "Transacciones crypto",
     "from": "Desde",
     "to": "Hasta",
     "clearFilters": "Limpiar"
@@ -701,7 +700,6 @@
     "toNext": "Sumá unos {amount} en NEXO para llegar a {tier}."
   },
   "Earn": {
-    "title": "Crypto Earn",
     "intro": "Depósitos a tasa fija o staking que pagan interés en el mismo activo. En cada fecha de pago la app suma el interés a tus tenencias automáticamente. Los montos salen de la tasa que cargues, así que corregí cualquier pago si la plataforma acredita una cifra levemente distinta. El depósito en sí es una compra normal; cargalo en Movimientos.",
     "add": "Agregar depósito",
     "edit": "Editar",

@@ -322,7 +322,7 @@
       "transactions": "Transactions",
       "instruments": "Instruments",
       "import": "Import",
-      "cashflow": "Cash flow",
+      "cashflow": "Cash Flow",
       "exposure": "Exposure",
       "distribution": "Distribution",
       "performance": "Performance"
@@ -502,7 +502,6 @@
       "transactions": "Transactions",
       "earn": "Earn"
     },
-    "transactionsTitle": "Crypto transactions",
     "from": "From",
     "to": "To",
     "clearFilters": "Clear"
@@ -701,7 +700,6 @@
     "toNext": "Add about {amount} in NEXO to reach {tier}."
   },
   "Earn": {
-    "title": "Crypto Earn",
     "intro": "Fixed-rate and staking deposits that pay interest in the same asset. On each payout date the app adds the interest to your holdings automatically. Amounts come from the rate you enter, so correct any payout if the platform credits a slightly different figure. The deposit itself is a normal buy; record it in Transactions.",
     "add": "Add deposit",
     "edit": "Edit",

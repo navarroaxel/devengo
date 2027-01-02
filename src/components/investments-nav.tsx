@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { SectionNav } from "@/components/section-nav";
+import { SectionNav, SectionTitle } from "@/components/section-nav";
 
 const ITEMS = [
   ["", "holdings"],
@@ -11,7 +11,19 @@ const ITEMS = [
   ["/import", "import"],
 ] as const;
 
-export async function InvestmentsNav({ active }: { active: string }) {
+type Page = (typeof ITEMS)[number][1];
+
+export async function InvestmentsTitle({ active }: { active: Page }) {
+  const t = await getTranslations("Investments");
+  return (
+    <SectionTitle
+      section={t("title")}
+      page={active === "holdings" ? undefined : t(`nav.${active}`)}
+    />
+  );
+}
+
+export async function InvestmentsNav({ active }: { active: Page }) {
   const t = await getTranslations("Investments");
   return (
     <SectionNav

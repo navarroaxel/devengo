@@ -1,11 +1,25 @@
 import { getTranslations } from "next-intl/server";
-import { SectionNav } from "@/components/section-nav";
+import { SectionNav, SectionTitle } from "@/components/section-nav";
 
 const ITEMS = [
   ["", "holdings"],
   ["/transactions", "transactions"],
   ["/earn", "earn"],
 ] as const;
+
+export async function CryptoTitle({
+  active,
+}: {
+  active: (typeof ITEMS)[number][1];
+}) {
+  const t = await getTranslations("Crypto");
+  return (
+    <SectionTitle
+      section={t("title")}
+      page={active === "holdings" ? undefined : t(`nav.${active}`)}
+    />
+  );
+}
 
 export async function CryptoNav({
   active,

@@ -29,3 +29,22 @@ export function SectionNav({
     </nav>
   );
 }
+
+/**
+ * Page title of a section: the section's name on its main page, and the name
+ * followed by the tab's on the others, so the title says where you are.
+ */
+export function SectionTitle({
+  section,
+  page,
+}: {
+  section: string;
+  /** The active tab's label; omit on the section's main page. */
+  page?: string;
+}) {
+  return (
+    <h1 className="text-3xl font-bold tracking-tight">
+      {page ? `${section} ${page}` : section}
+    </h1>
+  );
+}

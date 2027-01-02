@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav } from "@/components/investments-nav";
+import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Button } from "@/components/ui/button";
 import { uuidParam } from "@/lib/query-params";
 import { TXN_TYPES, type TxnType } from "@/lib/investments/types";
@@ -38,7 +38,7 @@ export default async function InvestmentTxnsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <InvestmentsTitle active="transactions" />
       <InvestmentsNav active="transactions" />
 
       <form

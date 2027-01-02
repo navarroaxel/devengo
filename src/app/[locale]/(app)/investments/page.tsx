@@ -1,6 +1,6 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { HoldingsView } from "@/components/holdings-view";
-import { InvestmentsNav } from "@/components/investments-nav";
+import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
 import { getHoldings } from "@/server/services/investments";
@@ -18,7 +18,6 @@ export default async function InvestmentsPage({
     Array.isArray(v) ? v[0] : v;
   const list = (v: string | string[] | undefined) =>
     one(v)?.split(",").filter(Boolean) ?? [];
-  const t = await getTranslations("Investments");
   const today = businessToday();
   const base =
     (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS";
@@ -28,7 +27,7 @@ export default async function InvestmentsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <InvestmentsTitle active="holdings" />
       <InvestmentsNav active="holdings" />
 
       <HoldingsView

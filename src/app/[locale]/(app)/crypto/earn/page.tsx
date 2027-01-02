@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CryptoNav } from "@/components/crypto-nav";
+import { CryptoNav, CryptoTitle } from "@/components/crypto-nav";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
 import { listDeposits } from "@/server/services/earn";
@@ -24,7 +24,7 @@ export default async function EarnPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <CryptoTitle active="earn" />
       <CryptoNav active="earn" />
       <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
       <LoyaltyCard

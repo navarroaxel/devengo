@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { CryptoNav } from "@/components/crypto-nav";
+import { CryptoNav, CryptoTitle } from "@/components/crypto-nav";
 import { HoldingsView } from "@/components/holdings-view";
 import { NexoLoyaltyIcon } from "@/components/nexo-loyalty-icon";
 import { Link } from "@/i18n/navigation";
@@ -50,7 +50,7 @@ export default async function CryptoPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <CryptoTitle active="holdings" />
       <CryptoNav active="holdings" />
 
       {coins.length === 0 && (

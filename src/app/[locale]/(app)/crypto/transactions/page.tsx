@@ -1,5 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CryptoNav } from "@/components/crypto-nav";
+import { CryptoNav, CryptoTitle } from "@/components/crypto-nav";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,9 +57,7 @@ export default async function CryptoTxnsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">
-        {tc("transactionsTitle")}
-      </h1>
+      <CryptoTitle active="transactions" />
       <CryptoNav active="transactions" />
 
       <form

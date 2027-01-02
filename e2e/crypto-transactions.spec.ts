@@ -112,7 +112,7 @@ test("crypto transactions: spanish labels", async ({ page }) => {
   await seed();
   await page.goto("/es/crypto/transactions");
   await expect(
-    page.getByRole("heading", { name: "Transacciones crypto" }),
+    page.getByRole("heading", { name: "Crypto Operaciones" }),
   ).toBeVisible();
   await expect(page.getByLabel("Desde")).toBeVisible();
   await expect(page.getByLabel("Hasta")).toBeVisible();
@@ -151,7 +151,7 @@ test("crypto transactions: ?new=deposit opens the form, old /crypto link redirec
 test("crypto pages share one section menu", async ({ page }) => {
   for (const [path, active, title] of [
     ["/en/crypto", "Holdings", "Crypto"],
-    ["/en/crypto/transactions", "Transactions", "Crypto transactions"],
+    ["/en/crypto/transactions", "Transactions", "Crypto Transactions"],
     ["/en/crypto/earn", "Earn", "Crypto Earn"],
   ] as const) {
     await page.goto(path);
@@ -247,4 +247,17 @@ test("phone quick-add on the list keeps its filters", async ({ page }) => {
   await expect(page).toHaveURL(/from=2026-03-01/);
   await expect(page).toHaveURL(/type=buy/);
   await expect(page).not.toHaveURL(/new=/);
+});
+
+test("crypto pages: the titles read alike in both languages", async ({
+  page,
+}) => {
+  for (const [path, title] of [
+    ["/es/crypto", "Crypto"],
+    ["/es/crypto/transactions", "Crypto Operaciones"],
+    ["/es/crypto/earn", "Crypto Earn"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  }
 });

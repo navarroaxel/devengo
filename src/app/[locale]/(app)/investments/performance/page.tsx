@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ReturnChart } from "./return-chart";
-import { InvestmentsNav } from "@/components/investments-nav";
+import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { businessToday } from "@/lib/dates";
 import type { PerformanceRow } from "@/lib/investments/performance";
@@ -20,7 +20,6 @@ export default async function PerformancePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const session = await requireSession(locale);
-  const t = await getTranslations("Investments");
   const tp = await getTranslations("Performance");
   const today = businessToday();
   const u = session.user as { stablecoinPeg?: boolean };
@@ -161,7 +160,7 @@ export default async function PerformancePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <InvestmentsTitle active="performance" />
       <InvestmentsNav active="performance" />
       {(portfolio.total || portfolio.excluded > 0) && (
         <section className="flex flex-col gap-2">

@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav } from "@/components/investments-nav";
+import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { addDays } from "@/lib/bills/recurrence";
 import { displayCurrency } from "@/lib/display-currency";
@@ -123,7 +123,7 @@ export default async function CashflowPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+        <InvestmentsTitle active="cashflow" />
         <div className="flex gap-1 rounded-lg border p-0.5 text-sm">
           {(["ARS", "USD"] as const).map((c) => (
             <Link
