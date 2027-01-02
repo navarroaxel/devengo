@@ -1,9 +1,11 @@
 import { setRequestLocale } from "next-intl/server";
 import { HoldingsView } from "@/components/holdings-view";
 import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
+import { NexoLoyaltyIcon } from "@/components/nexo-loyalty-icon";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
 import { getHoldings } from "@/server/services/investments";
+import { getNexoLoyalty } from "@/server/services/nexo-loyalty";
 import { RefreshPrices } from "./refresh-prices";
 
 export default async function InvestmentsPage({
@@ -21,9 +23,12 @@ export default async function InvestmentsPage({
   const today = businessToday();
   const base =
     (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS";
-  const result = await getHoldings(session.user.id, today, base, {
-    stablecoinPeg: (session.user as { stablecoinPeg?: boolean }).stablecoinPeg,
-  });
+  const stablecoinPeg = (session.user as { stablecoinPeg?: boolean })
+    .stablecoinPeg;
+  const [result, nexo] = await Promise.all([
+    getHoldings(session.user.id, today, base, { stablecoinPeg }),
+    getNexoLoyalty(session.user.id, today, stablecoinPeg),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -32,6 +37,12 @@ export default async function InvestmentsPage({
 
       <HoldingsView
         actions={<RefreshPrices />}
+        accountBadges={
+          // Without a full valuation the tier would be a guess: no badge.
+          nexo?.status.complete
+            ? { [nexo.accountId]: <NexoLoyaltyIcon status={nexo.status} /> }
+            : {}
+        }
         addTxnHref="/investments/transactions"
         result={result}
         locale={locale}

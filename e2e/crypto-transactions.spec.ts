@@ -261,3 +261,36 @@ test("crypto pages: the titles read alike in both languages", async ({
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }
 });
+
+test("crypto transactions: an upper case account id still selects the account", async ({
+  page,
+}) => {
+  const { other } = await seed();
+  await page.goto(`/en/crypto/transactions?accountId=${other.toUpperCase()}`);
+  await expect(symbolsOf(page)).toHaveText(["E2EETH"]);
+  await expect(page.getByLabel("Account", { exact: true })).toHaveValue(other);
+  await page.getByRole("button", { name: "Add transaction" }).click();
+  await expect(
+    page.getByRole("dialog").locator("select[name=accountId]"),
+  ).toHaveValue(other);
+});
+
+test("phone quick-add: a modified click opens a tab and leaves the list alone", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed();
+  await page.goto("/en/crypto/transactions?type=buy");
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    page
+      .getByRole("link", { name: "Crypto deposit" })
+      .click({ modifiers: ["Control"] }),
+  ]);
+  await expect(tab).toHaveURL(/new=deposit/);
+  // This tab did not navigate nor open the form.
+  await expect(page).toHaveURL(/type=buy/);
+  await expect(page).not.toHaveURL(/new=/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

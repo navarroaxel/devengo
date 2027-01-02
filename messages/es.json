@@ -693,8 +693,9 @@
       "gold": "Gold",
       "platinum": "Platinum"
     },
-    "share": "NEXO equivale al {pct}% del resto de tu cartera en Nexo ({nexo} contra {others}; total {total}).",
+    "share": "El token NEXO es el {pct}% de tus activos ({nexo} contra {others} en todo lo demás; total {total}).",
     "incomplete": "Faltan el precio o el tipo de cambio de alguna tenencia de Nexo, así que no se puede calcular el nivel. Actualizá los precios o cargá el tipo de cambio que falta.",
+    "tooltip": "{tier} · el token NEXO es el {pct}% de tus activos",
     "belowMin": "La cartera está por debajo del saldo mínimo de {min}, así que los beneficios de lealtad todavía no aplican.",
     "cushion": "Mantenés el nivel mientras NEXO sea el {min}% o más: su valor puede caer {amount} antes de bajar de {tier}.",
     "toNext": "Sumá unos {amount} en NEXO para llegar a {tier}."

@@ -85,6 +85,16 @@ export function QuickAddMenu() {
           onClick={(e) => {
             const [here, target] = direct.href.split("?");
             if (pathname !== here) return;
+            // Ctrl/Cmd/Shift-click and middle click open a tab or window:
+            // leave those to the link.
+            if (
+              e.button !== 0 ||
+              e.metaKey ||
+              e.ctrlKey ||
+              e.shiftKey ||
+              e.altKey
+            )
+              return;
             e.preventDefault();
             const q = new URLSearchParams(window.location.search);
             for (const [k, v] of new URLSearchParams(target)) q.set(k, v);

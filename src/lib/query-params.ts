@@ -1,8 +1,11 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A UUID from the URL, or undefined: anything else must not reach Postgres. */
+/**
+ * A UUID from the URL, or undefined: anything else must not reach Postgres.
+ * Lower case, as the database returns ids, so it can be compared as text.
+ */
 export const uuidParam = (v: string | undefined): string | undefined =>
-  v !== undefined && UUID.test(v) ? v : undefined;
+  v !== undefined && UUID.test(v) ? v.toLowerCase() : undefined;
 
 /** A real calendar day (YYYY-MM-DD) from the URL, or undefined. */
 export function dateParam(v: string | undefined): string | undefined {

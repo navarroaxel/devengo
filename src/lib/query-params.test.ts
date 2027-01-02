@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { dateParam, uuidParam } from "./query-params";
 
 describe("uuidParam", () => {
-  it("accepts a uuid, in any case", () => {
+  it("accepts a uuid, in any case, and normalizes it", () => {
     const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
     expect(uuidParam(id)).toBe(id);
-    expect(uuidParam(id.toUpperCase())).toBe(id.toUpperCase());
+    // Upper case comes back lower case, the way ids are stored and compared.
+    expect(uuidParam(id.toUpperCase())).toBe(id);
   });
   it("rejects what is not one, including 36 hyphens and hex soup", () => {
     for (const v of [

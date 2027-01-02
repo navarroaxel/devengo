@@ -37,9 +37,7 @@ test("nexo loyalty: tier, cushion and next tier from the NEXO share", async ({
   await page.goto("/en/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
   await expect(card).toContainText("Nexo loyalty tier: Gold");
-  await expect(card).toContainText(
-    "NEXO equals 5.26% of the rest of your Nexo portfolio",
-  );
+  await expect(card).toContainText("NEXO token is 5.26% of your assets");
   await expect(card).toContainText(
     "Add about $90.00 in NEXO to reach Platinum",
   );
@@ -82,7 +80,7 @@ test("nexo loyalty: base tier shows what is missing for silver", async ({
   await page.goto("/en/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
   await expect(card).toContainText("Nexo loyalty tier: Base");
-  await expect(card).toContainText("NEXO equals 0% of the rest");
+  await expect(card).toContainText("NEXO token is 0% of your assets");
   await expect(card).toContainText("Add about $20.00 in NEXO to reach Silver");
   // Nothing to lose at the lowest tier.
   await expect(card).not.toContainText("before dropping below");
@@ -153,7 +151,7 @@ test("nexo loyalty: only counts what is held in the Nexo account", async ({
   );
   await page.goto("/en/crypto/earn");
   await expect(page.getByTestId("nexo-loyalty")).toContainText(
-    "5.26% of the rest",
+    "5.26% of your assets",
   );
 });
 
@@ -163,7 +161,7 @@ test("nexo loyalty: spanish copy", async ({ page }) => {
   await page.goto("/es/crypto/earn");
   const card = page.getByTestId("nexo-loyalty");
   await expect(card).toContainText("Nivel de lealtad de Nexo: Platinum");
-  await expect(card).toContainText("del resto de tu cartera en Nexo");
+  await expect(card).toContainText("de tus activos");
   await expect(card).toContainText("antes de bajar de Platinum");
 });
 
@@ -176,14 +174,17 @@ test("nexo loyalty: the /crypto holdings show the tier icon next to the Nexo bal
   const heading = page.getByRole("heading", { name: /Nexo ·/ });
   const icon = heading.getByTestId("nexo-loyalty-icon");
   await expect(icon).toHaveAttribute("src", "/loyalty/nexo-platinum.svg");
-  await expect(icon).toHaveAttribute("title", /Platinum \(11\.11%\)/);
-  // After the balance: the icon is the heading's last element and the text
-  // before it ends with the amount.
-  await expect(heading.locator("xpath=./*[last()]")).toHaveAttribute(
-    "data-testid",
-    "nexo-loyalty-icon",
+  await expect(icon).toHaveAttribute(
+    "title",
+    "Platinum · NEXO token is 11.11% of your assets",
   );
-  await expect(heading).toHaveText(/Nexo · .*\d\.\d{2}$/);
+  await expect(icon).toHaveAttribute("alt", /Platinum/);
+  // After the balance, in the DOM: the icon follows the balance element.
+  await expect(
+    heading
+      .getByTestId("account-balance")
+      .locator("xpath=following-sibling::*[1]"),
+  ).toHaveAttribute("data-testid", "nexo-loyalty-icon");
 });
 
 test("nexo loyalty: no icon on /crypto without a Nexo account", async ({
@@ -264,5 +265,67 @@ test("nexo loyalty: a holding without a price means no tier, not a wrong one", a
   await expect(card).not.toContainText("Platinum");
   await expect(card.locator("img")).toHaveCount(0);
   await page.goto("/en/crypto");
+  await expect(page.getByTestId("nexo-loyalty-icon")).toHaveCount(0);
+});
+
+test("nexo loyalty: a purchase dated in the future does not raise today's tier", async ({
+  page,
+}) => {
+  await hold("NEXO", 100); // 100 against 1900: 5.26%, gold
+  await hold("E2EOTHER", 1900);
+  const [{ id }] = await query<{ id: string }>(
+    `select id from instrument where user_id=$1 and symbol='NEXO'`,
+    [u.id],
+  );
+  await query(
+    `insert into investment_txn(user_id,account_id,instrument_id,date,type,quantity,price,fees,amount,currency) values($1,$2,$3,(now() + interval '30 days')::date,'buy',1000,1,0,-1000,'USD')`,
+    [u.id, u.accountId, id],
+  );
+  await page.goto("/en/crypto/earn");
+  await expect(page.getByTestId("nexo-loyalty")).toContainText("Gold");
+  await page.goto("/en/crypto");
+  await expect(page.getByTestId("nexo-loyalty-icon")).toHaveAttribute(
+    "src",
+    "/loyalty/nexo-gold.svg",
+  );
+});
+
+test("nexo loyalty: the icon is on /investments too, with the same tooltip", async ({
+  page,
+}) => {
+  await hold("NEXO", 100);
+  await hold("E2EOTHER", 900); // 11.11%: platinum
+  await page.goto("/en/investments");
+  const heading = page.getByRole("heading", { name: /Nexo ·/ });
+  const icon = heading.getByTestId("nexo-loyalty-icon");
+  await expect(icon).toHaveAttribute("src", "/loyalty/nexo-platinum.svg");
+  await expect(icon).toHaveAttribute(
+    "title",
+    "Platinum · NEXO token is 11.11% of your assets",
+  );
+  await expect(
+    heading
+      .getByTestId("account-balance")
+      .locator("xpath=following-sibling::*[1]"),
+  ).toHaveAttribute("data-testid", "nexo-loyalty-icon");
+  // Spanish copy.
+  await page.goto("/es/investments");
+  await expect(
+    page
+      .getByRole("heading", { name: /Nexo ·/ })
+      .getByTestId("nexo-loyalty-icon"),
+  ).toHaveAttribute(
+    "title",
+    "Platinum · el token NEXO es el 11,11% de tus activos",
+  );
+});
+
+test("nexo loyalty: no icon on /investments with an incomplete valuation", async ({
+  page,
+}) => {
+  await hold("NEXO", 100);
+  await hold("E2EOTHER", 900);
+  await holdType("E2ENOPRICE", "crypto", 9000, 0);
+  await page.goto("/en/investments");
   await expect(page.getByTestId("nexo-loyalty-icon")).toHaveCount(0);
 });

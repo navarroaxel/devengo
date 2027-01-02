@@ -266,6 +266,8 @@ export interface HoldingsOptions {
   stablecoinPeg?: boolean;
   /** Ignore transactions dated after this day (a scheduled buy is not held yet). */
   asOf?: string;
+  /** Only this account: skips valuing everything else. */
+  accountId?: string;
 }
 
 export async function getHoldings(
@@ -301,6 +303,9 @@ export async function getHoldings(
         eq(investmentTxn.userId, userId),
         opts.types ? inArray(instrument.type, opts.types) : undefined,
         opts.asOf ? lte(investmentTxn.date, opts.asOf) : undefined,
+        opts.accountId
+          ? eq(investmentTxn.accountId, opts.accountId)
+          : undefined,
       ),
     );
 

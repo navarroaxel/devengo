@@ -235,7 +235,9 @@ export async function HoldingsView({
                   generic={false}
                 />
                 {g.accountName} ·{" "}
-                {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
+                <span data-testid="account-balance">
+                  {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
+                </span>
                 {accountBadges[g.accountId]}
               </h2>
               {g.types.map((ty) => (

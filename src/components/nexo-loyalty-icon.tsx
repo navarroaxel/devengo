@@ -14,7 +14,7 @@ export async function NexoLoyaltyIcon({
   const pct = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
   }).format(status.sharePct.toNumber());
-  const label = `${t("title")}: ${t(`tier.${status.tier}`)} (${pct}%)`;
+  const label = t("tooltip", { tier: t(`tier.${status.tier}`), pct });
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
