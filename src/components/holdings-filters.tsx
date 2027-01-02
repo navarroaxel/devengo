@@ -24,13 +24,15 @@ export interface FilterOption {
 
 const parse = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
-/** Button + modal to filter holdings by asset type and by rent type (`?types=`, `?rents=`). */
+/** Button + modal to filter holdings by platform, asset type and rent type (`?accounts=`, `?types=`, `?rents=`). */
 export function HoldingsFilters({
   types,
   rents,
+  accounts,
 }: {
   types: FilterOption[];
   rents: FilterOption[];
+  accounts: FilterOption[];
 }) {
   const t = useTranslations("Investments");
   const router = useRouter();
@@ -39,15 +41,19 @@ export function HoldingsFilters({
   const [open, setOpen] = useState(false);
   const [selTypes, setSelTypes] = useState<string[]>([]);
   const [selRents, setSelRents] = useState<string[]>([]);
+  const [selAccounts, setSelAccounts] = useState<string[]>([]);
 
   const activeCount =
-    parse(params.get("types")).length + parse(params.get("rents")).length;
+    parse(params.get("types")).length +
+    parse(params.get("rents")).length +
+    parse(params.get("accounts")).length;
 
   // Start from what the URL says every time the modal opens.
   const onOpenChange = (next: boolean) => {
     if (next) {
       setSelTypes(parse(params.get("types")));
       setSelRents(parse(params.get("rents")));
+      setSelAccounts(parse(params.get("accounts")));
     }
     setOpen(next);
   };
@@ -55,12 +61,20 @@ export function HoldingsFilters({
   const toggle = (list: string[], v: string) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-  const apply = (nextTypes: string[], nextRents: string[]) => {
+  const apply = (
+    nextTypes: string[],
+    nextRents: string[],
+    nextAccounts: string[],
+  ) => {
     const q = new URLSearchParams(params.toString());
-    if (nextTypes.length) q.set("types", nextTypes.join(","));
-    else q.delete("types");
-    if (nextRents.length) q.set("rents", nextRents.join(","));
-    else q.delete("rents");
+    for (const [key, list] of [
+      ["types", nextTypes],
+      ["rents", nextRents],
+      ["accounts", nextAccounts],
+    ] as const) {
+      if (list.length) q.set(key, list.join(","));
+      else q.delete(key);
+    }
     const qs = q.toString();
     router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
     setOpen(false);
@@ -118,18 +132,25 @@ export function HoldingsFilters({
           <DialogDescription>{t("filtersHelp")}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-5">
+          {accounts.length > 1 &&
+            group(t("filterAccount"), accounts, selAccounts, setSelAccounts)}
           {group(t("filterAssetType"), types, selTypes, setSelTypes)}
           {group(t("filterRentType"), rents, selRents, setSelRents)}
         </div>
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => apply([], [])}
-            disabled={!selTypes.length && !selRents.length && !activeCount}
+            onClick={() => apply([], [], [])}
+            disabled={
+              !selTypes.length &&
+              !selRents.length &&
+              !selAccounts.length &&
+              !activeCount
+            }
           >
             {t("clearFilters")}
           </Button>
-          <Button onClick={() => apply(selTypes, selRents)}>
+          <Button onClick={() => apply(selTypes, selRents, selAccounts)}>
             {t("applyFilters")}
           </Button>
         </DialogFooter>

@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { upcomingPayments, type Payment } from "@/lib/investments/cashflows";
 import { openLots, type Lot } from "@/lib/investments/lots";
 import { adjustForSplits, readSplits } from "@/lib/investments/splits";
@@ -170,9 +170,14 @@ export async function listInvestmentTxns(
     instrumentId?: string;
     type?: TxnType;
     instrumentTypes?: InstrumentType[];
+    /** Inclusive date range (YYYY-MM-DD). */
+    from?: string;
+    to?: string;
   },
 ) {
   const conds = [eq(investmentTxn.userId, userId)];
+  if (f.from) conds.push(gte(investmentTxn.date, f.from));
+  if (f.to) conds.push(lte(investmentTxn.date, f.to));
   if (f.accountId) conds.push(eq(investmentTxn.accountId, f.accountId));
   if (f.instrumentId)
     conds.push(eq(investmentTxn.instrumentId, f.instrumentId));

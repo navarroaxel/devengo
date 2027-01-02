@@ -486,6 +486,7 @@
     "filters": "Filtros",
     "filtersHelp": "Mostrá solo las tenencias que coinciden. Dejá un grupo vacío para incluir todo.",
     "filterAssetType": "Tipo de activo",
+    "filterAccount": "Plataforma",
     "filterRentType": "Tipo de renta",
     "applyFilters": "Aplicar",
     "clearFilters": "Limpiar filtros"
@@ -494,8 +495,15 @@
     "title": "Cripto",
     "setup": "Primero agregá tus monedas (Bitcoin, Ethereum, USDT…) con un clic y después cargá tus compras.",
     "setupLink": "Agregar instrumentos",
-    "movements": "Movimientos",
-    "earnLink": "Depósitos Earn"
+    "nav": {
+      "holdings": "Posiciones",
+      "transactions": "Transacciones",
+      "earn": "Earn"
+    },
+    "transactionsTitle": "Transacciones crypto",
+    "from": "Desde",
+    "to": "Hasta",
+    "clearFilters": "Limpiar"
   },
   "Dashboard": {
     "configure": "Configurar tarjetas",
@@ -676,9 +684,21 @@
     "cancel": "Cancelar",
     "confirm": "Confirmar"
   },
+  "Loyalty": {
+    "title": "Nivel de lealtad de Nexo",
+    "tier": {
+      "base": "Base",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum"
+    },
+    "share": "NEXO equivale al {pct}% del resto de tu cartera en Nexo ({nexo} contra {others}; total {total}).",
+    "belowMin": "La cartera está por debajo del saldo mínimo de {min}, así que los beneficios de lealtad todavía no aplican.",
+    "cushion": "Mantenés el nivel mientras NEXO sea el {min}% o más: su valor puede caer {amount} antes de bajar de {tier}.",
+    "toNext": "Sumá unos {amount} en NEXO para llegar a {tier}."
+  },
   "Earn": {
     "title": "Depósitos Earn",
-    "back": "Volver a cripto",
     "intro": "Depósitos a tasa fija o staking que pagan interés en el mismo activo. En cada fecha de pago la app suma el interés a tus tenencias automáticamente. Los montos salen de la tasa que cargues, así que corregí cualquier pago si la plataforma acredita una cifra levemente distinta. El depósito en sí es una compra normal; cargalo en Movimientos.",
     "add": "Agregar depósito",
     "edit": "Editar",

@@ -24,7 +24,7 @@ const INVESTMENT: Target = {
 };
 const DEPOSIT: Target = {
   key: "quickAddDeposit",
-  href: "/crypto?new=deposit",
+  href: "/crypto/transactions?new=deposit",
   icon: Coins,
 };
 
@@ -35,7 +35,8 @@ function directTarget(pathname: string): Target | null {
   if (inside("/transactions")) return TRANSACTION;
   if (inside("/investments")) return INVESTMENT;
   // /crypto/earn has its own deposits, so it keeps the menu.
-  if (pathname === "/crypto") return DEPOSIT;
+  if (pathname === "/crypto" || pathname === "/crypto/transactions")
+    return DEPOSIT;
   return null;
 }
 

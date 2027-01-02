@@ -1,11 +1,12 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
+import { CryptoNav } from "@/components/crypto-nav";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
 import { listDeposits } from "@/server/services/earn";
 import { listInstruments } from "@/server/services/investments";
 import { listAccounts } from "@/server/services/reference";
 import { EarnManager } from "./earn-manager";
+import { LoyaltyCard } from "./loyalty-card";
 
 export default async function EarnPage({
   params,
@@ -23,13 +24,15 @@ export default async function EarnPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-        <Link href="/crypto" className="text-sm underline">
-          {t("back")}
-        </Link>
-      </div>
+      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <CryptoNav active="earn" />
       <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
+      <LoyaltyCard
+        userId={userId}
+        stablecoinPeg={
+          (session.user as { stablecoinPeg?: boolean }).stablecoinPeg
+        }
+      />
       <EarnManager
         locale={locale}
         today={businessToday()}

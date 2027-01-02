@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Decimal from "decimal.js";
 import { getTranslations } from "next-intl/server";
 import { daysBetween } from "@/lib/bills/recurrence";
@@ -43,6 +44,8 @@ export async function HoldingsView({
   today,
   emptyKey = "emptyHoldings",
   filters = {},
+  actions,
+  accountBadges = {},
 }: {
   result: Awaited<ReturnType<typeof getHoldings>>;
   locale: string;
@@ -50,6 +53,10 @@ export async function HoldingsView({
   emptyKey?: "emptyHoldings" | "emptyCrypto";
   /** Text, asset-type and rent-type filters from the URL. */
   filters?: HoldingFilters;
+  /** Sits at the right of the total line (e.g. the refresh button). */
+  actions?: ReactNode;
+  /** Shown right after an account's balance, by account id. */
+  accountBadges?: Record<string, ReactNode>;
 }) {
   const t = await getTranslations("Investments");
   const { target } = result;
@@ -73,6 +80,12 @@ export async function HoldingsView({
   const typeOptions: FilterOption[] = [...countBy((h) => h.type)].map(
     ([value, count]) => ({ value, label: t(`type.${value}`), count }),
   );
+  // One option per exchange or broker, with how many holdings it has.
+  const accountOptions: FilterOption[] = result.groups.map((g) => ({
+    value: g.accountId,
+    label: g.accountName,
+    count: g.types.reduce((n, ty) => n + ty.rows.length, 0),
+  }));
   const rentOrder = [
     "usd_s",
     "usd_var",
@@ -152,7 +165,11 @@ export async function HoldingsView({
       {result.groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <HoldingsSearch />
-          <HoldingsFilters types={typeOptions} rents={rentOptions} />
+          <HoldingsFilters
+            types={typeOptions}
+            rents={rentOptions}
+            accounts={accountOptions}
+          />
         </div>
       )}
       {result.groups.length === 0 ? (
@@ -163,12 +180,15 @@ export async function HoldingsView({
         </p>
       ) : (
         <>
-          <p className="text-lg">
-            {t("total")} ({baseLabel}):{" "}
-            <strong>
-              {formatMoney(total.toFixed(), target.currency, locale)}
-            </strong>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-lg">
+              {t("total")} ({baseLabel}):{" "}
+              <strong>
+                {formatMoney(total.toFixed(), target.currency, locale)}
+              </strong>
+            </p>
+            {actions}
+          </div>
           {groups.map((g) => (
             <section key={g.accountId} className="flex flex-col gap-3">
               <h2 className="flex items-center gap-2 text-lg font-medium">
@@ -179,6 +199,7 @@ export async function HoldingsView({
                 />
                 {g.accountName} ·{" "}
                 {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
+                {accountBadges[g.accountId]}
               </h2>
               {g.types.map((ty) => (
                 <div key={ty.type} className="overflow-x-auto">

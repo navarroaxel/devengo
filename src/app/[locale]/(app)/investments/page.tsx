@@ -28,13 +28,11 @@ export default async function InvestmentsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-        <RefreshPrices />
-      </div>
+      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
       <InvestmentsNav active="holdings" />
 
       <HoldingsView
+        actions={<RefreshPrices />}
         result={result}
         locale={locale}
         today={today}
@@ -42,6 +40,7 @@ export default async function InvestmentsPage({
           query: one(sp.q) ?? "",
           types: list(sp.types),
           rents: list(sp.rents),
+          accounts: list(sp.accounts),
         }}
       />
     </div>

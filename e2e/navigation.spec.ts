@@ -57,7 +57,9 @@ test("phone quick-add goes straight to the form where the intent is clear", asyn
   await page.goto("/en/crypto");
   await settle(page);
   await page.getByRole("link", { name: "Crypto deposit" }).click();
-  await expect(page.getByLabel("Type")).toHaveValue("deposit");
+  await expect(page.getByRole("dialog").getByLabel("Type")).toHaveValue(
+    "deposit",
+  );
   await expect(page).not.toHaveURL(/new=/);
 
   // Crypto earn has its own deposits: it keeps the menu.
