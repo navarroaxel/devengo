@@ -3,7 +3,7 @@
 import { Coins, LineChart, Plus, Receipt, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 interface Target {
@@ -46,6 +46,7 @@ const BUTTON =
 export function QuickAddMenu() {
   const t = useTranslations("Nav");
   const pathname = usePathname();
+  const router = useRouter();
   const direct = directTarget(pathname);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -78,6 +79,17 @@ export function QuickAddMenu() {
       {direct ? (
         <Link
           href={direct.href}
+          // Already on the list: keep its filters and just open the form, so
+          // cancelling it leaves the same view. The query is read on click
+          // because it only exists in the browser.
+          onClick={(e) => {
+            const [here, target] = direct.href.split("?");
+            if (pathname !== here) return;
+            e.preventDefault();
+            const q = new URLSearchParams(window.location.search);
+            for (const [k, v] of new URLSearchParams(target)) q.set(k, v);
+            router.push(`${here}?${q.toString()}`);
+          }}
           aria-label={t(direct.key)}
           className={cn(BUTTON, "gap-2 pr-5 pl-4 text-sm font-medium")}
         >

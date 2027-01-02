@@ -53,6 +53,15 @@ test("phone quick-add goes straight to the form where the intent is clear", asyn
   await page.getByRole("link", { name: "Transaction", exact: true }).click();
   await expect(page.getByLabel(/^Amount/)).toBeVisible();
 
+  // On a list that is already open, the filters stay.
+  await page.goto("/en/investments/transactions?type=buy");
+  await settle(page);
+  await page.getByRole("link", { name: "Investment", exact: true }).click();
+  await expect(page.getByRole("dialog").getByLabel("Quantity")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/type=buy/);
+  await expect(page).not.toHaveURL(/new=/);
+
   // Crypto: a deposit, so the type starts as deposit and not buy.
   await page.goto("/en/crypto");
   await settle(page);

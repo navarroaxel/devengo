@@ -695,6 +695,7 @@
       "platinum": "Platinum"
     },
     "share": "NEXO equals {pct}% of the rest of your Nexo portfolio ({nexo} against {others}; total {total}).",
+    "incomplete": "Some of the Nexo holdings have no price or exchange rate yet, so the tier cannot be worked out. Refresh prices or add the missing rate.",
     "belowMin": "The portfolio is under the {min} minimum balance, so the loyalty benefits do not apply yet.",
     "cushion": "You keep the tier while NEXO stays at {min}% or more: its value can fall {amount} before dropping below {tier}.",
     "toNext": "Add about {amount} in NEXO to reach {tier}."

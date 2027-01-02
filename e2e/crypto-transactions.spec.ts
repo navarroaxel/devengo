@@ -170,3 +170,81 @@ test("crypto pages share one section menu", async ({ page }) => {
     page.locator("nav [aria-current=page]").filter({ hasText: "Holdings" }),
   ).toBeVisible();
 });
+
+test("crypto transactions: malformed ids and impossible dates are ignored", async ({
+  page,
+}) => {
+  await seed();
+  for (const qs of [
+    `accountId=${"-".repeat(36)}`,
+    `instrumentId=${"a".repeat(36)}`,
+    "from=2026-02-30",
+    "to=2026-13-99",
+    "from=2026-02-31&to=2026-04-31",
+  ]) {
+    const res = await page.goto(`/en/crypto/transactions?${qs}`);
+    expect(res!.status(), qs).toBe(200);
+    await expect(symbolsOf(page), qs).toHaveCount(3);
+  }
+});
+
+test("investments transactions: a malformed id is ignored too", async ({
+  page,
+}) => {
+  const res = await page.goto(
+    `/en/investments/transactions?accountId=${"-".repeat(36)}`,
+  );
+  expect(res!.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("crypto transactions: Clear resets the selects, not only the list", async ({
+  page,
+}) => {
+  const { other } = await seed();
+  await page.goto(`/en/crypto/transactions?type=sell&accountId=${other}`);
+  await expect(page.getByLabel("Type", { exact: true })).toHaveValue("sell");
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/crypto\/transactions$/);
+  await expect(page.getByLabel("Type", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Account", { exact: true })).toHaveValue("");
+  // Submitting now must not bring the old filters back.
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).not.toHaveURL(/(type|accountId)=[^&]/);
+});
+
+test("crypto transactions: the account list does not depend on the rows shown", async ({
+  page,
+}) => {
+  const { other } = await seed();
+  await query(`update finance_account set is_active=false where id=$1`, [
+    other,
+  ]);
+  const opts = async () =>
+    page
+      .getByLabel("Account", { exact: true })
+      .locator("option")
+      .allInnerTexts();
+  // Filtered to a date with no rows, and the other account inactive.
+  await page.goto("/en/crypto/transactions?from=2030-01-01");
+  expect(await opts()).toEqual(
+    expect.arrayContaining(["E2E Bank", "E2E Exchange"]),
+  );
+  // Filtered to the inactive account itself: still offered and selected.
+  await page.goto(`/en/crypto/transactions?accountId=${other}&type=sell`);
+  await expect(page.getByLabel("Account", { exact: true })).toHaveValue(other);
+});
+
+test("phone quick-add on the list keeps its filters", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed();
+  await page.goto("/en/crypto/transactions?from=2026-03-01&type=buy");
+  await page.getByRole("link", { name: "Crypto deposit" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Type")).toHaveValue(
+    "deposit",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/from=2026-03-01/);
+  await expect(page).toHaveURL(/type=buy/);
+  await expect(page).not.toHaveURL(/new=/);
+});

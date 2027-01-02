@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { dateParam, uuidParam } from "@/lib/query-params";
 import { TXN_TYPES, type TxnType } from "@/lib/investments/types";
 import { requireSession } from "@/server/auth";
 import {
@@ -29,19 +30,13 @@ export default async function CryptoTxnsPage({
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
-  const uuid = /^[0-9a-f-]{36}$/i;
-  const day = /^\d{4}-\d{2}-\d{2}$/;
-  const accountId = uuid.test(one(sp.accountId) ?? "")
-    ? one(sp.accountId)
-    : undefined;
-  const instrumentId = uuid.test(one(sp.instrumentId) ?? "")
-    ? one(sp.instrumentId)
-    : undefined;
+  const accountId = uuidParam(one(sp.accountId));
+  const instrumentId = uuidParam(one(sp.instrumentId));
   const type = TXN_TYPES.includes(one(sp.type) as TxnType)
     ? (one(sp.type) as TxnType)
     : undefined;
-  const from = day.test(one(sp.from) ?? "") ? one(sp.from) : undefined;
-  const to = day.test(one(sp.to) ?? "") ? one(sp.to) : undefined;
+  const from = dateParam(one(sp.from));
+  const to = dateParam(one(sp.to));
   const filtered = Boolean(accountId || instrumentId || type || from || to);
 
   const [accounts, instruments, rows] = await Promise.all([
@@ -59,8 +54,6 @@ export default async function CryptoTxnsPage({
   const coins = instruments.filter((i) =>
     (CRYPTO_TYPES as readonly string[]).includes(i.type),
   );
-  // Only the accounts that hold crypto are worth filtering by.
-  const cryptoAccountIds = new Set(rows.map((r) => r.accountId));
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,6 +63,9 @@ export default async function CryptoTxnsPage({
       <CryptoNav active="transactions" />
 
       <form
+        // The URL is the source of truth: Clear or a new link remounts the
+        // form, because a select keeps its old choice when defaultValue changes.
+        key={[from, to, accountId, type].join("|")}
         method="get"
         className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6"
       >
@@ -92,13 +88,11 @@ export default async function CryptoTxnsPage({
           aria-label={t("account")}
         >
           <option value="">{t("allAccounts")}</option>
-          {accounts
-            .filter((a) => a.isActive || cryptoAccountIds.has(a.id))
-            .map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
         </NativeSelect>
         <InstrumentFilter
           // The URL is the source of truth: a new filter resets the field.

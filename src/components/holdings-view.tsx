@@ -194,11 +194,17 @@ export async function HoldingsView({
         </div>
       )}
       {result.groups.length === 0 ? (
-        <p className="text-muted-foreground">{t(emptyKey)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">{t(emptyKey)}</p>
+          {actions}
+        </div>
       ) : groups.length === 0 ? (
-        <p className="text-muted-foreground">
-          {t("noMatches", { query: query.trim() })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">
+            {t("noMatches", { query: query.trim() })}
+          </p>
+          {actions}
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">

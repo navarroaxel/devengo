@@ -22,6 +22,11 @@ export interface LoyaltyStatus {
   sharePct: Decimal;
   tier: LoyaltyTier;
   eligible: boolean;
+  /**
+   * False when some holding has no price or FX rate, so the numbers are a
+   * floor and the tier cannot be trusted; callers should not show it.
+   */
+  complete: boolean;
   /** Next tier up, or null at the top. */
   next: LoyaltyTier | null;
   /** NEXO value (USD) to add, with the rest unchanged, to reach `next`. */
@@ -57,6 +62,7 @@ export function loyaltyStatus(
     sharePct,
     tier: cur.tier,
     eligible: total.gte(LOYALTY_MIN_BALANCE_USD),
+    complete: true,
     next: nextTier?.tier ?? null,
     toNextUsd: nextTier
       ? Decimal.max(0, others.mul(nextTier.minSharePct / 100).minus(nx))
@@ -82,11 +88,14 @@ export function nexoLoyaltyOf(groups: GroupLike[]): LoyaltyStatus | null {
   if (!g) return null;
   let nexo = new Decimal(0);
   let total = new Decimal(0);
+  let complete = true;
   for (const ty of g.types)
     for (const h of ty.rows) {
+      // No value is not zero value: an unpriced holding skews the share.
+      if (!h.baseValue) complete = false;
       const v = h.baseValue ?? new Decimal(0);
       total = total.plus(v);
       if (h.symbol === "NEXO") nexo = nexo.plus(v);
     }
-  return loyaltyStatus(nexo, total);
+  return { ...loyaltyStatus(nexo, total), complete };
 }

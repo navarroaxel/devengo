@@ -169,6 +169,9 @@ for (const base of ["/en/crypto", "/en/investments"]) {
     await page.goto(base);
     const total = page.getByText(/Total \(USD\)/);
     const refresh = page.getByRole("button", { name: "Refresh prices" });
+    // boundingBox does not wait: the streamed content must be there first.
+    await expect(total).toBeVisible();
+    await expect(refresh).toBeVisible();
     const [t, r] = await Promise.all([
       total.boundingBox(),
       refresh.boundingBox(),
@@ -223,3 +226,16 @@ test("add transaction: the filtered account is the default, else the first", asy
     page.getByRole("dialog").locator("select[name=accountId]"),
   ).not.toHaveValue(beta);
 });
+
+for (const base of ["/en/crypto", "/en/investments"]) {
+  test(`${base}: refresh prices stays when the filters match nothing`, async ({
+    page,
+  }) => {
+    await seed();
+    await page.goto(`${base}?q=zzz-not-held`);
+    await expect(page.getByText(/No holdings match/i)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Refresh prices" }),
+    ).toBeVisible();
+  });
+}

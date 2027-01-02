@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { loyaltyStatus } from "./nexo-loyalty";
+import Decimal from "decimal.js";
+import { isNexoAccount, loyaltyStatus, nexoLoyaltyOf } from "./nexo-loyalty";
 
 // Args: NEXO value, total portfolio. The share is NEXO against the rest.
 describe("loyaltyStatus", () => {
@@ -86,5 +87,50 @@ describe("loyaltyStatus", () => {
     const s = loyaltyStatus(50, 550);
     expect(s.tier).toBe("platinum");
     expect(s.eligible).toBe(false);
+  });
+});
+
+describe("nexoLoyaltyOf", () => {
+  const row = (symbol: string, v: number | null) => ({
+    symbol,
+    baseValue: v === null ? null : new Decimal(v),
+  });
+  const group = (name: string, rows: ReturnType<typeof row>[]) => ({
+    accountName: name,
+    types: [{ rows }],
+  });
+
+  it("reads the Nexo account, whatever its case or spaces", () => {
+    const s = nexoLoyaltyOf([
+      group("Bybit", [row("NEXO", 1000)]),
+      group(" NEXO ", [row("NEXO", 200), row("USDT", 1800)]),
+    ])!;
+    expect(s.tier).toBe("platinum");
+    expect(s.complete).toBe(true);
+    expect(s.portfolioUsd.toNumber()).toBe(2000);
+  });
+
+  it("is null without a Nexo account", () => {
+    expect(nexoLoyaltyOf([group("Bybit", [row("NEXO", 1)])])).toBeNull();
+    expect(nexoLoyaltyOf([])).toBeNull();
+  });
+
+  it("is incomplete when any holding has no value, not read as zero", () => {
+    // NEXO 100 against 1000 is Platinum; the unpriced 9000 would make it Silver.
+    const s = nexoLoyaltyOf([
+      group("Nexo", [row("NEXO", 100), row("USDT", 1000), row("XAUT", null)]),
+    ])!;
+    expect(s.complete).toBe(false);
+    // An unpriced NEXO itself must not pass for a full valuation either.
+    expect(
+      nexoLoyaltyOf([group("Nexo", [row("NEXO", null), row("USDT", 1000)])])!
+        .complete,
+    ).toBe(false);
+  });
+
+  it("matches the account name like the holdings do", () => {
+    expect(isNexoAccount("Nexo")).toBe(true);
+    expect(isNexoAccount("  nexo ")).toBe(true);
+    expect(isNexoAccount("Nexo Card")).toBe(false);
   });
 });

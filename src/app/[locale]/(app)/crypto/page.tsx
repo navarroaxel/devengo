@@ -3,11 +3,11 @@ import { redirect } from "@/i18n/navigation";
 import { CryptoNav } from "@/components/crypto-nav";
 import { HoldingsView } from "@/components/holdings-view";
 import { NexoLoyaltyIcon } from "@/components/nexo-loyalty-icon";
-import { isNexoAccount, nexoLoyaltyOf } from "@/lib/nexo-loyalty";
 import { Link } from "@/i18n/navigation";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
 import { getHoldings, listInstruments } from "@/server/services/investments";
+import { getNexoLoyalty } from "@/server/services/nexo-loyalty";
 import { RefreshPrices } from "../investments/refresh-prices";
 
 const CRYPTO_TYPES = ["crypto", "stablecoin"] as const;
@@ -35,19 +35,18 @@ export default async function CryptoPage({
   const today = businessToday();
   const u = session.user as { baseCurrency?: string; stablecoinPeg?: boolean };
 
-  const [result, instruments] = await Promise.all([
+  const [result, instruments, nexo] = await Promise.all([
     getHoldings(userId, today, u.baseCurrency ?? "ARS", {
       types: [...CRYPTO_TYPES],
       stablecoinPeg: u.stablecoinPeg,
     }),
     listInstruments(userId),
+    // Its own query: the tier counts every instrument type, in USD.
+    getNexoLoyalty(userId, today, u.stablecoinPeg),
   ]);
   const coins = instruments.filter((i) =>
     (CRYPTO_TYPES as readonly string[]).includes(i.type),
   );
-
-  const loyalty = nexoLoyaltyOf(result.groups);
-  const nexoGroup = result.groups.find((g) => isNexoAccount(g.accountName));
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,8 +69,9 @@ export default async function CryptoPage({
         actions={<RefreshPrices />}
         addTxnHref="/crypto/transactions"
         accountBadges={
-          loyalty && nexoGroup
-            ? { [nexoGroup.accountId]: <NexoLoyaltyIcon status={loyalty} /> }
+          // Without a full valuation the tier would be a guess: no badge.
+          nexo?.status.complete
+            ? { [nexo.accountId]: <NexoLoyaltyIcon status={nexo.status} /> }
             : {}
         }
         result={result}
