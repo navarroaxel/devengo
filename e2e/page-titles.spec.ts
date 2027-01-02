@@ -40,6 +40,8 @@ const PAGES: Record<string, [string, string][]> = {
 
 for (const [locale, pages] of Object.entries(PAGES))
   test(`page titles follow the tab (${locale})`, async ({ page }) => {
+    // Ten pages, some compiled cold: the default 30 s is tight under load.
+    test.setTimeout(90_000);
     for (const [path, title] of pages) {
       await page.goto(`/${locale}${path}`);
       await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(

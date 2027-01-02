@@ -1,5 +1,4 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CryptoNav, CryptoTitle } from "@/components/crypto-nav";
 import { PlatformFilter } from "@/components/platform-filter";
 import { businessToday } from "@/lib/dates";
 import { isNexoAccount } from "@/lib/nexo-loyalty";
@@ -52,8 +51,6 @@ export default async function EarnPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <CryptoTitle active="earn" />
-      <CryptoNav active="earn" />
       <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
       {/* One row: the platform filter and, beside it, the Nexo tier. Empty
           (and hidden) when neither applies, so it leaves no gap. */}

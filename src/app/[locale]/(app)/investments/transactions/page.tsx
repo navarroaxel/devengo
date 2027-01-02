@@ -1,5 +1,4 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Button } from "@/components/ui/button";
 import { uuidParam } from "@/lib/query-params";
 import { TXN_TYPES, type TxnType } from "@/lib/investments/types";
@@ -38,9 +37,6 @@ export default async function InvestmentTxnsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <InvestmentsTitle active="transactions" />
-      <InvestmentsNav active="transactions" />
-
       <form
         // Remount when the URL filters change: a select keeps its old choice.
         key={[accountId, type].join("|")}

@@ -1,5 +1,4 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { displayCurrency } from "@/lib/display-currency";
 import { businessToday } from "@/lib/dates";
@@ -62,9 +61,6 @@ export default async function ExposurePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <InvestmentsTitle active="exposure" />
-      <InvestmentsNav active="exposure" />
-
       <div className="flex gap-1">
         {(["equity", "fixed"] as const).map((k) => (
           <Link

@@ -1,6 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
 import { HoldingsView } from "@/components/holdings-view";
-import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { NexoLoyaltyIcon } from "@/components/nexo-loyalty-icon";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
@@ -32,9 +31,6 @@ export default async function InvestmentsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <InvestmentsTitle active="holdings" />
-      <InvestmentsNav active="holdings" />
-
       <HoldingsView
         actions={<RefreshPrices />}
         accountBadges={

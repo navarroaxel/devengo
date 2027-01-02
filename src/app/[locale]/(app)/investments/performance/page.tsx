@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ReturnChart } from "./return-chart";
-import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { businessToday } from "@/lib/dates";
 import type { PerformanceRow } from "@/lib/investments/performance";
@@ -160,8 +159,6 @@ export default async function PerformancePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <InvestmentsTitle active="performance" />
-      <InvestmentsNav active="performance" />
       {(portfolio.total || portfolio.excluded > 0) && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-medium">{tp("portfolioTitle")}</h2>

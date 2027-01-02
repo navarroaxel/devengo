@@ -1,6 +1,5 @@
 import Decimal from "decimal.js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav, InvestmentsTitle } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { addDays } from "@/lib/bills/recurrence";
 import { displayCurrency } from "@/lib/display-currency";
@@ -123,7 +122,21 @@ export default async function CashflowPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <InvestmentsTitle active="cashflow" />
+        <div className="flex flex-wrap items-center gap-1 text-sm">
+          <span className="mr-1 text-muted-foreground">{tc("range")}</span>
+          {RANGES.map((m) => (
+            <Link
+              key={m}
+              href={{
+                pathname: "/investments/cashflow",
+                query: query({ months: String(m) }),
+              }}
+              className={`rounded-md px-3 py-1 ${months === m ? "bg-accent font-medium" : "text-muted-foreground"}`}
+            >
+              {m === 0 ? tc("all") : tc("months", { months: m })}
+            </Link>
+          ))}
+        </div>
         <div className="flex gap-1 rounded-lg border p-0.5 text-sm">
           {(["ARS", "USD"] as const).map((c) => (
             <Link
@@ -138,23 +151,6 @@ export default async function CashflowPage({
             </Link>
           ))}
         </div>
-      </div>
-      <InvestmentsNav active="cashflow" />
-
-      <div className="flex flex-wrap items-center gap-1 text-sm">
-        <span className="mr-1 text-muted-foreground">{tc("range")}</span>
-        {RANGES.map((m) => (
-          <Link
-            key={m}
-            href={{
-              pathname: "/investments/cashflow",
-              query: query({ months: String(m) }),
-            }}
-            className={`rounded-md px-3 py-1 ${months === m ? "bg-accent font-medium" : "text-muted-foreground"}`}
-          >
-            {m === 0 ? tc("all") : tc("months", { months: m })}
-          </Link>
-        ))}
       </div>
 
       <Link
