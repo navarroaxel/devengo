@@ -14,14 +14,15 @@ async function deposit(
   name: string,
   nextPayout: string,
   active: boolean,
+  updatedAt = "2029-01-01",
 ) {
   await query(
-    `insert into earn_deposit(user_id,name,account_id,instrument_id,principal,rate_pct,every_days,next_payout_date,is_active) values($1,$2,$3,$4,'100','10',30,$5,$6)`,
-    [u.id, name, u.accountId, instrumentId, nextPayout, active],
+    `insert into earn_deposit(user_id,name,account_id,instrument_id,principal,rate_pct,every_days,next_payout_date,is_active,updated_at) values($1,$2,$3,$4,'100','10',30,$5,$6,$7)`,
+    [u.id, name, u.accountId, instrumentId, nextPayout, active, updatedAt],
   );
 }
 
-test("earn: paused deposits go last, whatever their payout date", async ({
+test("earn: paused deposits go last, the oldest at the tail", async ({
   page,
 }) => {
   const [{ id }] = await query<{ id: string }>(
@@ -29,7 +30,9 @@ test("earn: paused deposits go last, whatever their payout date", async ({
     [u.id],
   );
   // The paused one pays first, so a plain date order would put it in the middle.
-  await deposit(id, "E2E paused", "2030-01-01", false);
+  // Paused long ago, and paused recently: the oldest goes to the very end.
+  await deposit(id, "E2E paused old", "2030-01-01", false, "2029-01-01");
+  await deposit(id, "E2E paused recent", "2030-01-05", false, "2029-06-01");
   await deposit(id, "E2E active early", "2030-01-02", true);
   await deposit(id, "E2E active late", "2030-01-03", true);
 
@@ -38,13 +41,15 @@ test("earn: paused deposits go last, whatever their payout date", async ({
   await expect(names).toHaveText([
     "E2E active early",
     "E2E active late",
-    "E2E paused",
+    "E2E paused recent",
+    "E2E paused old",
   ]);
   // Dimming is not enough for everyone: the paused one also says so.
   const cards = page
     .locator("div.rounded-xl")
     .filter({ has: page.locator("div.font-medium") });
   await expect(cards.nth(2)).toContainText("Paused");
+  await expect(cards.nth(3)).toContainText("Paused");
   await expect(cards.nth(0)).not.toContainText("Paused");
   await expect(cards.nth(1)).not.toContainText("Paused");
 });

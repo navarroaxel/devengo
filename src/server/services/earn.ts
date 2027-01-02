@@ -118,10 +118,16 @@ export const listDeposits = (userId: string) =>
     .innerJoin(financeAccount, eq(financeAccount.id, earnDeposit.accountId))
     .innerJoin(instrument, eq(instrument.id, earnDeposit.instrumentId))
     .where(eq(earnDeposit.userId, userId))
-    // Paused deposits go last: they are not part of the schedule any more.
+    // Active deposits first, by next payout. Paused ones go last, the most
+    // recently paused first, so the oldest end up at the tail of the list.
+    // (Pausing touches updatedAt; a paused deposit is otherwise left alone.)
     .orderBy(
       desc(earnDeposit.isActive),
-      asc(earnDeposit.nextPayoutDate),
+      asc(
+        sql`case when ${earnDeposit.isActive} then ${earnDeposit.nextPayoutDate} end`,
+      ),
+      asc(sql`case when ${earnDeposit.isActive} then ${earnDeposit.name} end`),
+      desc(earnDeposit.updatedAt),
       asc(earnDeposit.name),
     );
 
