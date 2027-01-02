@@ -3,7 +3,7 @@
 import { Coins, LineChart, Plus, Receipt, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 interface Target {
@@ -24,7 +24,7 @@ const INVESTMENT: Target = {
 };
 const DEPOSIT: Target = {
   key: "quickAddDeposit",
-  href: "/crypto?new=deposit",
+  href: "/crypto/transactions?new=deposit",
   icon: Coins,
 };
 
@@ -35,7 +35,8 @@ function directTarget(pathname: string): Target | null {
   if (inside("/transactions")) return TRANSACTION;
   if (inside("/investments")) return INVESTMENT;
   // /crypto/earn has its own deposits, so it keeps the menu.
-  if (pathname === "/crypto") return DEPOSIT;
+  if (pathname === "/crypto" || pathname === "/crypto/transactions")
+    return DEPOSIT;
   return null;
 }
 
@@ -45,6 +46,7 @@ const BUTTON =
 export function QuickAddMenu() {
   const t = useTranslations("Nav");
   const pathname = usePathname();
+  const router = useRouter();
   const direct = directTarget(pathname);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -77,6 +79,27 @@ export function QuickAddMenu() {
       {direct ? (
         <Link
           href={direct.href}
+          // Already on the list: keep its filters and just open the form, so
+          // cancelling it leaves the same view. The query is read on click
+          // because it only exists in the browser.
+          onClick={(e) => {
+            const [here, target] = direct.href.split("?");
+            if (pathname !== here) return;
+            // Ctrl/Cmd/Shift-click and middle click open a tab or window:
+            // leave those to the link.
+            if (
+              e.button !== 0 ||
+              e.metaKey ||
+              e.ctrlKey ||
+              e.shiftKey ||
+              e.altKey
+            )
+              return;
+            e.preventDefault();
+            const q = new URLSearchParams(window.location.search);
+            for (const [k, v] of new URLSearchParams(target)) q.set(k, v);
+            router.push(`${here}?${q.toString()}`);
+          }}
           aria-label={t(direct.key)}
           className={cn(BUTTON, "gap-2 pr-5 pl-4 text-sm font-medium")}
         >

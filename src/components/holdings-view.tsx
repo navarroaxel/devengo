@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Decimal from "decimal.js";
 import { getTranslations } from "next-intl/server";
 import { daysBetween } from "@/lib/bills/recurrence";
@@ -14,6 +15,11 @@ import {
   type FilterOption,
 } from "@/components/holdings-filters";
 import { HoldingsSearch } from "@/components/holdings-search";
+import {
+  PlatformFilter,
+  type PlatformOption,
+} from "@/components/platform-filter";
+import { buttonVariants } from "@/components/ui/button";
 import { AssetLogo } from "@/components/asset-logo";
 import { PlatformLogo } from "@/components/platform-logo";
 import {
@@ -43,6 +49,9 @@ export async function HoldingsView({
   today,
   emptyKey = "emptyHoldings",
   filters = {},
+  actions,
+  accountBadges = {},
+  addTxnHref,
 }: {
   result: Awaited<ReturnType<typeof getHoldings>>;
   locale: string;
@@ -50,6 +59,12 @@ export async function HoldingsView({
   emptyKey?: "emptyHoldings" | "emptyCrypto";
   /** Text, asset-type and rent-type filters from the URL. */
   filters?: HoldingFilters;
+  /** Sits at the right of the total line (e.g. the refresh button). */
+  actions?: ReactNode;
+  /** Transactions page to add to; with one platform chosen, a shortcut to it. */
+  addTxnHref?: string;
+  /** Shown right after an account's balance, by account id. */
+  accountBadges?: Record<string, ReactNode>;
 }) {
   const t = await getTranslations("Investments");
   const { target } = result;
@@ -73,6 +88,18 @@ export async function HoldingsView({
   const typeOptions: FilterOption[] = [...countBy((h) => h.type)].map(
     ([value, count]) => ({ value, label: t(`type.${value}`), count }),
   );
+  // One option per exchange or broker, the biggest first.
+  const platformOptions: PlatformOption[] = [...result.groups]
+    .sort((a, b) => b.baseValue.comparedTo(a.baseValue))
+    .map((g) => ({
+      id: g.accountId,
+      name: g.accountName,
+      count: g.types.reduce((n, ty) => n + ty.rows.length, 0),
+    }));
+  const onlyPlatform =
+    filters.accounts?.length === 1
+      ? platformOptions.find((p) => p.id === filters.accounts![0])
+      : undefined;
   const rentOrder = [
     "usd_s",
     "usd_var",
@@ -151,24 +178,54 @@ export async function HoldingsView({
     <>
       {result.groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
+          {platformOptions.length > 1 && (
+            <PlatformFilter options={platformOptions} />
+          )}
           <HoldingsSearch />
-          <HoldingsFilters types={typeOptions} rents={rentOptions} />
+          <HoldingsFilters
+            types={typeOptions}
+            rents={rentOptions}
+            accounts={platformOptions.map((p) => ({
+              value: p.id,
+              label: p.name,
+              count: p.count,
+            }))}
+          />
         </div>
       )}
       {result.groups.length === 0 ? (
-        <p className="text-muted-foreground">{t(emptyKey)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">{t(emptyKey)}</p>
+          {actions}
+        </div>
       ) : groups.length === 0 ? (
-        <p className="text-muted-foreground">
-          {t("noMatches", { query: query.trim() })}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">
+            {t("noMatches", { query: query.trim() })}
+          </p>
+          {actions}
+        </div>
       ) : (
         <>
-          <p className="text-lg">
-            {t("total")} ({baseLabel}):{" "}
-            <strong>
-              {formatMoney(total.toFixed(), target.currency, locale)}
-            </strong>
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-lg">
+              {t("total")} ({baseLabel}):{" "}
+              <strong>
+                {formatMoney(total.toFixed(), target.currency, locale)}
+              </strong>
+            </p>
+            <div className="flex items-center gap-2">
+              {onlyPlatform && addTxnHref && (
+                <Link
+                  href={`${addTxnHref}?accountId=${onlyPlatform.id}&new=buy`}
+                  className={buttonVariants({ size: "sm" })}
+                >
+                  {t("addTxn")}
+                </Link>
+              )}
+              {actions}
+            </div>
+          </div>
           {groups.map((g) => (
             <section key={g.accountId} className="flex flex-col gap-3">
               <h2 className="flex items-center gap-2 text-lg font-medium">
@@ -178,7 +235,10 @@ export async function HoldingsView({
                   generic={false}
                 />
                 {g.accountName} ·{" "}
-                {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
+                <span data-testid="account-balance">
+                  {formatMoney(g.baseValue.toFixed(), target.currency, locale)}
+                </span>
+                {accountBadges[g.accountId]}
               </h2>
               {g.types.map((ty) => (
                 <div key={ty.type} className="overflow-x-auto">

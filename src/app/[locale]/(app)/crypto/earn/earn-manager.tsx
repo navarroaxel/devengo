@@ -53,12 +53,15 @@ export function EarnManager({
   instruments,
   today,
   locale,
+  defaultAccountId,
 }: {
   rows: Row[];
   accounts: { id: string; name: string }[];
   instruments: { id: string; symbol: string }[];
   today: string;
   locale: string;
+  /** Account a new deposit starts with (the platform being filtered on). */
+  defaultAccountId?: string;
 }) {
   const t = useTranslations("Earn");
   const ask = useConfirm();
@@ -226,6 +229,7 @@ export function EarnManager({
               key={editing === "new" ? "new" : editing.id}
               row={editing === "new" ? null : editing}
               accounts={accounts}
+              defaultAccountId={defaultAccountId}
               instruments={instruments}
               today={today}
               onDone={() => setEditing(null)}
@@ -240,12 +244,14 @@ export function EarnManager({
 function EarnForm({
   row,
   accounts,
+  defaultAccountId,
   instruments,
   today,
   onDone,
 }: {
   row: Row | null;
   accounts: { id: string; name: string }[];
+  defaultAccountId?: string;
   instruments: { id: string; symbol: string }[];
   today: string;
   onDone: () => void;
@@ -268,7 +274,10 @@ function EarnForm({
         }
       : {
           name: "",
-          accountId: accounts[0]?.id ?? "",
+          accountId:
+            accounts.find((a) => a.id === defaultAccountId)?.id ??
+            accounts[0]?.id ??
+            "",
           instrumentId: instruments[0]?.id ?? "",
           principal: "",
           ratePct: "",

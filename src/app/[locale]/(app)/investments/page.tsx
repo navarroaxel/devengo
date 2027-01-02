@@ -1,9 +1,10 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { HoldingsView } from "@/components/holdings-view";
-import { InvestmentsNav } from "@/components/investments-nav";
+import { NexoLoyaltyIcon } from "@/components/nexo-loyalty-icon";
 import { businessToday } from "@/lib/dates";
 import { requireSession } from "@/server/auth";
 import { getHoldings } from "@/server/services/investments";
+import { getNexoLoyalty } from "@/server/services/nexo-loyalty";
 import { RefreshPrices } from "./refresh-prices";
 
 export default async function InvestmentsPage({
@@ -18,23 +19,27 @@ export default async function InvestmentsPage({
     Array.isArray(v) ? v[0] : v;
   const list = (v: string | string[] | undefined) =>
     one(v)?.split(",").filter(Boolean) ?? [];
-  const t = await getTranslations("Investments");
   const today = businessToday();
   const base =
     (session.user as { baseCurrency?: string }).baseCurrency ?? "ARS";
-  const result = await getHoldings(session.user.id, today, base, {
-    stablecoinPeg: (session.user as { stablecoinPeg?: boolean }).stablecoinPeg,
-  });
+  const stablecoinPeg = (session.user as { stablecoinPeg?: boolean })
+    .stablecoinPeg;
+  const [result, nexo] = await Promise.all([
+    getHoldings(session.user.id, today, base, { stablecoinPeg }),
+    getNexoLoyalty(session.user.id, today, stablecoinPeg),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-        <RefreshPrices />
-      </div>
-      <InvestmentsNav active="holdings" />
-
       <HoldingsView
+        actions={<RefreshPrices />}
+        accountBadges={
+          // Without a full valuation the tier would be a guess: no badge.
+          nexo?.status.complete
+            ? { [nexo.accountId]: <NexoLoyaltyIcon status={nexo.status} /> }
+            : {}
+        }
+        addTxnHref="/investments/transactions"
         result={result}
         locale={locale}
         today={today}
@@ -42,6 +47,7 @@ export default async function InvestmentsPage({
           query: one(sp.q) ?? "",
           types: list(sp.types),
           rents: list(sp.rents),
+          accounts: list(sp.accounts),
         }}
       />
     </div>

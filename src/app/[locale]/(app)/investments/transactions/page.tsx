@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav } from "@/components/investments-nav";
 import { Button } from "@/components/ui/button";
+import { uuidParam } from "@/lib/query-params";
 import { TXN_TYPES, type TxnType } from "@/lib/investments/types";
 import { requireSession } from "@/server/auth";
 import {
@@ -23,13 +23,8 @@ export default async function InvestmentTxnsPage({
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) =>
     Array.isArray(v) ? v[0] : v;
-  const uuid = /^[0-9a-f-]{36}$/i;
-  const accountId = uuid.test(one(sp.accountId) ?? "")
-    ? one(sp.accountId)
-    : undefined;
-  const instrumentId = uuid.test(one(sp.instrumentId) ?? "")
-    ? one(sp.instrumentId)
-    : undefined;
+  const accountId = uuidParam(one(sp.accountId));
+  const instrumentId = uuidParam(one(sp.instrumentId));
   const type = TXN_TYPES.includes(one(sp.type) as TxnType)
     ? (one(sp.type) as TxnType)
     : undefined;
@@ -42,10 +37,12 @@ export default async function InvestmentTxnsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-      <InvestmentsNav active="transactions" />
-
-      <form method="get" className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <form
+        // Remount when the URL filters change: a select keeps its old choice.
+        key={[accountId, type].join("|")}
+        method="get"
+        className="grid grid-cols-2 gap-2 md:grid-cols-4"
+      >
         <NativeSelect
           size="sm"
           name="accountId"
@@ -91,6 +88,7 @@ export default async function InvestmentTxnsPage({
 
       <InvestmentTxnsClient
         newFlag={one(sp.new)}
+        defaultAccountId={accountId}
         locale={locale}
         rows={rows}
         accounts={accounts

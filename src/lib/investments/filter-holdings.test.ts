@@ -81,6 +81,7 @@ describe("filtering by type and rent", () => {
   });
   const g = [
     {
+      accountId: "g",
       baseValue: new Decimal(100),
       types: [
         {
@@ -134,5 +135,45 @@ describe("filtering by type and rent", () => {
     expect(
       filterHoldings(g, new Decimal(100), { types: ["etf"] }).groups,
     ).toEqual([]);
+  });
+});
+
+describe("filterHoldings by account", () => {
+  it("keeps only the chosen accounts and their total", () => {
+    const out = filterHoldings(groups, new Decimal(90), { accounts: ["b"] });
+    expect(out.groups.map((g) => g.accountId)).toEqual(["b"]);
+    expect(out.total.toNumber()).toBe(30);
+  });
+
+  it("accepts several accounts and ignores unknown ones", () => {
+    const out = filterHoldings(groups, new Decimal(90), {
+      accounts: ["a", "b", "zzz"],
+    });
+    expect(out.groups.map((g) => g.accountId)).toEqual(["a", "b"]);
+    expect(out.total.toNumber()).toBe(90);
+    expect(
+      filterHoldings(groups, new Decimal(90), { accounts: ["zzz"] }).groups,
+    ).toEqual([]);
+  });
+
+  it("combines with the text filter", () => {
+    const out = filterHoldings(groups, new Decimal(90), {
+      accounts: ["a"],
+      query: "gd38",
+    });
+    expect(out.groups).toHaveLength(1);
+    expect(out.total.toNumber()).toBe(20);
+    expect(
+      filterHoldings(groups, new Decimal(90), {
+        accounts: ["b"],
+        query: "gd38",
+      }).groups,
+    ).toEqual([]);
+  });
+
+  it("an empty list means every account", () => {
+    expect(
+      filterHoldings(groups, new Decimal(90), { accounts: [] }).groups,
+    ).toBe(groups);
   });
 });

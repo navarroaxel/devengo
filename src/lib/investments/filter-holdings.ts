@@ -23,6 +23,8 @@ export interface HoldingFilters {
   types?: string[];
   /** Rent types to keep (usd_s, usd_var...); empty = all. */
   rents?: string[];
+  /** Account ids (exchange or broker) to keep; empty = all. */
+  accounts?: string[];
 }
 
 /** The rent type of a holding, as used by the dashboard breakdown. */
@@ -33,6 +35,7 @@ interface TypeGroup<R extends Row> {
   baseValue: Decimal;
 }
 interface AccountGroup<R extends Row, T extends TypeGroup<R>> {
+  accountId: string;
   types: T[];
   baseValue: Decimal;
 }
@@ -62,8 +65,10 @@ export function filterHoldings<
     typeof filters === "string" ? { query: filters } : filters;
   const types = f.types ?? [];
   const rents = f.rents ?? [];
+  const accounts = f.accounts ?? [];
   const query = f.query ?? "";
-  if (!norm(query) && !types.length && !rents.length) return { groups, total };
+  if (!norm(query) && !types.length && !rents.length && !accounts.length)
+    return { groups, total };
   const keep = (r: R) =>
     matchesHolding(r, query) &&
     (!types.length || types.includes(r.type ?? "")) &&
@@ -72,6 +77,7 @@ export function filterHoldings<
     rows.reduce((s, r) => s.plus(r.baseValue ?? 0), new Decimal(0));
   const out: G[] = [];
   for (const g of groups) {
+    if (accounts.length && !accounts.includes(g.accountId)) continue;
     const types = g.types
       .map((ty) => {
         const rows = ty.rows.filter(keep);

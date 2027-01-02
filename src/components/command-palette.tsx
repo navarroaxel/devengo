@@ -44,7 +44,11 @@ const COMMANDS = [
     href: "/investments/transactions?new=1",
     icon: LineChart,
   },
-  { key: "addCryptoDeposit", href: "/crypto?new=deposit", icon: Coins },
+  {
+    key: "addCryptoDeposit",
+    href: "/crypto/transactions?new=deposit",
+    icon: Coins,
+  },
   { key: "dashboard", href: "/dashboard" },
   { key: "transactions", href: "/transactions" },
   { key: "summary", href: "/transactions/summary" },

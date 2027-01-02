@@ -322,7 +322,7 @@
       "transactions": "Transactions",
       "instruments": "Instruments",
       "import": "Import",
-      "cashflow": "Cash flow",
+      "cashflow": "Cash Flow",
       "exposure": "Exposure",
       "distribution": "Distribution",
       "performance": "Performance"
@@ -486,6 +486,9 @@
     "filters": "Filters",
     "filtersHelp": "Show only the holdings that match. Leave a group empty to include everything in it.",
     "filterAssetType": "Asset type",
+    "allPlatforms": "All platforms",
+    "platformsCount": "{count} platforms",
+    "filterAccount": "Platform",
     "filterRentType": "Rent type",
     "applyFilters": "Apply",
     "clearFilters": "Clear filters"
@@ -494,8 +497,14 @@
     "title": "Crypto",
     "setup": "Add your coins first (Bitcoin, Ethereum, USDT…) with one click, then record your buys.",
     "setupLink": "Add instruments",
-    "movements": "Movements",
-    "earnLink": "Earn deposits"
+    "nav": {
+      "holdings": "Holdings",
+      "transactions": "Transactions",
+      "earn": "Earn"
+    },
+    "from": "From",
+    "to": "To",
+    "clearFilters": "Clear"
   },
   "Dashboard": {
     "configure": "Configure cards",
@@ -676,9 +685,21 @@
     "cancel": "Cancel",
     "confirm": "Confirm"
   },
+  "Loyalty": {
+    "title": "Nexo loyalty",
+    "tier": {
+      "base": "Base",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum"
+    },
+    "incomplete": "Some of the Nexo holdings have no price or exchange rate yet, so the tier cannot be worked out. Refresh prices or add the missing rate.",
+    "tooltip": "{tier} · NEXO token is {pct}% of your assets",
+    "belowMin": "The portfolio is under the {min} minimum balance, so the loyalty benefits do not apply yet.",
+    "cushion": "NEXO can lose {amount} before you drop below {tier}.",
+    "toNext": "Add about {amount} in NEXO to reach {tier}."
+  },
   "Earn": {
-    "title": "Earn deposits",
-    "back": "Back to crypto",
     "intro": "Fixed-rate and staking deposits that pay interest in the same asset. On each payout date the app adds the interest to your holdings automatically. Amounts come from the rate you enter, so correct any payout if the platform credits a slightly different figure. The deposit itself is a normal buy; record it in Transactions.",
     "add": "Add deposit",
     "edit": "Edit",

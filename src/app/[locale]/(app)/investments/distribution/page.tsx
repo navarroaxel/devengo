@@ -1,5 +1,4 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { InvestmentsNav } from "@/components/investments-nav";
 import { Link } from "@/i18n/navigation";
 import { displayCurrency } from "@/lib/display-currency";
 import { businessToday } from "@/lib/dates";
@@ -18,7 +17,6 @@ export default async function DistributionPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const session = await requireSession(locale);
-  const t = await getTranslations("Investments");
   const ti = await getTranslations("Investments");
   const td = await getTranslations("Dashboard");
   const today = businessToday();
@@ -35,8 +33,6 @@ export default async function DistributionPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
-      <InvestmentsNav active="distribution" />
       <div className="flex gap-1">
         {(["ars", "usd"] as const).map((c) => (
           <Link

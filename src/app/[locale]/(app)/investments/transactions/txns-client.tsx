@@ -76,6 +76,7 @@ export function InvestmentTxnsClient({
   instruments,
   locale,
   newFlag,
+  defaultAccountId,
 }: {
   rows: Row[];
   accounts: Account[];
@@ -83,6 +84,8 @@ export function InvestmentTxnsClient({
   locale: string;
   /** `?new=1` (or `?new=deposit`): the phone's quick-add button lands here. */
   newFlag?: string;
+  /** Account a new row starts with (the one being filtered on). */
+  defaultAccountId?: string;
 }) {
   const t = useTranslations("Investments");
   const ask = useConfirm();
@@ -200,6 +203,7 @@ export function InvestmentTxnsClient({
               key={editing === "new" ? "new" : editing.id}
               row={editing === "new" ? null : editing}
               newType={newType}
+              defaultAccountId={defaultAccountId}
               accounts={accounts}
               instruments={instruments}
               locale={locale}
@@ -215,6 +219,7 @@ export function InvestmentTxnsClient({
 function TxnForm({
   row,
   newType,
+  defaultAccountId,
   accounts,
   instruments,
   locale,
@@ -222,6 +227,7 @@ function TxnForm({
 }: {
   row: Row | null;
   newType: InvestmentTxnInput["type"];
+  defaultAccountId?: string;
   accounts: Account[];
   instruments: Inst[];
   locale: string;
@@ -251,7 +257,10 @@ function TxnForm({
       : {
           date: businessToday(),
           type: newType,
-          accountId: accounts[0]?.id ?? "",
+          accountId:
+            accounts.find((a) => a.id === defaultAccountId)?.id ??
+            accounts[0]?.id ??
+            "",
           // Empty on purpose: the picker is a search box, not a list to scroll.
           instrumentId: null,
           quantity: "",
