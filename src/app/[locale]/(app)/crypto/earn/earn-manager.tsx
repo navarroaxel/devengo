@@ -111,22 +111,31 @@ export function EarnManager({
             return (
               <div
                 key={r.id}
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 ${r.isActive ? "" : "opacity-60"}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
               >
                 <div className="flex items-center gap-3">
-                  <PlatformLogo accountName={r.accountName} />
+                  <span className={r.isActive ? "" : "opacity-60"}>
+                    <PlatformLogo accountName={r.accountName} />
+                  </span>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="font-medium">{r.name}</div>
-                      {/* Not only dimmed: a label and an icon, for those who do not see the difference. */}
+                      <div
+                        className={`font-medium ${r.isActive ? "" : "opacity-60"}`}
+                      >
+                        {r.name}
+                      </div>
+                      {/* Not only dimmed: a label and an icon, for those who do not see the difference.
+                          It stays outside the dimmed parts so its small text keeps its contrast. */}
                       {!r.isActive && (
-                        <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-card-foreground">
                           <CirclePause className="size-3" aria-hidden />
                           {t("paused")}
                         </span>
                       )}
                     </div>
-                    <div className="text-sm text-muted-foreground">
+                    <div
+                      className={`text-sm text-muted-foreground ${r.isActive ? "" : "opacity-60"}`}
+                    >
                       <span className="inline-flex items-center gap-1 align-middle">
                         <AssetLogo symbol={r.symbol} size={16} />
                         {num(r.principal)} {r.symbol}
@@ -140,7 +149,9 @@ export function EarnManager({
                         ` · ${t("until", { date: r.endDate })}`} ·{" "}
                       {r.accountName}
                     </div>
-                    <div className="text-sm">
+                    <div
+                      className={`text-sm ${r.isActive ? "" : "opacity-60"}`}
+                    >
                       {t("next")}: {r.nextPayoutDate} · ≈ {num(est.toFixed())}{" "}
                       {r.symbol}
                       {r.nextPayoutDate <= today &&

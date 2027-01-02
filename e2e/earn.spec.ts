@@ -52,4 +52,20 @@ test("earn: paused deposits go last, the oldest at the tail", async ({
   await expect(cards.nth(3)).toContainText("Paused");
   await expect(cards.nth(0)).not.toContainText("Paused");
   await expect(cards.nth(1)).not.toContainText("Paused");
+
+  // Dimmed, but not the label: small text under 60 % opacity loses its contrast.
+  const opacityOf = (locator: import("@playwright/test").Locator) =>
+    locator.evaluate((el) => {
+      let o = 1;
+      for (let n: Element | null = el; n; n = n.parentElement)
+        o *= Number(getComputedStyle(n).opacity);
+      return o;
+    });
+  expect(
+    await opacityOf(cards.nth(2).getByText("Paused", { exact: true })),
+  ).toBe(1);
+  expect(
+    await opacityOf(cards.nth(2).getByText("E2E paused recent")),
+  ).toBeLessThan(1);
+  expect(await opacityOf(cards.nth(0).getByText("E2E active early"))).toBe(1);
 });
