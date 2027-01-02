@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { addDays } from "@/lib/bills/recurrence";
 import { duePayouts, periodInterest, type EarnTerms } from "@/lib/earn";
 import { getDb } from "@/server/db";
@@ -118,7 +118,12 @@ export const listDeposits = (userId: string) =>
     .innerJoin(financeAccount, eq(financeAccount.id, earnDeposit.accountId))
     .innerJoin(instrument, eq(instrument.id, earnDeposit.instrumentId))
     .where(eq(earnDeposit.userId, userId))
-    .orderBy(asc(earnDeposit.nextPayoutDate), asc(earnDeposit.name));
+    // Paused deposits go last: they are not part of the schedule any more.
+    .orderBy(
+      desc(earnDeposit.isActive),
+      asc(earnDeposit.nextPayoutDate),
+      asc(earnDeposit.name),
+    );
 
 /** Next payout per active deposit, with the estimated amount. */
 export async function upcomingPayouts(

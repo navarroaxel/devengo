@@ -685,6 +685,7 @@
     "delete": "Delete",
     "pause": "Pause",
     "resume": "Resume",
+    "paused": "Paused",
     "accrueNow": "Add due payouts now",
     "accrued": "{count} payout(s) added",
     "accrueFailed": "Some payouts failed",

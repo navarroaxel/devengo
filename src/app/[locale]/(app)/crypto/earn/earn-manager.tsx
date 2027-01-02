@@ -2,6 +2,7 @@
 
 import { useConfirm } from "@/components/confirm-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CirclePause } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -115,7 +116,16 @@ export function EarnManager({
                 <div className="flex items-center gap-3">
                   <PlatformLogo accountName={r.accountName} />
                   <div>
-                    <div className="font-medium">{r.name}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="font-medium">{r.name}</div>
+                      {/* Not only dimmed: a label and an icon, for those who do not see the difference. */}
+                      {!r.isActive && (
+                        <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+                          <CirclePause className="size-3" aria-hidden />
+                          {t("paused")}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1 align-middle">
                         <AssetLogo symbol={r.symbol} size={16} />
