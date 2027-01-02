@@ -1,6 +1,6 @@
 import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { addDays } from "@/lib/bills/recurrence";
 import { duePayouts, periodInterest, type EarnTerms } from "@/lib/earn";
 import { getDb } from "@/server/db";
@@ -118,7 +118,18 @@ export const listDeposits = (userId: string) =>
     .innerJoin(financeAccount, eq(financeAccount.id, earnDeposit.accountId))
     .innerJoin(instrument, eq(instrument.id, earnDeposit.instrumentId))
     .where(eq(earnDeposit.userId, userId))
-    .orderBy(asc(earnDeposit.nextPayoutDate), asc(earnDeposit.name));
+    // Active deposits first, by next payout. Paused ones go last, the most
+    // recently paused first, so the oldest end up at the tail of the list.
+    // (Pausing touches updatedAt; a paused deposit is otherwise left alone.)
+    .orderBy(
+      desc(earnDeposit.isActive),
+      asc(
+        sql`case when ${earnDeposit.isActive} then ${earnDeposit.nextPayoutDate} end`,
+      ),
+      asc(sql`case when ${earnDeposit.isActive} then ${earnDeposit.name} end`),
+      desc(earnDeposit.updatedAt),
+      asc(earnDeposit.name),
+    );
 
 /** Next payout per active deposit, with the estimated amount. */
 export async function upcomingPayouts(
@@ -207,7 +218,12 @@ export async function saveEarnDepositRow(
   if (id) {
     await db
       .update(earnDeposit)
-      .set({ ...values, updatedAt: new Date() })
+      .set({
+        ...values,
+        // The list orders paused deposits by when they stopped (updatedAt), so
+        // editing a paused one must not bring it back to the top of them.
+        updatedAt: sql`case when ${earnDeposit.isActive} then now() else ${earnDeposit.updatedAt} end`,
+      })
       .where(and(eq(earnDeposit.id, id), eq(earnDeposit.userId, userId)));
   } else {
     await db.insert(earnDeposit).values({ ...values, userId });

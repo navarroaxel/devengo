@@ -2,6 +2,7 @@
 
 import { useConfirm } from "@/components/confirm-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleCheck, CirclePause } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -110,12 +111,34 @@ export function EarnManager({
             return (
               <div
                 key={r.id}
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 ${r.isActive ? "" : "opacity-60"}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
               >
                 <div className="flex items-center gap-3">
-                  <PlatformLogo accountName={r.accountName} />
+                  <span className={r.isActive ? "" : "opacity-60"}>
+                    <PlatformLogo accountName={r.accountName} />
+                  </span>
                   <div>
-                    <div className="font-medium">{r.name}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="font-medium">{r.name}</div>
+                      {/* A label and an icon, not only a dimmed logo: not everyone tells the difference.
+                          A fixed term that ran out (the accrual switches it off) is "ended", not paused:
+                          its end date is behind us and nothing is left to pay. Both dates can be edited,
+                          so a future end date never counts (a paused one with odd dates is still paused). */}
+                      {!r.isActive &&
+                        (r.endDate &&
+                        r.endDate < today &&
+                        r.nextPayoutDate > r.endDate ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                            <CircleCheck className="size-3" aria-hidden />
+                            {t("ended")}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                            <CirclePause className="size-3" aria-hidden />
+                            {t("paused")}
+                          </span>
+                        ))}
+                    </div>
                     <div className="text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1 align-middle">
                         <AssetLogo symbol={r.symbol} size={16} />
