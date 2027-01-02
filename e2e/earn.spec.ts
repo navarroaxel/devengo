@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { loginAsTestUser, query, type TestUser } from "./helpers";
+import { loginAsTestUser, openDialog, query, type TestUser } from "./helpers";
 
 let u: TestUser;
 test.beforeEach(async ({ context }) => {
@@ -96,12 +96,22 @@ test("earn: a fixed term that ran out says Ended, not Paused", async ({
   await deposit(
     id,
     "E2E matured",
-    "2030-02-09",
+    "2020-02-09",
     false,
     "2020-01-01",
-    "2030-01-10",
+    "2020-01-10",
   );
   await deposit(id, "E2E stopped", "2030-01-05", false, "2020-01-02");
+  // Paused by hand, then edited so the next payout falls after an end date
+  // that is still ahead: nothing has ended.
+  await deposit(
+    id,
+    "E2E edited",
+    "2030-02-09",
+    false,
+    "2020-01-03",
+    "2030-01-10",
+  );
 
   await page.goto("/en/crypto/earn");
   const cards = cardsOf(page);
@@ -111,6 +121,9 @@ test("earn: a fixed term that ran out says Ended, not Paused", async ({
   await expect(matured).not.toContainText("Paused");
   await expect(stopped.getByText("Paused", { exact: true })).toBeVisible();
   await expect(stopped).not.toContainText("Ended");
+  const edited = cards.filter({ hasText: "E2E edited" });
+  await expect(edited.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(edited).not.toContainText("Ended");
 });
 
 test("earn: editing a paused deposit keeps its place in the list", async ({
@@ -126,12 +139,14 @@ test("earn: editing a paused deposit keeps its place in the list", async ({
     "E2E paused old",
   ]);
   // Saving the oldest one, untouched, must not make it look freshly paused.
-  await cardsOf(page)
-    .filter({ hasText: "E2E paused old" })
-    .getByRole("button", { name: "Edit" })
-    .click();
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  const dialog = await openDialog(
+    page,
+    cardsOf(page)
+      .filter({ hasText: "E2E paused old" })
+      .getByRole("button", { name: "Edit" }),
+  );
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
   await page.reload();
   await expect(namesOf(page)).toHaveText([
     "E2E paused recent",

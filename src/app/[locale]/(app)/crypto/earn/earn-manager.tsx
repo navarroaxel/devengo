@@ -121,22 +121,23 @@ export function EarnManager({
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="font-medium">{r.name}</div>
                       {/* A label and an icon, not only a dimmed logo: not everyone tells the difference.
-                          A fixed term that ran out (the accrual switches it off) is "ended", not paused. */}
-                      {!r.isActive && (
-                        <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-card-foreground">
-                          {r.endDate && r.nextPayoutDate > r.endDate ? (
-                            <>
-                              <CircleCheck className="size-3" aria-hidden />
-                              {t("ended")}
-                            </>
-                          ) : (
-                            <>
-                              <CirclePause className="size-3" aria-hidden />
-                              {t("paused")}
-                            </>
-                          )}
-                        </span>
-                      )}
+                          A fixed term that ran out (the accrual switches it off) is "ended", not paused:
+                          its end date is behind us and nothing is left to pay. Both dates can be edited,
+                          so a future end date never counts (a paused one with odd dates is still paused). */}
+                      {!r.isActive &&
+                        (r.endDate &&
+                        r.endDate < today &&
+                        r.nextPayoutDate > r.endDate ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                            <CircleCheck className="size-3" aria-hidden />
+                            {t("ended")}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                            <CirclePause className="size-3" aria-hidden />
+                            {t("paused")}
+                          </span>
+                        ))}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1 align-middle">
