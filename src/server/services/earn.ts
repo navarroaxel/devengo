@@ -218,7 +218,12 @@ export async function saveEarnDepositRow(
   if (id) {
     await db
       .update(earnDeposit)
-      .set({ ...values, updatedAt: new Date() })
+      .set({
+        ...values,
+        // The list orders paused deposits by when they stopped (updatedAt), so
+        // editing a paused one must not bring it back to the top of them.
+        updatedAt: sql`case when ${earnDeposit.isActive} then now() else ${earnDeposit.updatedAt} end`,
+      })
       .where(and(eq(earnDeposit.id, id), eq(earnDeposit.userId, userId)));
   } else {
     await db.insert(earnDeposit).values({ ...values, userId });

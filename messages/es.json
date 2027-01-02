@@ -686,6 +686,7 @@
     "pause": "Pausar",
     "resume": "Reanudar",
     "paused": "Pausado",
+    "ended": "Finalizado",
     "accrueNow": "Sumar pagos vencidos ahora",
     "accrued": "{count} pago(s) agregados",
     "accrueFailed": "Fallaron algunos pagos",
