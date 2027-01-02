@@ -144,6 +144,7 @@ export default async function CryptoTxnsPage({
 
       <InvestmentTxnsClient
         newFlag={one(sp.new)}
+        defaultAccountId={accountId}
         locale={locale}
         rows={rows}
         accounts={accounts

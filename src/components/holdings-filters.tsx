@@ -24,7 +24,7 @@ export interface FilterOption {
 
 const parse = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
-/** Button + modal to filter holdings by platform, asset type and rent type (`?accounts=`, `?types=`, `?rents=`). */
+/** Button + modal to filter holdings by platform (several at once), asset type and rent type (`?accounts=`, `?types=`, `?rents=`). */
 export function HoldingsFilters({
   types,
   rents,

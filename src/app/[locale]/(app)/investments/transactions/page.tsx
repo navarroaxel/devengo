@@ -91,6 +91,7 @@ export default async function InvestmentTxnsPage({
 
       <InvestmentTxnsClient
         newFlag={one(sp.new)}
+        defaultAccountId={accountId}
         locale={locale}
         rows={rows}
         accounts={accounts

@@ -68,6 +68,7 @@ export default async function CryptoPage({
 
       <HoldingsView
         actions={<RefreshPrices />}
+        addTxnHref="/crypto/transactions"
         accountBadges={
           loyalty && nexoGroup
             ? { [nexoGroup.accountId]: <NexoLoyaltyIcon status={loyalty} /> }

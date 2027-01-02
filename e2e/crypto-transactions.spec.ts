@@ -149,12 +149,14 @@ test("crypto transactions: ?new=deposit opens the form, old /crypto link redirec
 });
 
 test("crypto pages share one section menu", async ({ page }) => {
-  for (const [path, active] of [
-    ["/en/crypto", "Holdings"],
-    ["/en/crypto/transactions", "Transactions"],
-    ["/en/crypto/earn", "Earn"],
+  for (const [path, active, title] of [
+    ["/en/crypto", "Holdings", "Crypto"],
+    ["/en/crypto/transactions", "Transactions", "Crypto transactions"],
+    ["/en/crypto/earn", "Earn", "Crypto Earn"],
   ] as const) {
     await page.goto(path);
+    // Every page says it is crypto, so it is clear where you are.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     const nav = page.getByRole("navigation").filter({ hasText: "Holdings" });
     await expect(nav.getByRole("link")).toHaveText([
       "Holdings",

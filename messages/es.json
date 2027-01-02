@@ -486,6 +486,8 @@
     "filters": "Filtros",
     "filtersHelp": "Mostrá solo las tenencias que coinciden. Dejá un grupo vacío para incluir todo.",
     "filterAssetType": "Tipo de activo",
+    "allPlatforms": "Todas las plataformas",
+    "platformsCount": "{count} plataformas",
     "filterAccount": "Plataforma",
     "filterRentType": "Tipo de renta",
     "applyFilters": "Aplicar",
@@ -698,7 +700,7 @@
     "toNext": "Sumá unos {amount} en NEXO para llegar a {tier}."
   },
   "Earn": {
-    "title": "Depósitos Earn",
+    "title": "Crypto Earn",
     "intro": "Depósitos a tasa fija o staking que pagan interés en el mismo activo. En cada fecha de pago la app suma el interés a tus tenencias automáticamente. Los montos salen de la tasa que cargues, así que corregí cualquier pago si la plataforma acredita una cifra levemente distinta. El depósito en sí es una compra normal; cargalo en Movimientos.",
     "add": "Agregar depósito",
     "edit": "Editar",

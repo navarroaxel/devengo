@@ -15,6 +15,11 @@ import {
   type FilterOption,
 } from "@/components/holdings-filters";
 import { HoldingsSearch } from "@/components/holdings-search";
+import {
+  PlatformFilter,
+  type PlatformOption,
+} from "@/components/platform-filter";
+import { buttonVariants } from "@/components/ui/button";
 import { AssetLogo } from "@/components/asset-logo";
 import { PlatformLogo } from "@/components/platform-logo";
 import {
@@ -46,6 +51,7 @@ export async function HoldingsView({
   filters = {},
   actions,
   accountBadges = {},
+  addTxnHref,
 }: {
   result: Awaited<ReturnType<typeof getHoldings>>;
   locale: string;
@@ -55,6 +61,8 @@ export async function HoldingsView({
   filters?: HoldingFilters;
   /** Sits at the right of the total line (e.g. the refresh button). */
   actions?: ReactNode;
+  /** Transactions page to add to; with one platform chosen, a shortcut to it. */
+  addTxnHref?: string;
   /** Shown right after an account's balance, by account id. */
   accountBadges?: Record<string, ReactNode>;
 }) {
@@ -80,12 +88,18 @@ export async function HoldingsView({
   const typeOptions: FilterOption[] = [...countBy((h) => h.type)].map(
     ([value, count]) => ({ value, label: t(`type.${value}`), count }),
   );
-  // One option per exchange or broker, with how many holdings it has.
-  const accountOptions: FilterOption[] = result.groups.map((g) => ({
-    value: g.accountId,
-    label: g.accountName,
-    count: g.types.reduce((n, ty) => n + ty.rows.length, 0),
-  }));
+  // One option per exchange or broker, the biggest first.
+  const platformOptions: PlatformOption[] = [...result.groups]
+    .sort((a, b) => b.baseValue.comparedTo(a.baseValue))
+    .map((g) => ({
+      id: g.accountId,
+      name: g.accountName,
+      count: g.types.reduce((n, ty) => n + ty.rows.length, 0),
+    }));
+  const onlyPlatform =
+    filters.accounts?.length === 1
+      ? platformOptions.find((p) => p.id === filters.accounts![0])
+      : undefined;
   const rentOrder = [
     "usd_s",
     "usd_var",
@@ -164,11 +178,18 @@ export async function HoldingsView({
     <>
       {result.groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
+          {platformOptions.length > 1 && (
+            <PlatformFilter options={platformOptions} />
+          )}
           <HoldingsSearch />
           <HoldingsFilters
             types={typeOptions}
             rents={rentOptions}
-            accounts={accountOptions}
+            accounts={platformOptions.map((p) => ({
+              value: p.id,
+              label: p.name,
+              count: p.count,
+            }))}
           />
         </div>
       )}
@@ -187,7 +208,17 @@ export async function HoldingsView({
                 {formatMoney(total.toFixed(), target.currency, locale)}
               </strong>
             </p>
-            {actions}
+            <div className="flex items-center gap-2">
+              {onlyPlatform && addTxnHref && (
+                <Link
+                  href={`${addTxnHref}?accountId=${onlyPlatform.id}&new=buy`}
+                  className={buttonVariants({ size: "sm" })}
+                >
+                  {t("addTxn")}
+                </Link>
+              )}
+              {actions}
+            </div>
           </div>
           {groups.map((g) => (
             <section key={g.accountId} className="flex flex-col gap-3">

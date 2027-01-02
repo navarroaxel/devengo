@@ -33,6 +33,7 @@ export default async function InvestmentsPage({
 
       <HoldingsView
         actions={<RefreshPrices />}
+        addTxnHref="/investments/transactions"
         result={result}
         locale={locale}
         today={today}
